@@ -1,0 +1,40 @@
+{
+  "reasoning": "One header row. The date (dteday) and the hour (hr) are separate columns, joined and read as '%Y-%m-%d %H'. Hourly, with some hours absent, which stay gaps. instant is a row number; season, yr, mnth, holiday, weekday and workingday follow from the date. weathersit is a code naming the weather, so categorical. temp, atemp, hum and windspeed are numeric without a stated unit. cnt equals casual plus registered.",
+  "outcome": "import",
+  "outcome_reason": null,
+  "layout": {"sheets": [], "header_row": 1, "first_data_row": 2, "last_data_row": null, "delimiter": ",",
+             "decimal_mark": ".", "thousands_separator": null, "encoding": "utf-8"},
+  "time": {"columns": ["dteday", "hr"], "parse": "format", "format": "%Y-%m-%d %H", "timezone": null, "frequency": "hourly"},
+  "row_filters": [],
+  "missing_markers": [],
+  "duplicate_rows": "keep",
+  "entity_columns": [],
+  "aggregate_rows": false,
+  "empty_buckets": null,
+  "signals": [
+    {"name": "casual", "column": "casual", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "registered", "column": "registered", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "cnt", "column": "cnt", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "weathersit", "column": "weathersit", "kind": "categorical", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "temp", "column": "temp", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "atemp", "column": "atemp", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "hum", "column": "hum", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "windspeed", "column": "windspeed", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null}
+  ],
+  "dropped_columns": [
+    {"column": "instant", "reason": "identifier", "note": "row number"},
+    {"column": "season", "reason": "calendar_helper", "note": null},
+    {"column": "yr", "reason": "calendar_helper", "note": null},
+    {"column": "mnth", "reason": "calendar_helper", "note": null},
+    {"column": "holiday", "reason": "calendar_helper", "note": null},
+    {"column": "weekday", "reason": "calendar_helper", "note": null},
+    {"column": "workingday", "reason": "calendar_helper", "note": null}
+  ],
+  "findings": [
+    {"severity": "info", "message": "cnt equals casual plus registered in every row.", "columns": ["cnt", "casual", "registered"]},
+    {"severity": "info", "message": "Some hours have no row; they stay gaps.", "columns": ["dteday", "hr"]}
+  ],
+  "clarifications": [],
+  "dataset": {"dataset_id": "local/bike-sharing-hourly", "name": "Bike sharing, hourly", "description": "Hourly bike rentals (casual, registered, total) with weather, 2011 to 2012.",
+              "license": "NONE", "license_url": null, "source_url": null}
+}

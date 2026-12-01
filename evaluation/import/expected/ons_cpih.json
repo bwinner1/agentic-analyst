@@ -1,0 +1,25 @@
+{
+  "reasoning": "Eight metadata rows (title, CDID, unit '%', release dates) and no header row; data from row 9 in two columns. Column 1 stacks three frequencies: '1989' (yearly), '1989 Q1' (quarterly) and '1989 JAN' (monthly). The Intent asks for the monthly rate, so keep only labels like '1989 JAN' and read them as '%Y %b'. Unit percent.",
+  "outcome": "import",
+  "outcome_reason": null,
+  "layout": {"sheets": [], "header_row": null, "first_data_row": 9, "last_data_row": null, "delimiter": ",",
+             "decimal_mark": ".", "thousands_separator": null, "encoding": "utf-8"},
+  "time": {"columns": ["column_1"], "parse": "format", "format": "%Y %b", "timezone": null, "frequency": "monthly"},
+  "row_filters": [{"column": "column_1", "operator": "matches", "values": ["^\\d{4} [A-Z]{3}$"]}],
+  "missing_markers": [],
+  "duplicate_rows": "keep",
+  "entity_columns": [],
+  "aggregate_rows": false,
+  "empty_buckets": null,
+  "signals": [
+    {"name": "cpih_annual_rate", "column": "column_2", "kind": "numeric", "unit": "percent", "unit_label": null, "aggregate": null, "multiply_by": null}
+  ],
+  "dropped_columns": [],
+  "findings": [
+    {"severity": "info", "message": "Yearly and quarterly rows of the same rate are in the file too; only the monthly rows are kept.", "columns": ["column_1"]}
+  ],
+  "clarifications": [],
+  "dataset": {"dataset_id": "local/ons-cpih-annual-rate", "name": "CPIH annual rate", "description": "UK CPIH annual rate, all items (ONS series L55O), monthly from January 1989.",
+              "license": "OTHER", "license_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+              "source_url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/l55o/mm23"}
+}

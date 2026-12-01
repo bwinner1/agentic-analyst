@@ -27,7 +27,7 @@ The model gets the Profile and the Intent, never the whole file. It returns an I
 
 ## 1. The Import plan
 
-A Pydantic model. The sketch below shows the fields; types and descriptions are settled in step 2.
+A Pydantic model, in `src/timenet_import/schema.py`. The sketch below shows the fields; the file has the exact types and the descriptions the model sees.
 
 ```python
 class Strict(BaseModel):
@@ -40,10 +40,12 @@ class ImportPlan(Strict):
     layout: Layout                       # sheet, header row, first data row, delimiter, decimal mark, encoding
     time: TimeSpec | None                # column(s), how to parse, format, timezone, frequency
     row_filters: list[RowFilter]         # flat AND list, e.g. keep rows whose time label looks like "1989 JAN"
-    missing_markers: list[str]           # "-200", "(S)", "?"
+    missing_markers: list[str]           # "-200", "(S)", "?"; a numeric marker also matches by value ("-200,0")
+    duplicate_rows: ...                  # keep | drop_repeated_across_sheets | drop_exact_duplicates
     entity_columns: list[str]            # one Record per distinct value (Basel origin, Zurich sensor)
-    aggregation: Aggregation | None      # transactions into a series (Online Retail)
-    signals: list[SignalSpec]            # column, name, unit (pint string or null), numeric or categorical
+    aggregate_rows: bool                 # rows are events (transactions) summed into time buckets
+    empty_buckets: ... | None            # with aggregate_rows: an empty bucket is 'zero' (complete log) or 'missing'
+    signals: list[SignalSpec]            # column, name, unit or unit_label, kind, aggregate, multiply_by
     dropped_columns: list[DroppedColumn] # column and why: identifier, calendar helper, repeated time, total of others
     findings: list[Finding]              # what the person importing should know: overlapping sensors, duplicate rows
     clarifications: list[Clarification]  # only what the file cannot decide, each with options
@@ -125,7 +127,7 @@ Checked against `timenet` 0.12.0 on 1 Dec 2026 (step 1):
 ## 8. Evaluation
 
 - Each test file has an **Intent**, given to the model, and an **Expected plan**, which it never sees. Expected plans are written in step 2 as `ImportPlan` JSON, so they also test the converter: each one must convert and give the expected numbers of Records and values and the expected first and last times.
-- Measures: share of files whose plan is fully correct without help; share of known traps reported (the 23,221 rows that appear in both Online Retail sheets, `-200` in Air Quality); Iris rejected; Dry run rounds and Clarifications per file; time; cost. For Claude, a cheap OpenRouter model and a local model, three runs per file.
+- Measures: share of files whose plan is fully correct without help; share of known traps reported (the 22,523 rows of the second Online Retail sheet that repeat the first, `-200` in Air Quality); Iris rejected; Dry run rounds and Clarifications per file; time; cost. For Claude, a cheap OpenRouter model and a local model, three runs per file.
 - **Development and test files are separate.** The prompt is tuned on ETTh1, Bike Sharing, Basel and ONS; the other seven are scored once at the end. A prompt chosen by its test score would make that score look better than it is.
 
 ## Code layout
@@ -160,11 +162,22 @@ uv pip install --python .venv/bin/python -e '.[test,importer]'
 | Step | What | Days | Status |
 | --- | --- | --- | --- |
 | 1 | Python 3.12 venv, `timenet` installed, the TimeNet behaviour in section 7 checked | 0.5 | Done, 1 Dec |
-| 2 | Schema, Dry run and converter, tested with hand-written Expected plans for the four development files (no model). Decide whether the schema covers months across the columns (Census retail) | 1 | |
+| 2 | Schema, Dry run and converter, tested with hand-written Expected plans for the four development files (no model). Decide whether the schema covers months across the columns (Census retail) | 1 | Done, 1 Dec; see below |
 | 3 | Profile, with the three privacy levels | 0.5 | |
 | 4 | Backends, system prompt, agent loop, command line | 1 | |
 | 5 | Evaluation on the test files with the three backends | 0.5 | |
 | 6 | Website: upload, plan, Clarifications, approval, chart | 1 | |
+
+## What step 2 found
+
+- The four Expected plans (`evaluation/import/expected/`) run on the real files with no error and no warning, and give the counts in `evaluation/import/cases.json`, which were computed with plain pandas. The datasets they write read back through TimeNet. `tests/test_import_cases.py` checks this after `python evaluation/import/fetch.py`.
+- Throwaway plans for the harder test files (the EIA `.xls`, Air Quality as CSV and XLSX, Time-MMD, Zurich, Online Retail, Iris) also pass the Dry run, so the schema can describe them. Their Expected plans are still to be written.
+- Three changes came out of the real files:
+  - **A numeric missing-value marker also matches by value.** Air Quality writes `-200` as `-200,0` in 91 cells; as text only, those became the value -200.
+  - **`empty_buckets`.** When transactions are summed per day, a day without rows means zero sales in a complete log, not a gap. The plan states which, so the choice is visible.
+  - **`drop_repeated_across_sheets`.** Online Retail's second sheet repeats 22,523 rows of the first, but 11,812 further identical lines inside the sheets may be real. Dropping every exact copy would remove both.
+- **Months across the columns (Census retail) are not supported in version 1.** The workbook also has two blocks per sheet and a hierarchy of subtotals, so it needs more than one new field. Its Expected plan will be `outcome: unsupported_layout`; a model that forces a wrong plan onto it is scored as wrong.
+- Excel files are read with calamine: the same cells as openpyxl and xlrd on the test files, 4 to 6 times faster. Online Retail (1.07 million rows) takes about 27 seconds for the whole Dry run.
 
 ## Open points
 
