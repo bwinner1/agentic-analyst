@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .reading import RawTable, ReadError, cell_text, read_table
+from .reading import RawTable, ReadError, cell_text, read_table, repeated_rows, to_numbers
 from .schema import REGULAR_STEP_SECONDS, ImportPlan, Layout, SignalSpec, TimeSpec, used_columns
 
 MAX_BAD_SHARE = 0.01          # more unreadable cells than this in a column is an error, fewer a warning
@@ -143,7 +143,7 @@ def dry_run(plan: ImportPlan, path: str | Path) -> DryRunReport:
     if report.errors:
         return report
     if plan.duplicate_rows != "keep":
-        dup = _duplicates(table, plan.duplicate_rows) & keep
+        dup = repeated_rows(table, plan.duplicate_rows) & keep
         what = ("rows of a later sheet repeat a row of an earlier sheet" if plan.duplicate_rows == "drop_repeated_across_sheets"
                 else "rows are exact copies of an earlier row")
         if dup.any():
@@ -197,22 +197,6 @@ def dry_run(plan: ImportPlan, path: str | Path) -> DryRunReport:
     return report
 
 
-def _duplicates(table: RawTable, mode: str) -> np.ndarray:
-    """Rows to drop: copies of any earlier row, or only rows whose copy is in an earlier sheet."""
-    rows = table.frame.map(cell_text).astype(object)
-    if mode == "drop_exact_duplicates":
-        return rows.duplicated(keep="first").to_numpy()
-    keys = pd.util.hash_pandas_object(rows, index=False).to_numpy()
-    sheets = table.sheets.to_numpy()
-    drop = np.zeros(len(rows), dtype=bool)
-    seen: set[int] = set()
-    for sheet in pd.unique(sheets):
-        in_sheet = sheets == sheet
-        drop[in_sheet] = np.isin(keys[in_sheet], list(seen))
-        seen.update(keys[in_sheet].tolist())
-    return drop
-
-
 # --- columns and units ----------------------------------------------------------------------------
 
 def _check_columns(plan: ImportPlan, table: RawTable, report: DryRunReport) -> bool:
@@ -246,17 +230,7 @@ def _check_units(plan: ImportPlan, report: DryRunReport) -> None:
 
 # --- rows -----------------------------------------------------------------------------------------
 
-def _numbers(raw: pd.Series, text: pd.Series, layout: Layout) -> pd.Series:
-    """Numbers of a column: numeric cells as they are, text read with the layout's marks; NaN if not a number."""
-    cleaned = text
-    if layout.thousands_separator:
-        cleaned = cleaned.str.replace(layout.thousands_separator, "", regex=False)
-    if layout.decimal_mark == ",":
-        cleaned = cleaned.str.replace(",", ".", regex=False)
-    from_text = pd.to_numeric(cleaned.where(cleaned != ""), errors="coerce").astype("float64")
-    numeric_cell = raw.map(lambda v: isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, bool))
-    from_cell = pd.to_numeric(raw.where(numeric_cell), errors="coerce").astype("float64")
-    return from_cell.where(numeric_cell, from_text)
+_numbers = to_numbers
 
 
 def _apply_filters(plan: ImportPlan, table: RawTable, text: dict[str, pd.Series], report: DryRunReport) -> np.ndarray:

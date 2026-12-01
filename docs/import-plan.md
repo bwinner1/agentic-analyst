@@ -106,9 +106,13 @@ What the Profile carries to the model:
 
 | Level | Contains | Default for |
 | --- | --- | --- |
-| `full` | column statistics and sample rows | local models |
-| `masked` | statistics and the shape of values only (`dd/dd/dddd;d,d`) | cloud models on client data |
-| `schema` | column names and statistics only | strictest setting |
+| `full` | the first and last rows, sample values, ranges, frequent values | local models |
+| `masked` | rows and samples as shapes only (`10/03/2004` becomes `dd/dd/dddd`); no ranges or frequent values | cloud models on client data |
+| `schema` | names, counts, kinds and time formats only; no rows, no values, no shapes | strictest setting |
+
+At every level the model sees column and sheet names, counts and the formats that read the time. At `full` and `masked` it also sees the guessed header row and candidate missing-value markers as they are (`-200`, `(S)`), because the plan has to name them exactly; at `schema` it only learns that a column has such markers. `python -m timenet_import profile FILE --privacy LEVEL` prints exactly what would be sent.
+
+The Dry run's error messages quote cells ("row 3: 'not a time'"), so its feedback to the model must be rendered at the same level (step 4).
 
 Every run logs exactly what was sent. Measuring accuracy at each level gives the business case a concrete privacy-versus-accuracy trade-off.
 
@@ -163,7 +167,7 @@ uv pip install --python .venv/bin/python -e '.[test,importer]'
 | --- | --- | --- | --- |
 | 1 | Python 3.12 venv, `timenet` installed, the TimeNet behaviour in section 7 checked | 0.5 | Done, 1 Dec |
 | 2 | Schema, Dry run and converter, tested with hand-written Expected plans for the four development files (no model). Decide whether the schema covers months across the columns (Census retail) | 1 | Done, 1 Dec; see below |
-| 3 | Profile, with the three privacy levels | 0.5 | |
+| 3 | Profile, with the three privacy levels | 0.5 | Done, 1 Dec; see below |
 | 4 | Backends, system prompt, agent loop, command line | 1 | |
 | 5 | Evaluation on the test files with the three backends | 0.5 | |
 | 6 | Website: upload, plan, Clarifications, approval, chart | 1 | |
@@ -178,6 +182,14 @@ uv pip install --python .venv/bin/python -e '.[test,importer]'
   - **`drop_repeated_across_sheets`.** Online Retail's second sheet repeats 22,523 rows of the first, but 11,812 further identical lines inside the sheets may be real. Dropping every exact copy would remove both.
 - **Months across the columns (Census retail) are not supported in version 1.** The workbook also has two blocks per sheet and a hierarchy of subtotals, so it needs more than one new field. Its Expected plan will be `outcome: unsupported_layout`; a model that forces a wrong plan onto it is scored as wrong.
 - Excel files are read with calamine: the same cells as openpyxl and xlrd on the test files, 4 to 6 times faster. Online Retail (1.07 million rows) takes about 27 seconds for the whole Dry run.
+
+## What step 3 found
+
+- The Profile (`src/timenet_import/profile.py`) is built without a plan. It guesses the table from the kinds of cells (the first six rows in a row that hold numbers or dates; the row above is the header if it is text and about as wide), then reports per column its kind, counts, samples and candidate missing-value markers; the readings of the time column (including a date column joined with an hour or time-of-day column), their order and spacing; exact and repeated rows; columns that tell rows with the same time apart; and columns that are the sum or difference of two others.
+- On all four development files the Profile's layout guess equals the Expected plan's layout, and its best time reading gives the same times (`tests/test_import_profile.py`).
+- On the test files it finds what the plans need: Air Quality's `;` separator, decimal comma, `-200` and `-200,0` markers and the date + time pair; the EIA data sheet and its header on row 3 and trading days; Time-MMD's unsorted months and `Exports = Imports + OT`; Zurich's header, its two sensor columns and the breakdown sums; Online Retail's rows repeated across sheets and that rows are events to aggregate; no time column in Iris. In the Census workbook it does not find a header, which fits its `unsupported_layout` outcome.
+- Three heuristics were tuned on what the real files showed: rows can be unevenly filled (Zurich), so a data row needs only 40% of the widest row's cells; a missing-value marker is a negative code in a column that is otherwise never negative, or an extreme value in a column with at least 10 different values (so codes 1 to 4 are not flagged); a text among numbers is a marker only if it has no digits and there are at most five of them (`(S)`, not `C570867` or `4411,4412`).
+- Size: 1,100 to 9,000 characters on the 11 test files at `full`, roughly 300 to 2,500 tokens. Time: under 2 seconds for most files, 16 seconds for Zurich (181,000 rows x 38 columns) and 34 seconds for Online Retail (1.07 million rows).
 
 ## Open points
 

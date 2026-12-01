@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .schema import Layout
@@ -122,6 +123,11 @@ def _column_names(header: list[object] | None, width: int) -> list[str]:
 
 def _one_table(path: Path, layout: Layout, sheet: str | None) -> RawTable:
     rows = read_rows(path, sheet=sheet, delimiter=layout.delimiter, encoding=layout.encoding)
+    return table_from_rows(rows, layout, sheet)
+
+
+def table_from_rows(rows: list[list[object]], layout: Layout, sheet: str | None) -> RawTable:
+    """The data rows of one sheet or CSV file, from rows already read (header and notes included)."""
     if layout.first_data_row > len(rows):
         where = f"sheet '{sheet}'" if sheet else "the file"
         raise ReadError(f"{where} has {len(rows)} rows, so first_data_row {layout.first_data_row} is past the end")
@@ -155,8 +161,13 @@ def read_table(path: Path, layout: Layout) -> RawTable:
         if missing:
             raise ReadError(f"sheets not in the file: {missing}; sheets in the file: {sheet_names(path)}")
     tables = [_one_table(path, layout, s) for s in (layout.sheets if kind == "excel" else [None])]
+    return stack_tables(tables, layout.sheets)
+
+
+def stack_tables(tables: list[RawTable], sheets: list[str]) -> RawTable:
+    """Stack the tables of several sheets, which must have the same columns."""
     first = tables[0].columns
-    for sheet, table in zip(layout.sheets[1:], tables[1:]):
+    for sheet, table in zip(sheets[1:], tables[1:]):
         if table.columns != first:
             raise ReadError(f"sheet '{sheet}' has columns {table.columns}, unlike the first sheet's {first}")
     return RawTable(
@@ -164,3 +175,40 @@ def read_table(path: Path, layout: Layout) -> RawTable:
         pd.concat([t.row_numbers for t in tables], ignore_index=True),
         pd.concat([t.sheets for t in tables], ignore_index=True),
     )
+
+
+def to_numbers(raw: pd.Series, text: pd.Series, layout: Layout) -> pd.Series:
+    """Numbers of a column: numeric cells as they are, text read with the layout's marks; NaN if not a number."""
+    cleaned = text
+    if layout.thousands_separator:
+        cleaned = cleaned.str.replace(layout.thousands_separator, "", regex=False)
+    if layout.decimal_mark == ",":
+        cleaned = cleaned.str.replace(",", ".", regex=False)
+    from_text = pd.to_numeric(cleaned.where(cleaned != ""), errors="coerce").astype("float64")
+    numeric_cell = raw.map(lambda v: isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, bool))
+    from_cell = pd.to_numeric(raw.where(numeric_cell), errors="coerce").astype("float64")
+    return from_cell.where(numeric_cell, from_text)
+
+
+def repeated_rows(table: RawTable, mode: str) -> np.ndarray:
+    """Rows that repeat an earlier row: any earlier row ('drop_exact_duplicates'), or only a row of an
+    earlier sheet ('drop_repeated_across_sheets', so copies within one sheet are kept)."""
+    rows = table.frame.map(cell_text).astype(object)
+    return repeated_from_keys(row_keys(rows), table.sheets.to_numpy(), mode)
+
+
+def row_keys(rows_text: pd.DataFrame) -> np.ndarray:
+    """One 64-bit hash per row of cell texts; equal rows get equal keys."""
+    return pd.util.hash_pandas_object(rows_text, index=False).to_numpy()
+
+
+def repeated_from_keys(keys: np.ndarray, sheets: np.ndarray, mode: str) -> np.ndarray:
+    if mode == "drop_exact_duplicates":
+        return pd.Series(keys).duplicated(keep="first").to_numpy()
+    drop = np.zeros(len(keys), dtype=bool)
+    seen: set[int] = set()
+    for sheet in pd.unique(sheets):
+        in_sheet = sheets == sheet
+        drop[in_sheet] = np.isin(keys[in_sheet], list(seen))
+        seen.update(keys[in_sheet].tolist())
+    return drop

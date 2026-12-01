@@ -1,9 +1,11 @@
 """Command line for the import, before the model is wired in.
 
+    python -m timenet_import profile FILE [--privacy full|masked|schema]
     python -m timenet_import dry-run PLAN.json FILE
     python -m timenet_import convert PLAN.json FILE --registry DIR [--replace]
 
 PLAN.json is an Import plan, for example an Expected plan from evaluation/import/expected/.
+`profile` prints what the model would be shown at that privacy level.
 """
 
 from __future__ import annotations
@@ -28,6 +30,9 @@ def _load_plan(path: Path) -> ImportPlan:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m timenet_import")
     sub = parser.add_subparsers(dest="command", required=True)
+    prof = sub.add_parser("profile")
+    prof.add_argument("file", type=Path)
+    prof.add_argument("--privacy", choices=["full", "masked", "schema"], default="full")
     for name in ("dry-run", "convert"):
         p = sub.add_parser(name)
         p.add_argument("plan", type=Path)
@@ -37,6 +42,11 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--replace", action="store_true", help="replace the version if it exists")
     args = parser.parse_args(argv)
 
+    if args.command == "profile":
+        from .profile import profile_file
+
+        print(profile_file(args.file).render(args.privacy))
+        return 0
     report = dry_run(_load_plan(args.plan), args.file)
     print(report.summary())
     if args.command == "dry-run" or not report.ok:
