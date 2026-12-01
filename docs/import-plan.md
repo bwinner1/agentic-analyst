@@ -89,14 +89,17 @@ It returns errors (the plan cannot run), warnings (it runs, but something needs 
 
 ## 5. Backends
 
-| Backend | For | How the plan comes back typed |
+| Backend (`--backend`) | For | How the plan comes back typed |
 | --- | --- | --- |
-| Claude, through the Anthropic SDK | the demo | `client.messages.parse(..., output_format=ImportPlan)` returns a validated object; works together with thinking |
-| OpenAI-compatible, through the `openai` SDK with a configurable `base_url` | OpenRouter, and local servers (Ollama, llama.cpp server, vLLM, LM Studio) | `response_format` with the strict JSON schema where the server supports it; otherwise ask for JSON, validate with Pydantic, and retry once with the validation error |
+| `claude`, through the Anthropic SDK | the demo, if a key is available | the schema in `output_config.format`, so the reply must match it; works together with thinking |
+| `openrouter`, through the `openai` SDK | cheap or free cloud models; default `nvidia/nemotron-3.5-super-vl:free` | the best mode the model supports, read from OpenRouter's model list |
+| `local`, the same code with a local `base_url` | models on the firm's own machine (Ollama, llama.cpp server, vLLM, LM Studio), so the file never leaves it | starts with the strict schema and steps down if the server rejects it |
 
-- Either backend returns a validated plan or fails with a clear error. Nothing unvalidated reaches the Dry run.
-- Claude is called directly, not through OpenRouter, so its own structured outputs are used.
-- Default model `claude-opus-5-5`; the model and effort are settings and are recorded with every result.
+An OpenAI-compatible server gets the plan back in one of four modes, best first: `schema` (strict JSON schema, enforced by the server), `json` (JSON mode, schema in the prompt), `tool` (the plan as the arguments of a tool call) and `text` (schema in the prompt, JSON taken from the text). A server that rejects a mode on the first request is asked again in the next one, so a local model works without configuration. On OpenRouter, requests go only to providers that support the chosen mode.
+
+- In every mode Pydantic validates the plan; a reply that does not validate goes back to the model with the reasons, up to three times. Nothing unvalidated reaches the Dry run.
+- Claude is called directly, not through OpenRouter, so its own structured outputs are used. Default model `claude-opus-5-5`, effort `high`; the model, mode, effort and prompt version are recorded with every result.
+- A local model: start the server, then `python -m timenet_import import FILE --backend local --model NAME` (default URL `http://localhost:11434/v1`, Ollama's; change it with `--base-url` or `LOCAL_LLM_BASE_URL`).
 - Anthropic's server-side fallback (if the model declines a request, another Claude model answers) is on in the app and off in evaluation runs, so a score always comes from the model it names.
 - Estimated cost with Claude Opus 5.5: about $0.10 per attempt per file (about 8k tokens in, 5k out including thinking). An estimate, to be replaced by measured cost in step 5.
 
@@ -159,18 +162,24 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e '.[test,importer]'
 ```
 
-`ANTHROPIC_API_KEY` for Claude; `OPENROUTER_API_KEY` for OpenRouter; a local server needs only its URL.
+Keys go in a `.env` file in the repository folder (git-ignored; copy `.env.example`), one `NAME=value` per line: `OPENROUTER_API_KEY` for OpenRouter, `ANTHROPIC_API_KEY` for Claude. A local server needs only its URL and model name (`LOCAL_LLM_BASE_URL`, `LOCAL_LLM_MODEL`, or the command-line options).
+
+```
+python -m timenet_import import FILE --intent "Daily revenue per country." --privacy masked [--interactive] [--write]
+```
+
+Each run writes a log to `import_logs/` (git-ignored) with everything sent and received.
 
 ## Order of work
 
-| Step | What | Days | Status |
-| --- | --- | --- | --- |
-| 1 | Python 3.12 venv, `timenet` installed, the TimeNet behaviour in section 7 checked | 0.5 | Done, 1 Dec |
-| 2 | Schema, Dry run and converter, tested with hand-written Expected plans for the four development files (no model). Decide whether the schema covers months across the columns (Census retail) | 1 | Done, 1 Dec; see below |
-| 3 | Profile, with the three privacy levels | 0.5 | Done, 1 Dec; see below |
-| 4 | Backends, system prompt, agent loop, command line | 1 | |
-| 5 | Evaluation on the test files with the three backends | 0.5 | |
-| 6 | Website: upload, plan, Clarifications, approval, chart | 1 | |
+| Step | What | Status |
+| --- | --- | --- |
+| 1 | Python 3.12 venv, `timenet` installed, the TimeNet behaviour in section 7 checked | Done, 1 Dec |
+| 2 | Schema, Dry run and converter, tested with hand-written Expected plans for the four development files (no model). Decide whether the schema covers months across the columns (Census retail) | Done, 1 Dec; see below |
+| 3 | Profile, with the three privacy levels | Done, 1 Dec; see below |
+| 4 | Backends, system prompt, agent loop, command line | Done, 1 Dec; first runs with Nemotron below |
+| 5 | Evaluation on the test files with the three backends | |
+| 6 | Website: upload, plan, Clarifications, approval, chart | |
 
 ## What step 2 found
 
@@ -190,6 +199,33 @@ uv pip install --python .venv/bin/python -e '.[test,importer]'
 - On the test files it finds what the plans need: Air Quality's `;` separator, decimal comma, `-200` and `-200,0` markers and the date + time pair; the EIA data sheet and its header on row 3 and trading days; Time-MMD's unsorted months and `Exports = Imports + OT`; Zurich's header, its two sensor columns and the breakdown sums; Online Retail's rows repeated across sheets and that rows are events to aggregate; no time column in Iris. In the Census workbook it does not find a header, which fits its `unsupported_layout` outcome.
 - Three heuristics were tuned on what the real files showed: rows can be unevenly filled (Zurich), so a data row needs only 40% of the widest row's cells; a missing-value marker is a negative code in a column that is otherwise never negative, or an extreme value in a column with at least 10 different values (so codes 1 to 4 are not flagged); a text among numbers is a marker only if it has no digits and there are at most five of them (`(S)`, not `C570867` or `4411,4412`).
 - Size: 1,100 to 9,000 characters on the 11 test files at `full`, roughly 300 to 2,500 tokens. Time: under 2 seconds for most files, 16 seconds for Zurich (181,000 rows x 38 columns) and 34 seconds for Online Retail (1.07 million rows).
+
+## What step 4 built
+
+- `src/timenet_import/prompt.py`: the system prompt (prompt version 1) with the rules above, how code applies a plan step by step, and a worked example from a made-up warehouse file, which a test validates against the schema.
+- `src/timenet_import/backends/`: the three backends and the four modes above, behind one `make_backend(kind)`.
+- `src/timenet_import/agent.py`: the loop. Errors go back to the model up to three times, warnings once for review, changed Clarifications once; a later round that fails never replaces a plan that passed. Everything sent, the Dry run feedback included, is rendered at the run's privacy level.
+- `python -m timenet_import import FILE ...`: the loop on the command line, with progress per round, `--interactive` for Clarifications and approval, `--write` to convert, and a log per run.
+- `tests/test_import_agent.py` runs it without network: a scripted model for the loop, fake SDK clients that check what each backend sends (the strict schema, OpenRouter's routing, the step down to JSON mode, the tool-call round trip, Claude's effort and fallback, a refusal), and a check that at `masked` and `schema` no value from the file is sent.
+### First runs with a real model (1 Dec 2026)
+
+`nvidia/nemotron-3.5-super-vl:free` on OpenRouter, privacy `full`, prompt version 1, one run per development file. OpenRouter accepted the strict schema, so the plans came back in `schema` mode. The free model works with an API key whose credit limit is $0.
+
+| File | Rounds | Time | Tokens in / out | Dataset vs the independent counts | Differences from the Expected plan |
+| --- | --- | --- | --- | --- | --- |
+| ETTh1 | 1 | 30 s | 5,600 / 3,500 | all match | time read with `'%Y-%m-%d %H:%M:%S'` instead of `iso`: the same times |
+| Bike Sharing | 1 | 55 s | 4,800 / 7,000 | all match | calendar columns dropped as `repeats_time` rather than `calendar_helper` |
+| Basel | 1 | 24 s | 3,700 / 3,100 | all match | licence `NONE` (see below) |
+| ONS | 1 | 136 s | 6,300 / 15,700 | all match | filter `^[0-9]{4} [A-Z]{3}$` instead of `^\d{4} [A-Z]{3}$`: the same rows; licence `NONE` |
+
+- Every plan passed the Dry run in the first round, and every dataset matches the counts computed with plain pandas.
+- The licence differences were mistakes in the Expected plans, not the model's: they named CC BY 4.0 (Basel) and the Open Government Licence (ONS), which come from the publishers' websites, not from the files. The prompt rightly says to use `NONE` unless the file or the Intent states a licence. The two Expected plans now say `NONE`.
+- The Bike run exposed a bug in the Profile: a rounding tolerance meant for values written to one decimal let 0/1 flags and fractions "add up", and those ten false relations hid the real `cnt = casual + registered`. Fixed (the tolerance is now at most 0.01% of the value, and only columns with at least 3 different values are checked). Rerun with the fixed Profile, the model stated the total in its findings, but this time kept `holiday` and `workingday` as signals, where the first run dropped them. Both are defensible: a holiday cannot be computed from the date.
+
+What this means for step 5:
+- **Score the result, not the wording.** Two plans that give the same dataset are equally right (`iso` or an explicit format, `\d` or `[0-9]`). Compare times, kept rows, Records and values first, then the fields that change the dataset.
+- **Allow defensible alternatives**, listed per test file (for example `holiday` kept or dropped; `calendar_helper` or `repeats_time`).
+- **Run each file several times.** The same model made different, reasonable choices from one run to the next.
 
 ## Open points
 

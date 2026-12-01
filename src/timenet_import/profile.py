@@ -21,16 +21,14 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from pathlib import Path
-from typing import Literal
 
 import numpy as np
 import pandas as pd
 
+from .privacy import Privacy, shape
 from .reading import (RawTable, cell_text, file_kind, is_blank, read_rows, repeated_from_keys, row_keys, sheet_names,
                       stack_tables, table_from_rows, to_numbers)
 from .schema import Layout
-
-Privacy = Literal["full", "masked", "schema"]
 
 DELIMITERS = [",", ";", "\t", "|"]
 NUMBER_RE = re.compile(r"^[-+]?(?:\d+(?:[.,]\d+)?|\d{1,3}(?:[.,' ]\d{3})+(?:[.,]\d+)?)(?:[eE][-+]?\d+)?$")
@@ -562,6 +560,7 @@ def _relationships(columns: list[ColumnProfile], numbers: dict[str, pd.Series], 
     """Columns that equal the sum or difference of two others in at least 99% of rows."""
     time_cols = {c for t in times for c in t.columns}
     names = [c.name for c in columns if c.kind in ("integer", "number") and c.name not in time_cols
+             and c.distinct >= 3                      # flags and codes add up by chance
              and not (c.note or "").startswith(("counts up", "unique", "the same"))][:25]
     if len(names) < 3:
         return []
@@ -571,11 +570,14 @@ def _relationships(columns: list[ColumnProfile], numbers: dict[str, pd.Series], 
     seen: set[frozenset] = set()
     steps = [_rounding_step(frame[:, i]) for i in range(len(names))]
 
-    def holds(x: np.ndarray, y: np.ndarray, tol: float) -> bool:
+    def holds(x: np.ndarray, y: np.ndarray, rounding: float) -> bool:
         ok = ~(np.isnan(x) | np.isnan(y))
         if ok.sum() < 20:
             return False
-        return bool(np.mean(np.abs(x[ok] - y[ok]) <= tol + 1e-6 * np.maximum(np.abs(x[ok]), 1)) >= 0.99)
+        # Values written to a decimal step (0.1) may be off by their rounding, but never by more than
+        # 0.01% of the value: integers that add up must add up exactly.
+        tol = np.minimum(rounding, 1e-4 * np.abs(x[ok])) + 1e-9
+        return bool(np.mean(np.abs(x[ok] - y[ok]) <= tol) >= 0.99)
 
     # sums first, so 'cnt = casual + registered' is found rather than 'casual = cnt - registered'
     for form in ("sum", "difference"):
@@ -628,10 +630,6 @@ def _entities(prof: FileProfile, table: RawTable, text: dict[str, pd.Series]) ->
 
 
 # --- rendering ---------------------------------------------------------------------------------------
-
-def shape(text: str) -> str:
-    return "".join("d" if ch.isdigit() else ("A" if ch.isupper() else "a") if ch.isalpha() else ch for ch in text)
-
 
 def _cut(text: str) -> str:
     return text if len(text) <= CELL_CHARS else text[:CELL_CHARS - 1] + "…"

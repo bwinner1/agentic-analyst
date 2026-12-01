@@ -51,15 +51,17 @@ def test_metadata_rows_no_header_and_mixed_period_labels(tmp_path):
 
 
 def test_date_and_hour_pair_row_number_sum_and_codes(tmp_path):
-    rows = ["instant,dteday,hr,weathersit,casual,registered,cnt"]
+    rows = ["instant,dteday,hr,yr,holiday,temp,weathersit,casual,registered,cnt"]
     for i in range(72):
         casual, registered = i % 9, 3 * i % 50
-        rows.append(f"{i + 1},2011-01-0{1 + i // 24},{i % 24},{1 + (i % 11 == 0) + (i % 13 == 0)},{casual},{registered},{casual + registered}")
+        rows.append(f"{i + 1},2011-01-0{1 + i // 24},{i % 24},{i // 48},{int(i % 24 == 3)},{(i % 17) / 40:.2f},"
+                    f"{1 + (i % 11 == 0) + (i % 13 == 0)},{casual},{registered},{casual + registered}")
     p = profile_file(write_text(tmp_path, "bike.csv", "\n".join(rows) + "\n"))
     best = p.time_candidates[0]
     assert (best.columns, best.format) == (["dteday", "hr"], "%Y-%m-%d %H")
     assert "row number" in _cols(p)["instant"].note
-    assert "cnt = casual + registered" in p.relationships
+    # only the real total: flags (yr, holiday) and fractions (temp) must not add up by tolerance
+    assert p.relationships == ["cnt = casual + registered"]
     assert not _cols(p)["weathersit"].markers
 
 

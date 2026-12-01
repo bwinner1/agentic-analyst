@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .privacy import Privacy, mask_example, shape
 from .reading import RawTable, ReadError, cell_text, read_table, repeated_rows, to_numbers
 from .schema import REGULAR_STEP_SECONDS, ImportPlan, Layout, SignalSpec, TimeSpec, used_columns
 
@@ -38,9 +39,12 @@ class Issue:
     message: str
     examples: list[str] = field(default_factory=list)
 
-    def render(self, prefix: str) -> str:
+    def render(self, prefix: str, privacy: Privacy = "full") -> str:
         lines = [f"{prefix}: {self.message}"]
-        lines += [f"    {e}" for e in self.examples[:MAX_EXAMPLES]]
+        shown = [mask_example(e, privacy) for e in self.examples[:MAX_EXAMPLES]]
+        lines += [f"    {e}" for e in shown if e is not None]
+        if privacy == "schema" and self.examples:
+            lines.append(f"    ({len(self.examples)} example(s) not shown at privacy level 'schema')")
         return "\n".join(lines)
 
 
@@ -94,23 +98,31 @@ class DryRunReport:
     def warn(self, message: str, examples: list[str] | None = None) -> None:
         self.warnings.append(Issue(message, examples or []))
 
-    def summary(self, max_records: int = 5, max_signals: int = 12) -> str:
-        """Plain-text result, for the person importing and as feedback to the model."""
+    def summary(self, max_records: int = 5, max_signals: int = 12, privacy: Privacy = "full") -> str:
+        """Plain-text result, for the person importing and as feedback to the model.
+
+        At 'masked' entity names and examples become shapes and times are left out; at 'schema' no
+        example is shown and records are only numbered (see privacy.py)."""
         plan = self.plan
         if plan.outcome != "import":
             return f"Nothing to import: outcome '{plan.outcome}' ({plan.outcome_reason})."
         lines = [f"Dry run of {self.file.name}: {len(self.errors)} error(s), {len(self.warnings)} warning(s)."]
-        lines += [i.render("ERROR") for i in self.errors]
-        lines += [i.render("WARNING") for i in self.warnings]
+        lines += [i.render("ERROR", privacy) for i in self.errors]
+        lines += [i.render("WARNING", privacy) for i in self.warnings]
         if self.rows_read:
             lines.append(f"Rows: {self.rows_read:,} read, {self.rows_kept:,} kept after filters and duplicates.")
         if self.records:
             basis = "UTC" if self.time_basis == "utc" else "wall-clock, no time zone applied"
             lines.append(f"Records: {len(self.records)}; times are {basis}.")
             empty = ("empty bucket(s), 0 for sums and counts" if plan.empty_buckets == "zero" else "gap(s)")
-            for rec in self.records[:max_records]:
-                first, last = (str(t)[:16].replace("T", " ") for t in (rec.times[0], rec.times[-1]))
-                lines.append(f"- {rec.label}: {len(rec.times):,} times, {first} to {last}, {rec.n_gaps:,} {empty}")
+            for n, rec in enumerate(self.records[:max_records], start=1):
+                label = (rec.label if privacy == "full" or not rec.entity else
+                         shape(rec.label) if privacy == "masked" else f"record {n}")
+                span = ""
+                if privacy == "full":
+                    first, last = (str(t)[:16].replace("T", " ") for t in (rec.times[0], rec.times[-1]))
+                    span = f", {first} to {last}"
+                lines.append(f"- {label}: {len(rec.times):,} times{span}, {rec.n_gaps:,} {empty}")
                 for sv in rec.series[:max_signals]:
                     n = len(sv.values)
                     lines.append(f"    {sv.spec.name}: {n - sv.n_missing:,} values, {sv.n_missing:,} missing")
