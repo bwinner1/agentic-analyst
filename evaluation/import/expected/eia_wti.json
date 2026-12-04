@@ -1,0 +1,62 @@
+{
+ "reasoning": "Legacy Excel workbook: the 'Contents' sheet describes the data, the data is in 'Data 1' with two title rows and a header on row 3. Dates are stored as dates; prices exist on trading days only, so weekends are not gaps.",
+ "outcome": "import",
+ "outcome_reason": null,
+ "layout": {
+  "sheets": [
+   "Data 1"
+  ],
+  "header_row": 3,
+  "first_data_row": 4,
+  "last_data_row": null,
+  "delimiter": null,
+  "decimal_mark": ".",
+  "thousands_separator": null,
+  "encoding": null
+ },
+ "time": {
+  "columns": [
+   "Date"
+  ],
+  "parse": "iso",
+  "format": null,
+  "timezone": null,
+  "frequency": "business_daily"
+ },
+ "row_filters": [],
+ "missing_markers": [],
+ "duplicate_rows": "keep",
+ "entity_columns": [],
+ "aggregate_rows": false,
+ "empty_buckets": null,
+ "signals": [
+  {
+   "name": "wti_spot_price",
+   "column": "Cushing, OK WTI Spot Price FOB (Dollars per Barrel)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": "dollars per barrel",
+   "aggregate": null,
+   "multiply_by": null
+  }
+ ],
+ "dropped_columns": [],
+ "findings": [
+  {
+   "severity": "info",
+   "message": "Prices exist on trading days only; holidays are the only gaps.",
+   "columns": [
+    "Date"
+   ]
+  }
+ ],
+ "clarifications": [],
+ "dataset": {
+  "dataset_id": "local/wti-spot-price",
+  "name": "WTI spot price",
+  "description": "Daily Cushing, OK WTI spot price FOB, in dollars per barrel, from January 1986.",
+  "license": "NONE",
+  "license_url": null,
+  "source_url": null
+ }
+}

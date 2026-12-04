@@ -127,12 +127,12 @@ def test_a_backend_error_fails_the_run(tmp_path):
 
 @pytest.mark.parametrize("privacy", ["masked", "schema"])
 def test_nothing_from_the_cells_is_sent_at_masked_or_schema(tmp_path, privacy):
-    path = write_text(tmp_path, "basel.csv", CSV)
+    path = write_text(tmp_path, "clientx_revenue.csv", CSV)
     backend = Scripted(good_plan(time={"format": "%Y/%m"}), good_plan())        # the first plan fails on every time
     run = run_import(path, backend, privacy=privacy)
     sent = "\n".join(_user_texts(run.messages))
-    assert run.status == "ready" and "<dry_run>" in sent
-    for value in ("Belgien", "Chile", "2024-01", "'2024", "84"):
+    assert run.status == "ready" and "<dry_run>" in sent and "a .csv file" in sent
+    for value in ("Belgien", "Chile", "2024-01", "'2024", "84", "clientx"):        # values and the file's name
         assert value not in sent, value
     log = json.dumps(run.log())
     assert '"privacy": "%s"' % privacy in log

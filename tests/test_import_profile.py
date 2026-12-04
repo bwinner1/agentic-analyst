@@ -108,8 +108,8 @@ def test_privacy_levels_hide_values(tmp_path):
     rows = ["﻿datum,land,ankuenfte"] + [f"2024-{m:02d},Belgien,{m * 1234}" for m in range(12, 0, -1)]
     p = profile_file(write_text(tmp_path, "basel.csv", "\n".join(rows) + "\n"))
     full, masked, schema = (p.render(level) for level in ("full", "masked", "schema"))
-    assert "Belgien" in full and "14,808" in full
-    for hidden in ("Belgien", "14808", "14,808", "2024-12"):
+    assert "Belgien" in full and "14,808" in full and "basel.csv" in full
+    for hidden in ("Belgien", "14808", "14,808", "2024-12", "basel"):
         assert hidden not in masked and hidden not in schema, hidden
     assert "Aaaaaaa" in masked and "datum" in masked                       # shapes, and column names as they are
     assert "First rows" not in schema and "Aaaaaaa" not in schema
@@ -124,7 +124,8 @@ def test_markers_shown_when_masked_and_hidden_in_schema(tmp_path):
 # --- agreement with the Expected plans on the real development files --------------------------------
 
 ROOT = Path(__file__).resolve().parents[1] / "evaluation" / "import"
-CASES = [c for c in json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))["cases"] if c["expected_plan"]]
+# development files only: the Profile is tuned on these, never on the test files
+CASES = [c for c in json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))["cases"] if c["split"] == "development"]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
@@ -149,5 +150,7 @@ def test_profile_guesses_agree_with_the_expected_plan(case):
     a, b = dry_run(plan, path), dry_run(swapped, path)
     assert b.ok, b.summary()
     assert [list(r.times) for r in a.records] == [list(r.times) for r in b.records]
-    if plan.entity_columns:
+    if plan.entity_columns and not plan.aggregate_rows:     # in an event log no column separates the rows
         assert p.entity_candidates[0][0] == plan.entity_columns[0] and p.entity_candidates[0][2] == 0
+    if plan.aggregate_rows:
+        assert "events to aggregate" in p.render("full")

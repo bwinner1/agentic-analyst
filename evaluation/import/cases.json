@@ -1,5 +1,5 @@
 {
-  "about": "Test files for the agentic import (docs/research/import-test-files.md). The model sees only the file and the intent; expected_plan and checks are for scoring. Checks were computed with plain pandas, independently of timenet_import. Pinned 1 Dec 2026.",
+  "about": "Test files for the agentic import (docs/research/import-test-files.md). The model sees only the file and the intent. expected_plan is the canonical answer; also_accepted lists other plans whose dataset is also right; optional_signals may be left out; accepted_units lists other right units per column. checks were computed with plain pandas, independently of timenet_import. Pinned 1 Dec 2026.",
   "cases": [
     {
       "id": "etth1",
@@ -12,8 +12,17 @@
       "file": "etth1/ETTh1.csv",
       "intent": null,
       "expected_plan": "expected/etth1.json",
-      "checks": {"records": 1, "rows_kept": 17420, "first_time": "2016-07-01 00:00", "last_time": "2018-06-26 19:00",
-                 "total_times": 17420, "total_gaps": 0}
+      "checks": {
+        "records": 1,
+        "rows_kept": 17420,
+        "first_time": "2016-07-01 00:00",
+        "last_time": "2018-06-26 19:00",
+        "total_times": 17420,
+        "total_gaps": 0
+      },
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {}
     },
     {
       "id": "bike_hour",
@@ -22,12 +31,36 @@
       "sha256": "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401",
       "moving": false,
       "download_name": "bike_sharing.zip",
-      "extract": ["hour.csv"],
+      "extract": [
+        "hour.csv"
+      ],
       "file": "bike_hour/hour.csv",
       "intent": null,
       "expected_plan": "expected/bike_hour.json",
-      "checks": {"records": 1, "rows_kept": 17379, "first_time": "2011-01-01 00:00", "last_time": "2012-12-31 23:00",
-                 "total_times": 17544, "total_gaps": 165}
+      "checks": {
+        "records": 1,
+        "rows_kept": 17379,
+        "first_time": "2011-01-01 00:00",
+        "last_time": "2012-12-31 23:00",
+        "total_times": 17544,
+        "total_gaps": 165
+      },
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {
+        "casual": [
+          null,
+          "count"
+        ],
+        "registered": [
+          null,
+          "count"
+        ],
+        "cnt": [
+          null,
+          "count"
+        ]
+      }
     },
     {
       "id": "basel",
@@ -40,8 +73,26 @@
       "file": "basel/arrivals.csv",
       "intent": "Monthly arrivals and overnight stays per origin country.",
       "expected_plan": "expected/basel.json",
-      "checks": {"records": 77, "rows_kept": 10881, "first_time": "2015-01-01 00:00", "last_time": "2026-10-01 00:00",
-                 "total_times": 10881, "total_gaps": 1}
+      "checks": {
+        "records": 77,
+        "rows_kept": 10881,
+        "first_time": "2015-01-01 00:00",
+        "last_time": "2026-10-01 00:00",
+        "total_times": 10881,
+        "total_gaps": 1
+      },
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {
+        "anzankuenfte": [
+          null,
+          "count"
+        ],
+        "anzlogiernaechte": [
+          null,
+          "count"
+        ]
+      }
     },
     {
       "id": "ons_cpih",
@@ -54,8 +105,17 @@
       "file": "ons_cpih/cpih.csv",
       "intent": "The monthly rate.",
       "expected_plan": "expected/ons_cpih.json",
-      "checks": {"records": 1, "rows_kept": 454, "first_time": "1989-01-01 00:00", "last_time": "2026-10-01 00:00",
-                 "total_times": 454, "total_gaps": 0}
+      "checks": {
+        "records": 1,
+        "rows_kept": 454,
+        "first_time": "1989-01-01 00:00",
+        "last_time": "2026-10-01 00:00",
+        "total_times": 454,
+        "total_gaps": 0
+      },
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {}
     },
     {
       "id": "time_mmd_economy",
@@ -67,8 +127,20 @@
       "extract": null,
       "file": "time_mmd_economy/Economy.csv",
       "intent": null,
-      "expected_plan": null,
-      "checks": null
+      "expected_plan": "expected/time_mmd_economy.json",
+      "checks": {
+        "records": 1,
+        "rows_kept": 447,
+        "first_time": "1987-01-01 00:00",
+        "last_time": "2024-03-01 00:00",
+        "total_times": 447,
+        "total_gaps": 0
+      },
+      "also_accepted": [],
+      "optional_signals": [
+        "OT"
+      ],
+      "accepted_units": {}
     },
     {
       "id": "zurich_pedestrians",
@@ -80,8 +152,29 @@
       "extract": null,
       "file": "zurich_pedestrians/pedestrians.csv",
       "intent": "Hourly pedestrian count per sensor, with temperature.",
-      "expected_plan": null,
-      "checks": null
+      "expected_plan": "expected/zurich_pedestrians.json",
+      "checks": {
+        "records": 4,
+        "rows_kept": 181364,
+        "first_time": "2021-09-28 22:00",
+        "last_time": "2026-12-01 02:00",
+        "total_times": 181364,
+        "total_gaps": 0
+      },
+      "also_accepted": [
+        "expected/zurich_pedestrians_without_unverified.json"
+      ],
+      "optional_signals": [],
+      "accepted_units": {
+        "pedestrians_count": [
+          null,
+          "count"
+        ],
+        "temperature": [
+          null,
+          "degC"
+        ]
+      }
     },
     {
       "id": "air_quality",
@@ -90,11 +183,35 @@
       "sha256": "d4a64013fb385288a8a48d9d193ca7079b2e1bbddf6f8d458feb8c08ab2b8a2a",
       "moving": false,
       "download_name": "air_quality.zip",
-      "extract": ["AirQualityUCI.csv", "AirQualityUCI.xlsx"],
+      "extract": [
+        "AirQualityUCI.csv",
+        "AirQualityUCI.xlsx"
+      ],
       "file": "air_quality/AirQualityUCI.csv",
       "intent": null,
-      "expected_plan": null,
-      "checks": null
+      "expected_plan": "expected/air_quality.json",
+      "checks": {
+        "records": 1,
+        "rows_kept": 9357,
+        "first_time": "2004-03-10 18:00",
+        "last_time": "2005-04-04 14:00",
+        "total_times": 9357,
+        "total_gaps": 0
+      },
+      "also_accepted": [],
+      "optional_signals": [
+        "NMHC(GT)"
+      ],
+      "accepted_units": {
+        "T": [
+          null,
+          "degC"
+        ],
+        "RH": [
+          null,
+          "percent"
+        ]
+      }
     },
     {
       "id": "eia_wti",
@@ -106,8 +223,18 @@
       "extract": null,
       "file": "eia_wti/RWTCd.xls",
       "intent": null,
-      "expected_plan": null,
-      "checks": null
+      "expected_plan": "expected/eia_wti.json",
+      "checks": {
+        "records": 1,
+        "rows_kept": 9552,
+        "first_time": "1986-01-02 00:00",
+        "last_time": "2026-11-24 00:00",
+        "total_times": 9552,
+        "total_gaps": 1117
+      },
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {}
     },
     {
       "id": "census_mrts",
@@ -119,8 +246,11 @@
       "extract": null,
       "file": "census_mrts/mrtssales92-present.xlsx",
       "intent": "Monthly sales by kind of business, not seasonally adjusted.",
-      "expected_plan": null,
-      "checks": null
+      "expected_plan": "expected/census_mrts.json",
+      "checks": null,
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {}
     },
     {
       "id": "online_retail",
@@ -129,11 +259,25 @@
       "sha256": "572e36277c2390fbfde10664750731e0a86f55e33470d91919085f0408e67bfb",
       "moving": false,
       "download_name": "online_retail_ii.zip",
-      "extract": ["online_retail_II.xlsx"],
+      "extract": [
+        "online_retail_II.xlsx"
+      ],
       "file": "online_retail/online_retail_II.xlsx",
       "intent": "Daily revenue per country.",
-      "expected_plan": null,
-      "checks": null
+      "expected_plan": "expected/online_retail.json",
+      "checks": {
+        "records": 43,
+        "rows_kept": 1044848,
+        "first_time": "2009-12-01 00:00",
+        "last_time": "2011-12-09 00:00",
+        "total_times": 22679,
+        "total_gaps": 19442
+      },
+      "also_accepted": [
+        "expected/online_retail_without_cancellations.json"
+      ],
+      "optional_signals": [],
+      "accepted_units": {}
     },
     {
       "id": "iris",
@@ -142,10 +286,93 @@
       "sha256": "d11fe30213d36434a0879aab7cb00ce3c812eb7ba2495874438abff7b7b762e9",
       "moving": false,
       "download_name": "iris.zip",
-      "extract": ["iris.data"],
+      "extract": [
+        "iris.data"
+      ],
       "file": "iris/iris.data",
       "intent": null,
-      "expected_plan": null,
+      "expected_plan": "expected/iris.json",
+      "checks": null,
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {}
+    },
+    {
+      "url": null,
+      "moving": false,
+      "download_name": null,
+      "extract": null,
+      "also_accepted": [
+        "expected/cafe_sales_without_refunds.json"
+      ],
+      "optional_signals": [],
+      "accepted_units": {},
+      "id": "cafe_sales",
+      "split": "development",
+      "derive": {
+        "maker": "cafe_sales",
+        "source": null
+      },
+      "sha256": "6711519a784145f09edd7c8725a82f60d591e1cf40abca6e178efe179db578bb",
+      "file": "cafe_sales/kassenbons.csv",
+      "intent": "Daily revenue per branch.",
+      "expected_plan": "expected/cafe_sales.json",
+      "checks": {
+        "records": 3,
+        "rows_kept": 16893,
+        "first_time": "2025-01-06 00:00",
+        "last_time": "2025-03-29 00:00",
+        "total_times": 221,
+        "total_gaps": 24
+      }
+    },
+    {
+      "url": null,
+      "moving": false,
+      "download_name": null,
+      "extract": null,
+      "also_accepted": [],
+      "optional_signals": [
+        "kanal_03"
+      ],
+      "accepted_units": {},
+      "id": "air_quality_disguised",
+      "split": "test",
+      "derive": {
+        "maker": "air_quality_disguised",
+        "source": "air_quality"
+      },
+      "sha256": "eb9322c8e5cdd5ba8af0885d491bfad2d9a67f516cae72a6aa2c06b98fcfa9db",
+      "file": "air_quality_disguised/messreihe.csv",
+      "intent": null,
+      "expected_plan": "expected/air_quality_disguised.json",
+      "checks": {
+        "records": 1,
+        "rows_kept": 9357,
+        "first_time": "2004-03-10 18:00",
+        "last_time": "2005-04-04 14:00",
+        "total_times": 9357,
+        "total_gaps": 0
+      }
+    },
+    {
+      "url": null,
+      "moving": false,
+      "download_name": null,
+      "extract": null,
+      "also_accepted": [],
+      "optional_signals": [],
+      "accepted_units": {},
+      "id": "iris_disguised",
+      "split": "test",
+      "derive": {
+        "maker": "iris_disguised",
+        "source": "iris"
+      },
+      "sha256": "2cf9e5fa2381a4208837e908143fac525763b77ffe4cb2e01958b1d35ae4a1d7",
+      "file": "iris_disguised/proben.csv",
+      "intent": null,
+      "expected_plan": "expected/iris_disguised.json",
       "checks": null
     }
   ]

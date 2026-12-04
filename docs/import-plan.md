@@ -70,7 +70,7 @@ Pydantic guarantees the plan's form. The Dry run checks its content by applying 
 - every missing-value marker occurs in the file;
 - every unit parses as a pint unit (TimeNet rejects others, see section 7).
 
-It returns errors (the plan cannot run), warnings (it runs, but something needs a look) and a preview per Signal: number of values, first and last time, number of gaps. Errors go back to the model as a message; it revises the plan, at most three times.
+It returns errors (the plan cannot run), warnings (it runs, but something needs a look), notes (something was done as the plan asked, such as dropping repeated rows) and a preview per Signal: number of values, first and last time, number of gaps. Errors go back to the model as a message; it revises the plan, at most three times. Warnings go back once for review; notes are only shown.
 
 ## 3. Reasoning
 
@@ -133,8 +133,11 @@ Checked against `timenet` 0.12.0 on 1 Dec 2026 (step 1):
 
 ## 8. Evaluation
 
-- Each test file has an **Intent**, given to the model, and an **Expected plan**, which it never sees. Expected plans are written in step 2 as `ImportPlan` JSON, so they also test the converter: each one must convert and give the expected numbers of Records and values and the expected first and last times.
-- Measures: share of files whose plan is fully correct without help; share of known traps reported (the 22,523 rows of the second Online Retail sheet that repeat the first, `-200` in Air Quality); Iris rejected; Dry run rounds and Clarifications per file; time; cost. For Claude, a cheap OpenRouter model and a local model, three runs per file.
+- Each test file has an **Intent**, given to the model, and an **Expected plan**, which it never sees (`evaluation/import/expected/`, listed in `cases.json`). Each Expected plan must pass the Dry run on the real file and give the counts in `cases.json`, which were computed with plain pandas (`tests/test_import_cases.py`).
+- **Defensible alternatives are part of the answer.** A file can list `also_accepted` plans whose dataset is also right (Online Retail without cancellations; Zurich without its 16 rows flagged unverified), `optional_signals` that may be left out (Time-MMD's `OT`, the difference of two other columns; Air Quality's `NMHC(GT)`, 90% missing) and `accepted_units` (`degC` for a column named temperature).
+- **A plan is scored by the dataset it produces** (`src/timenet_import/scoring.py`): the right outcome, the same Records and times, and every required signal with the same values as one of the accepted plans. Records are matched by content, so `location_id` and `location_name` as the entity give the same dataset; codes compare equal as categories or numbers. Units and kinds are scored separately, and extra signals are reported but not counted as wrong data.
+- Measures: share of runs with the right dataset (the headline), right outcome, required signals right, units right, Dry run rounds, Clarifications, time and tokens, per model and privacy level, three runs per file.
+- `python evaluation/import/evaluate.py run --backend openrouter --privacy full masked schema --runs 3` writes one log per run to `evaluation/import/runs/` and can be stopped and resumed; `python evaluation/import/evaluate.py score` writes `evaluation/import/results.md` and `results.json`.
 - **Development and test files are separate.** The prompt is tuned on ETTh1, Bike Sharing, Basel and ONS; the other seven are scored once at the end. A prompt chosen by its test score would make that score look better than it is.
 
 ## Code layout
@@ -151,8 +154,10 @@ src/timenet_import/
   convert.py       ImportPlan + file → TimeFDataset → local registry
   agent.py         the loop: propose, Dry run, revise, Clarifications
   __main__.py      python -m timenet_import FILE --backend claude|openrouter|local --model ...
+  scoring.py       a plan's dataset against the accepted plans of a test file
 tests/test_import_*.py   on small fixtures, with a fake backend that returns fixed plans (no model, no network)
-evaluation/import/       fetch script with pinned checksums, Intents, Expected plans, results
+evaluation/import/       fetch.py (pinned checksums), cases.json (Intents, Expected plans, counts, alternatives),
+                         evaluate.py (run and score), runs/ (one log per run), results.md and results.json
 ```
 
 ## Setup
@@ -178,7 +183,7 @@ Each run writes a log to `import_logs/` (git-ignored) with everything sent and r
 | 2 | Schema, Dry run and converter, tested with hand-written Expected plans for the four development files (no model). Decide whether the schema covers months across the columns (Census retail) | Done, 1 Dec; see below |
 | 3 | Profile, with the three privacy levels | Done, 1 Dec; see below |
 | 4 | Backends, system prompt, agent loop, command line | Done, 1 Dec; first runs with Nemotron below |
-| 5 | Evaluation on the test files with the three backends | |
+| 5 | Evaluation on the test files with the three backends | First results with Nemotron, prompt versions 1 to 3, see below |
 | 6 | Website: upload, plan, Clarifications, approval, chart | |
 
 ## What step 2 found
@@ -226,6 +231,44 @@ What this means for step 5:
 - **Score the result, not the wording.** Two plans that give the same dataset are equally right (`iso` or an explicit format, `\d` or `[0-9]`). Compare times, kept rows, Records and values first, then the fields that change the dataset.
 - **Allow defensible alternatives**, listed per test file (for example `holiday` kept or dropped; `calendar_helper` or `repeats_time`).
 - **Run each file several times.** The same model made different, reasonable choices from one run to the next.
+
+## What step 5 found so far (2 Dec 2026)
+
+`nvidia/nemotron-3.5-super-vl:free`, prompt version 1, 47 of the planned 99 runs: every file once at every privacy level, and a second run at `full` (and three files at `masked`). The run stopped at OpenRouter's limit for free models, about 50 requests a day on an account without credits. Full tables: `evaluation/import/results.md`.
+
+| Privacy | Development files: dataset right | Test files: dataset right |
+| --- | --- | --- |
+| `full` | 8 of 8 | 12 of 14 |
+| `masked` | 7 of 7 | 6 of 7 |
+| `schema` | 4 of 4 | 6 of 7 |
+
+- **Every file except Online Retail was imported right in every run (43 of 43),** at every privacy level. Census was refused as `unsupported_layout` and Iris as `not_time_series` every time. Most plans passed the Dry run in the first round; a few needed a second.
+- **Online Retail was wrong in all 4 runs.** At `full`, both runs dropped every exact copy (34,335 rows) instead of only the 22,523 rows repeated across the two sheets, so 11,812 identical lines inside the sheets, which may be real orders, were removed. Everything else matched: revenue as the sum of Quantity times Price per country and day, zero on days without sales, and a Clarification about cancellations. At `masked` and `schema` no valid plan came back: three times in a row the model set `aggregate_rows` but left `empty_buckets` null, although the validation message said it is required. Strict structured output cannot catch this, because the JSON schema allows null; only the Pydantic rule across fields does.
+- **The model knows public datasets.** At `schema` the Profile hides missing-value markers, yet the Air Quality plan set `-200`, "the standard missing code for this dataset": the model recognised UCI's Air Quality file by its name and columns. All eleven test files are public, so results at `masked` and `schema` overstate what to expect on a client's own file.
+- **The file name is sent at every privacy level** ("AirQualityUCI.csv"). A client's file name can be confidential too.
+- **No development file has transactions to aggregate**, so the `empty_buckets` problem could only be fixed by tuning on the test set, which would make the test score meaningless.
+
+### Prompt versions 2 and 3 (4 Dec 2026)
+
+Three changes followed from the first runs:
+- **Version 2:** the file name is no longer sent at `masked` and `schema`; the model sees "a .csv file".
+- **New cases** (`evaluation/import/derive.py`): `air_quality_disguised` and `iris_disguised`, disguised copies of two test files, and `cafe_sales`, a synthetic development file of café receipts to be summed into daily revenue.
+- **Version 3**, from `cafe_sales` only: with version 2 its plan was wrong at all three privacy levels, with the same two mistakes as Online Retail (identical lines dropped, closed days `missing` instead of zero), and every first reply left `empty_buckets` out. Version 3 adds a short prompt section on events to aggregate and a validation message that says which value to choose and why. The café plans were then right at all three levels.
+
+Results with version 3, one run per file and level:
+
+| Privacy | Dataset right | Not right |
+| --- | --- | --- |
+| `full` | 13 of 14 | EIA |
+| `masked` | 4 of 4 (café, Online Retail, both disguised files) | |
+| `schema` | 3 of 4 (café, Online Retail, disguised Iris) | disguised Air Quality |
+
+- **Online Retail is now right** at `full`, `masked` and `schema`, after 0 of 4 with version 1: only the rows repeated across sheets are dropped, days without sales are zero, and the model asks about cancellations.
+- **The disguised files measure the privacy levels without the model's memory.** At `masked` the Profile shows `-999` as a candidate marker and the plan is right. At `schema` the marker is hidden, so the plan reads `-999` as a value in all 13 channels. The Dry run cannot notice, because `-999` is a valid number: a silent error. The earlier "right" at `schema` for the original Air Quality came from memory. So at `schema`, numeric missing-value codes are lost; `masked` is the lowest level that handles them.
+- **EIA** came back with `daily` instead of `business_daily`, although the model's reasoning calls it "a daily business-day series": weekends became gaps. It was right in both version 1 runs, so this is variation between runs, not the new prompt. A Dry run warning for a daily series with no value on any weekend would catch it; it is not built yet, because it comes from a test file and no development file has trading days.
+- Disguised Iris was refused as `not_time_series` at every level, so the refusal comes from the structure, not from knowing Iris.
+
+Open: more runs per file and level (the free tier allows 50 requests a day; 1,000 with $10 of credits bought); Gemma 4 31B on OpenRouter as a stand-in for a local model; the weekend warning and a development file with trading days; whether `schema` should show candidate missing-value codes, which are codes rather than client values.
 
 ## Open points
 

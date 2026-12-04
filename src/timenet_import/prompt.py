@@ -10,7 +10,11 @@ import json
 
 from .schema import ImportPlan
 
-PROMPT_VERSION = "1"     # recorded with every result; change it when the prompt or the example changes
+# Recorded with every result; change it whenever what the model is sent changes (prompt, example, Profile).
+# 1: first version. 2: the file name is no longer sent at 'masked' and 'schema'.
+# 3: a section on events to aggregate (empty_buckets, repeated rows, returns), from the development file
+#    cafe_sales; a clearer validation message for empty_buckets.
+PROMPT_VERSION = "3"
 
 SYSTEM_PROMPT = """\
 You turn one CSV or Excel file into a TimeNet dataset. You never see the whole file and you do not write \
@@ -60,6 +64,21 @@ unsupported_layout. Never force a plan onto such a file.
 - The licence is NONE unless the file or the Intent states one.
 - The Profile's guesses (table, decimal mark, time candidates) are guesses: check them against the rows it \
 shows.
+
+## Events to aggregate
+When rows are events (receipts, orders, transactions, bookings) and several rows share a time, set \
+aggregate_rows and:
+- time.frequency is the bucket the Intent asks for ("daily revenue": daily).
+- empty_buckets is never null with aggregate_rows. Use 'zero' when the file is a complete log, so a bucket \
+without rows means nothing happened (a closed day had zero revenue). Use 'missing' only when the log may \
+have holes.
+- Every signal has an aggregate. Revenue is the sum of quantity times price: column and multiply_by.
+- Identical rows in an event log are usually real (the same item twice on one receipt): keep them \
+(duplicate_rows 'keep'). Rows that a later sheet repeats from an earlier, overlapping sheet are copies: \
+'drop_repeated_across_sheets'. Use 'drop_exact_duplicates' only when identical rows cannot be real, such as \
+a file with one row per time and entity.
+- Returns and cancellations (negative quantities) are netted out unless the Intent says otherwise; say so \
+in findings and offer the other option as a Clarification.
 
 ## Clarifications
 Ask only when the file cannot settle a choice and the choice changes the dataset: whether cancellations \

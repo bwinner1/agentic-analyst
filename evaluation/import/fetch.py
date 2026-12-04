@@ -52,6 +52,30 @@ def extract(archive: Path, members: list[str], into: Path) -> None:
             (into / Path(member).name).write_bytes(zf.read(member))
 
 
+def make_derived(case: dict, by_id: dict) -> bool:
+    """Build a derived or synthetic test file with derive.py and check it against its pinned sha256."""
+    from derive import MAKERS     # same folder; standard library only
+
+    spec, target = case["derive"], DATA / case["file"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        args = []
+        if spec.get("source"):
+            source = DATA / by_id[spec["source"]]["file"]
+            if not source.exists():
+                print(f"{case['id']}: fetch '{spec['source']}' first; it is made from that file")
+                return False
+            args.append(source)
+        print(f"{case['id']}: making it with derive.{spec['maker']}")
+        MAKERS[spec["maker"]](*args, target)
+    digest = sha256(target)
+    if digest != case["sha256"]:
+        print(f"{case['id']}: sha256 {digest} does not match the pinned {case['sha256']}")
+        return False
+    print(f"{case['id']}: ok -> {DATA.name}/{case['file']}")
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("ids", nargs="*", help="case ids to fetch (default: all)")
@@ -63,10 +87,14 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         parser.error(f"unknown case ids: {sorted(unknown)}")
     failed = False
+    by_id = {c["id"]: c for c in cases}
     for case in cases:
         if args.ids and case["id"] not in args.ids:
             continue
         folder = DATA / case["id"]
+        if case.get("derive"):            # made by derive.py from another case's file, or synthetic
+            failed |= not make_derived(case, by_id)
+            continue
         target = folder / case["download_name"]
         if not target.exists():
             print(f"{case['id']}: downloading {case['url']}")

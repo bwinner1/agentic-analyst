@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .privacy import Privacy, shape
+from .privacy import Privacy, file_label, shape
 from .reading import (RawTable, cell_text, file_kind, is_blank, read_rows, repeated_from_keys, row_keys, sheet_names,
                       stack_tables, table_from_rows, to_numbers)
 from .schema import Layout
@@ -648,7 +648,8 @@ def _num(x: float) -> str:
 
 
 def _render(p: FileProfile, privacy: Privacy) -> str:
-    out: list[str] = [f"File: {p.file} ({p.kind}, {p.size_bytes / 1024:,.0f} KB). Privacy level: {privacy}."]
+    out: list[str] = [f"File: {file_label(p.file, privacy)} ({p.kind}, {p.size_bytes / 1024:,.0f} KB). "
+                      f"Privacy level: {privacy}."]
     if p.encoding:
         out.append(f"Encoding: {p.encoding}. Separator guess: {p.delimiter!r} ({p.delimiter_note}).")
     if p.kind == "Excel workbook":

@@ -1,0 +1,190 @@
+{
+ "reasoning": "';' separated with a decimal comma; two empty columns at the end. Date ('10/03/2004') and Time ('18.00.00') are separate columns, joined and read as '%d/%m/%Y %H.%M.%S', hourly. -200 (also written -200,0) means no value. 13 numeric sensor columns; the file states no units.",
+ "outcome": "import",
+ "outcome_reason": null,
+ "layout": {
+  "sheets": [],
+  "header_row": 1,
+  "first_data_row": 2,
+  "last_data_row": null,
+  "delimiter": ";",
+  "decimal_mark": ",",
+  "thousands_separator": null,
+  "encoding": "utf-8"
+ },
+ "time": {
+  "columns": [
+   "Date",
+   "Time"
+  ],
+  "parse": "format",
+  "format": "%d/%m/%Y %H.%M.%S",
+  "timezone": null,
+  "frequency": "hourly"
+ },
+ "row_filters": [],
+ "missing_markers": [
+  "-200"
+ ],
+ "duplicate_rows": "keep",
+ "entity_columns": [],
+ "aggregate_rows": false,
+ "empty_buckets": null,
+ "signals": [
+  {
+   "name": "co_gt",
+   "column": "CO(GT)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "pt08_s1_co",
+   "column": "PT08.S1(CO)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "nmhc_gt",
+   "column": "NMHC(GT)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "c6h6_gt",
+   "column": "C6H6(GT)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "pt08_s2_nmhc",
+   "column": "PT08.S2(NMHC)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "nox_gt",
+   "column": "NOx(GT)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "pt08_s3_nox",
+   "column": "PT08.S3(NOx)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "no2_gt",
+   "column": "NO2(GT)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "pt08_s4_no2",
+   "column": "PT08.S4(NO2)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "pt08_s5_o3",
+   "column": "PT08.S5(O3)",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "t",
+   "column": "T",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "rh",
+   "column": "RH",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "ah",
+   "column": "AH",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  }
+ ],
+ "dropped_columns": [],
+ "findings": [
+  {
+   "severity": "info",
+   "message": "-200 marks a missing value (also written -200,0).",
+   "columns": [
+    "CO(GT)",
+    "PT08.S1(CO)",
+    "NMHC(GT)",
+    "C6H6(GT)",
+    "PT08.S2(NMHC)",
+    "NOx(GT)",
+    "PT08.S3(NOx)",
+    "NO2(GT)",
+    "PT08.S4(NO2)",
+    "PT08.S5(O3)",
+    "T",
+    "RH",
+    "AH"
+   ]
+  },
+  {
+   "severity": "info",
+   "message": "NMHC(GT) is missing in 8,443 of 9,357 hours.",
+   "columns": [
+    "NMHC(GT)"
+   ]
+  }
+ ],
+ "clarifications": [],
+ "dataset": {
+  "dataset_id": "local/air-quality-italy",
+  "name": "Air quality sensor readings",
+  "description": "Hourly readings of gas sensors and reference analysers, March 2004 to April 2005.",
+  "license": "NONE",
+  "license_url": null,
+  "source_url": null
+ }
+}

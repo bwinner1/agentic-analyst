@@ -22,6 +22,11 @@ from timenet_import.schema import ImportPlan  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1] / "evaluation" / "import"
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))["cases"]
 WITH_PLAN = [c for c in CASES if c["expected_plan"]]
+ALSO = [(c, p) for c in CASES for p in c["also_accepted"]]
+
+
+def _plan(relative: str) -> ImportPlan:
+    return ImportPlan.model_validate_json((ROOT / relative).read_text(encoding="utf-8"))
 
 
 def test_cases_are_well_formed():
@@ -31,12 +36,25 @@ def test_cases_are_well_formed():
         assert re.fullmatch(r"[0-9a-f]{64}", case["sha256"]), case["id"]
         assert case["split"] in ("development", "test")
         assert case["file"].startswith(case["id"] + "/")
-        assert (case["expected_plan"] is None) == (case["checks"] is None), case["id"]
+        assert case["expected_plan"], case["id"]
+        imports = _plan(case["expected_plan"]).outcome == "import"
+        assert imports == (case["checks"] is not None), case["id"]
+        columns = {s.column for s in _plan(case["expected_plan"]).signals}
+        assert set(case["optional_signals"]) <= columns and set(case["accepted_units"]) <= columns, case["id"]
 
 
 @pytest.mark.parametrize("case", WITH_PLAN, ids=[c["id"] for c in WITH_PLAN])
 def test_expected_plan_is_valid(case):
-    ImportPlan.model_validate_json((ROOT / case["expected_plan"]).read_text(encoding="utf-8"))
+    _plan(case["expected_plan"])
+
+
+@pytest.mark.parametrize("case, plan_path", ALSO, ids=[p for _, p in ALSO])
+def test_accepted_alternatives_pass_the_dry_run(case, plan_path):
+    path = ROOT / "data" / case["file"]
+    if not path.exists():
+        pytest.skip(f"{path} not downloaded; run evaluation/import/fetch.py {case['id']}")
+    report = dry_run(_plan(plan_path), path)
+    assert report.ok and not report.warnings, report.summary()
 
 
 @pytest.mark.parametrize("case", WITH_PLAN, ids=[c["id"] for c in WITH_PLAN])
@@ -44,10 +62,13 @@ def test_expected_plan_on_the_real_file(case, tmp_path):
     path = ROOT / "data" / case["file"]
     if not path.exists():
         pytest.skip(f"{path} not downloaded; run evaluation/import/fetch.py {case['id']}")
-    plan = ImportPlan.model_validate_json((ROOT / case["expected_plan"]).read_text(encoding="utf-8"))
+    plan = _plan(case["expected_plan"])
     report = dry_run(plan, path)
     assert report.ok, report.summary()
     assert not report.warnings, report.summary()
+    if plan.outcome != "import":
+        assert not report.records
+        return
 
     checks = case["checks"]
     recs = report.records

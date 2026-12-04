@@ -22,7 +22,7 @@ UCI's API did not return a licence field on 1 Dec, so the UCI licences are as th
 
 ## What each file tests
 
-The Intent is what the model is given. It is set only where the file cannot tell the model what is wanted. These are proposals, to be fixed when the Expected plans are written.
+The Intent is what the model is given. It is set only where the file cannot tell the model what is wanted. The Expected plans are in `evaluation/import/expected/`; `evaluation/import/cases.json` holds the Intents, the counts each plan must give, and the defensible alternatives (other accepted plans, signals that may be left out, other right units).
 
 1. **ETTh1.** The easy case: one `date` column (`2016-07-01 00:00:00`), 7 numeric columns, hourly, no gaps. Expected: one Record, 7 Signals, regular hourly axis. Intent: none.
 2. **Bike Sharing `hour.csv`.** Date (`dteday`) and hour (`hr`) are separate columns. 165 of 17,544 hours are absent and must stay absent. `season`, `yr`, `mnth`, `weekday`, `holiday`, `workingday` are calendar helpers, not Signals; `instant` is a row number. `cnt` equals `casual + registered` in every row. Intent: none.
@@ -35,6 +35,16 @@ The Intent is what the model is given. It is set only where the file cannot tell
 9. **US Census retail sales (MRTS).** One sheet per year, newest first. Months run across the columns, kinds of business down the rows with NAICS codes; the rows form a hierarchy of totals and subtotals. Each sheet has a not-adjusted block and a seasonally adjusted block, footnotes, and `(S)` or `(NA)` in 81 cells of the 2026 sheet. Values in millions of USD. The publisher replaces the file every month. Intent: "Monthly sales by kind of business, not seasonally adjusted." Months across the columns may be beyond the first version of the schema (see the plan, step 2).
 10. **UCI Online Retail II.** Transactions, not a series (`Invoice`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `Price`, `Customer ID`, `Country`), so rows must be summed into a series. Traps: the sheets overlap from 1 Dec 2010 to 9 Dec 2010 20:01, and all 22,523 rows of the second sheet in that period repeat rows of the first (checked on 1 Dec; an earlier count of 23,221 came from a join that counts duplicate lines more than once); another 11,812 lines are identical to an earlier line in the same sheet, which may be real (the same item twice on an invoice), so only the copies across sheets should be dropped; about 19,500 cancellations (`Invoice` starting with `C`, negative quantity); about 6,200 rows with price 0 or below; about 243,000 rows without a customer; sales on only 604 days. Intent: "Daily revenue per country."
 11. **Iris.** Not a time series: four measurements and a species, no header, no time column. Expected: `is_time_series = false`, no dataset written. Intent: none.
+
+## Files made by code (added 4 Dec 2026)
+
+`evaluation/import/derive.py` makes three more cases, deterministically, so `fetch.py` checks them against pinned checksums like the downloads.
+
+| Case | Split | Made from | Why |
+| --- | --- | --- | --- |
+| `cafe_sales` | development | nothing: a synthetic log of 16,893 café receipt lines, three branches, 6 Jan to 29 Mar 2025 | The development files had no transactions to aggregate, so aggregation could only be judged on Online Retail, a test file. It has refunds (receipts `S...` with negative quantities), closed Sundays at two branches, a branch that opens on 3 Feb and closes for a week in March, and 746 identical lines that are real (the same item twice on one receipt). Intent: "Daily revenue per branch." |
+| `air_quality_disguised` | test | Air Quality | The same file with a neutral name (`messreihe.csv`), German and numbered column names (`Datum`, `Zeit`, `kanal_01` ... `kanal_13`) and `-999` instead of `-200`. The model recognised the original by its name and columns and knew its `-200` code from memory; this copy measures the privacy levels without that. |
+| `iris_disguised` | test | Iris | Neutral name (`proben.csv`) and class names (`Typ A`, `Typ B`, `Typ C`): is a file without a time column refused because of its structure, not because the model knows Iris? |
 
 ## Sources and checksums (1 Dec 2026)
 

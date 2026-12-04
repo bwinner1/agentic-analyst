@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import warnings
 import zoneinfo
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,7 +20,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .privacy import Privacy, mask_example, shape
+from .privacy import Privacy, file_label, mask_example, shape
 from .reading import RawTable, ReadError, cell_text, read_table, repeated_rows, to_numbers
 from .schema import REGULAR_STEP_SECONDS, ImportPlan, Layout, SignalSpec, TimeSpec, used_columns
 
@@ -83,6 +84,7 @@ class DryRunReport:
     file: Path
     errors: list[Issue] = field(default_factory=list)
     warnings: list[Issue] = field(default_factory=list)
+    notes: list[Issue] = field(default_factory=list)       # done as the plan asked; shown, never sent back for review
     records: list[PreparedRecord] = field(default_factory=list)
     rows_read: int = 0
     rows_kept: int = 0
@@ -98,6 +100,9 @@ class DryRunReport:
     def warn(self, message: str, examples: list[str] | None = None) -> None:
         self.warnings.append(Issue(message, examples or []))
 
+    def note(self, message: str, examples: list[str] | None = None) -> None:
+        self.notes.append(Issue(message, examples or []))
+
     def summary(self, max_records: int = 5, max_signals: int = 12, privacy: Privacy = "full") -> str:
         """Plain-text result, for the person importing and as feedback to the model.
 
@@ -106,9 +111,11 @@ class DryRunReport:
         plan = self.plan
         if plan.outcome != "import":
             return f"Nothing to import: outcome '{plan.outcome}' ({plan.outcome_reason})."
-        lines = [f"Dry run of {self.file.name}: {len(self.errors)} error(s), {len(self.warnings)} warning(s)."]
+        lines = [f"Dry run of {file_label(self.file.name, privacy)}: {len(self.errors)} error(s), "
+                 f"{len(self.warnings)} warning(s)."]
         lines += [i.render("ERROR", privacy) for i in self.errors]
         lines += [i.render("WARNING", privacy) for i in self.warnings]
+        lines += [i.render("NOTE", privacy) for i in self.notes]
         if self.rows_read:
             lines.append(f"Rows: {self.rows_read:,} read, {self.rows_kept:,} kept after filters and duplicates.")
         if self.records:
@@ -159,7 +166,7 @@ def dry_run(plan: ImportPlan, path: str | Path) -> DryRunReport:
         what = ("rows of a later sheet repeat a row of an earlier sheet" if plan.duplicate_rows == "drop_repeated_across_sheets"
                 else "rows are exact copies of an earlier row")
         if dup.any():
-            report.warn(f"{int(dup.sum()):,} {what} and were dropped",
+            report.note(f"{int(dup.sum()):,} {what} and were dropped",
                         [table.where(i) for i in np.flatnonzero(dup)[:MAX_EXAMPLES]])
         else:
             report.warn(f"duplicate_rows is '{plan.duplicate_rows}', but no such rows were found")
@@ -260,7 +267,9 @@ def _apply_filters(plan: ImportPlan, table: RawTable, text: dict[str, pd.Series]
             mask = nums > threshold if op == "greater_than" else nums < threshold
             mask = np.where(np.isnan(nums), False, mask)
         elif op in ("matches", "not_matches"):
-            hit = t.str.contains(vals[0], regex=True, na=False).to_numpy()
+            with warnings.catch_warnings():     # a pattern with groups is fine here; pandas only warns about it
+                warnings.simplefilter("ignore", UserWarning)
+                hit = t.str.contains(vals[0], regex=True, na=False).to_numpy()
             mask = hit if op == "matches" else ~hit
         else:
             mask = {
@@ -530,7 +539,7 @@ def _shape_record(plan: ImportPlan, key: str, grp: pd.DataFrame, problems: dict[
             notices.setdefault("values fall on a weekend although frequency is business_daily", []).append(
                 f"{label}: {len(weekend):,} values, first {days[weekend[0]]}")
         if len(days) > 1:
-            gaps = int(np.busday_count(days[:-1] + 1, days[1:]).sum())
+            gaps = int(np.busday_count(days[:-1] + np.timedelta64(1, "D"), days[1:]).sum())
         if zero and gaps:
             complete = np.union1d(np.arange(days[0], days[-1] + 1)[np.is_busday(np.arange(days[0], days[-1] + 1))], days)
             full_times = complete.astype("datetime64[us]")

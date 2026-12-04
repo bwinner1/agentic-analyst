@@ -236,8 +236,11 @@ def _plan_problems(plan: ImportPlan) -> list[str]:
             problems.append("time.format is required for parse='format' and must be null otherwise")
         if plan.aggregate_rows and t.frequency == "irregular":
             problems.append("aggregate_rows needs a fixed time.frequency, not 'irregular'")
-    if plan.aggregate_rows != (plan.empty_buckets is not None):
-        problems.append("empty_buckets is required when aggregate_rows is true and must be null otherwise")
+    if plan.aggregate_rows and plan.empty_buckets is None:
+        problems.append("aggregate_rows is true, so empty_buckets must be set: 'zero' if a time bucket without rows "
+                        "means nothing happened (a complete log of events), 'missing' if the log may have holes")
+    if not plan.aggregate_rows and plan.empty_buckets is not None:
+        problems.append("empty_buckets must be null when aggregate_rows is false")
 
     names = [s.name for s in plan.signals]
     if len(names) != len(set(names)):

@@ -1,0 +1,88 @@
+{
+ "reasoning": "';' separated with a decimal comma. One row per receipt line: Bon (receipt; 'S' receipts are refunds with negative quantities), Zeitpunkt ('%d.%m.%Y %H:%M'), Filiale (three branches), Artikel, Menge, Preis. Several rows per time, so they are aggregated: revenue per branch and day is the sum of Menge times Preis, refunds netted. The file is a complete log, so a day without receipts had zero revenue.",
+ "outcome": "import",
+ "outcome_reason": null,
+ "layout": {
+  "sheets": [],
+  "header_row": 1,
+  "first_data_row": 2,
+  "last_data_row": null,
+  "delimiter": ";",
+  "decimal_mark": ",",
+  "thousands_separator": null,
+  "encoding": "utf-8"
+ },
+ "time": {
+  "columns": [
+   "Zeitpunkt"
+  ],
+  "parse": "format",
+  "format": "%d.%m.%Y %H:%M",
+  "timezone": null,
+  "frequency": "daily"
+ },
+ "row_filters": [
+  {
+   "column": "Bon",
+   "operator": "not_matches",
+   "values": [
+    "^S"
+   ]
+  }
+ ],
+ "missing_markers": [],
+ "duplicate_rows": "keep",
+ "entity_columns": [
+  "Filiale"
+ ],
+ "aggregate_rows": true,
+ "empty_buckets": "zero",
+ "signals": [
+  {
+   "name": "revenue",
+   "column": "Menge",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": "sum",
+   "multiply_by": "Preis"
+  }
+ ],
+ "dropped_columns": [
+  {
+   "column": "Bon",
+   "reason": "identifier",
+   "note": null
+  },
+  {
+   "column": "Artikel",
+   "reason": "not_requested",
+   "note": null
+  }
+ ],
+ "findings": [
+  {
+   "severity": "info",
+   "message": "Refunds (receipts starting with S) are left out.",
+   "columns": [
+    "Bon"
+   ]
+  },
+  {
+   "severity": "info",
+   "message": "Days without receipts (closed days) have zero revenue.",
+   "columns": [
+    "Zeitpunkt"
+   ]
+  }
+ ],
+ "clarifications": [],
+ "dataset": {
+  "dataset_id": "local/cafe-revenue",
+  "name": "Café revenue by branch",
+  "description": "Daily revenue of three café branches, January to March 2025.",
+  "license": "NONE",
+  "license_url": null,
+  "source_url": null
+ }
+}

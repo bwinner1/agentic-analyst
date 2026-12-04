@@ -1,0 +1,103 @@
+{
+ "reasoning": "One header row. Monthly rows, years newest first but months within a year oldest first; code sorts by time. 'date' is the first of each month in ISO form; Month, start_date and end_date describe the same month. Exports, Imports and OT are numbers without a stated unit; OT equals Exports minus Imports.",
+ "outcome": "import",
+ "outcome_reason": null,
+ "layout": {
+  "sheets": [],
+  "header_row": 1,
+  "first_data_row": 2,
+  "last_data_row": null,
+  "delimiter": ",",
+  "decimal_mark": ".",
+  "thousands_separator": null,
+  "encoding": "utf-8"
+ },
+ "time": {
+  "columns": [
+   "date"
+  ],
+  "parse": "iso",
+  "format": null,
+  "timezone": null,
+  "frequency": "monthly"
+ },
+ "row_filters": [],
+ "missing_markers": [],
+ "duplicate_rows": "keep",
+ "entity_columns": [],
+ "aggregate_rows": false,
+ "empty_buckets": null,
+ "signals": [
+  {
+   "name": "exports",
+   "column": "Exports",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "imports",
+   "column": "Imports",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  },
+  {
+   "name": "trade_balance",
+   "column": "OT",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": null,
+   "multiply_by": null
+  }
+ ],
+ "dropped_columns": [
+  {
+   "column": "Month",
+   "reason": "repeats_time",
+   "note": null
+  },
+  {
+   "column": "start_date",
+   "reason": "repeats_time",
+   "note": null
+  },
+  {
+   "column": "end_date",
+   "reason": "repeats_time",
+   "note": null
+  }
+ ],
+ "findings": [
+  {
+   "severity": "info",
+   "message": "OT equals Exports minus Imports (the trade balance); kept as its own series.",
+   "columns": [
+    "OT",
+    "Exports",
+    "Imports"
+   ]
+  },
+  {
+   "severity": "info",
+   "message": "Rows are not in time order; they are sorted.",
+   "columns": [
+    "date"
+   ]
+  }
+ ],
+ "clarifications": [],
+ "dataset": {
+  "dataset_id": "local/us-trade-balance",
+  "name": "US exports, imports and trade balance",
+  "description": "Monthly US exports, imports and their difference, 1987 to 2024.",
+  "license": "NONE",
+  "license_url": null,
+  "source_url": null
+ }
+}

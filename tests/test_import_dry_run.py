@@ -120,7 +120,7 @@ def test_transactions_are_aggregated_and_rows_in_both_sheets_counted_once(tmp_pa
     # Online Retail: two sheets that overlap, revenue = Quantity x Price per day and country.
     report = dry_run(_retail_plan("drop_repeated_across_sheets"), _retail_xlsx(tmp_path))
     assert report.ok, report.summary()
-    assert any("1 rows of a later sheet" in w.message for w in report.warnings)
+    assert any("1 rows of a later sheet" in n.message for n in report.notes) and not report.warnings
     fr, uk = report.records                      # sorted by entity key: FR before UK
     assert [str(t)[:10] for t in uk.times] == ["2010-12-01", "2010-12-02"]
     assert list(uk.series[0].values) == [26.0, -10.0]       # 2x3 + 1x10 twice (kept); the cancellation once
