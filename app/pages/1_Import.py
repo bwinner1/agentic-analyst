@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 import sys
+import threading
+import time
 import typing
 from datetime import datetime
 from pathlib import Path
@@ -14,7 +16,7 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 
-from common import LOGS, chart_frame, model_settings, page_setup, registry, save_upload  # noqa: E402
+from common import chart_frame, logs_dir, model_settings, page_setup, registry, save_upload  # noqa: E402
 from timenet_import.agent import ImportRun, run_import  # noqa: E402
 from timenet_import.backends import BackendError, make_backend  # noqa: E402
 from timenet_import.catalog import save_import_record  # noqa: E402
@@ -28,6 +30,7 @@ STATUS = {"ready": ("success", "The plan passed the check on the whole file."),
 SEVERITY_ICON = {"info": ":material/info:", "warning": ":material/warning:"}
 
 page_setup("Import")
+st.session_state.setdefault("importing", False)
 st.title("Import a file into TimeNet")
 st.write("A model reads a summary of the file (what it may see depends on the privacy level on the left) and "
          "writes an import plan. Code applies the plan to the whole file and reports what fails, and the model "
@@ -50,21 +53,57 @@ def round_text(rnd) -> str:
     return f"Round {rnd.number} ({rnd.kind.replace('_', ' ')}): {outcome}. {rnd.seconds:.0f} s."
 
 
+def request_import(extra: str | None = None) -> None:
+    """Button callback: runs before the page is drawn again, so the button is disabled at once."""
+    st.session_state.importing = True
+    st.session_state.import_extra = extra
+
+
 def start(path: Path, profile, intent: str, extra: str | None = None) -> None:
-    """Run the import loop with live progress, keep the result in the session."""
-    try:
-        backend = make_backend(cfg["backend"], model=cfg["model"], base_url=cfg["base_url"])
-    except BackendError as exc:
-        st.error(str(exc))
-        return
-    full_intent = " ".join(t for t in (intent.strip(), extra) if t) or None
-    with st.status("The model is writing an import plan...", expanded=True) as status:
-        run = run_import(path, backend, intent=full_intent, privacy=cfg["privacy"], profile=profile,
-                         on_round=lambda rnd: status.write(round_text(rnd)))
+    """Run the import loop with live progress, keep the result in the session.
+
+    The loop runs in a worker thread, so this page can keep the progress box alive meanwhile: a ticking
+    clock in its label, and a line for every finished round. Streamlit calls stay in this thread."""
+    with st.status("Connecting to the model...", expanded=True) as status:
+        try:
+            backend = make_backend(cfg["backend"], model=cfg["model"], base_url=cfg["base_url"])
+        except BackendError as exc:
+            status.update(label=f"Could not start: {exc}", state="error")
+            return
+        model = cfg["model"] or backend.name
+        full_intent = " ".join(t for t in (intent.strip(), extra) if t) or None
+        status.write(f"Sending the file summary (privacy level '{cfg['privacy']}') to {model}. "
+                     "A round usually takes 30 to 140 seconds; the code then checks the plan on the whole file.")
+        finished_rounds: list = []
+        outcome: dict = {}
+
+        def work() -> None:
+            try:
+                outcome["run"] = run_import(path, backend, intent=full_intent, privacy=cfg["privacy"], profile=profile,
+                                            on_round=finished_rounds.append)
+            except Exception as exc:            # shown in the box below, not lost in the thread
+                outcome["error"] = exc
+
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        began, shown = time.monotonic(), 0
+        while worker.is_alive() or shown < len(finished_rounds):
+            while shown < len(finished_rounds):
+                status.write(round_text(finished_rounds[shown]))
+                shown += 1
+            if worker.is_alive():
+                working = "revising the plan" if finished_rounds else "writing an import plan"
+                status.update(label=f"The model is {working}... {time.monotonic() - began:.0f} s")
+                worker.join(timeout=1)
+        if "error" in outcome:
+            status.update(label=f"Stopped: {outcome['error']}", state="error")
+            return
+        run = outcome["run"]
         kind, text = STATUS[run.status]
-        status.update(label=text, state="error" if run.status == "failed" else "complete", expanded=False)
-    LOGS.mkdir(parents=True, exist_ok=True)
-    run.save_log(LOGS / f"{datetime.now():%Y%m%d-%H%M%S}_{path.stem}.json")
+        status.update(label=f"{text} ({run.seconds:.0f} s)", state="error" if run.status == "failed" else "complete",
+                      expanded=False)
+    logs_dir().mkdir(parents=True, exist_ok=True)
+    run.save_log(logs_dir() / f"{datetime.now():%Y%m%d-%H%M%S}_{path.stem}.json")
     st.session_state.run = run
 
 
@@ -105,12 +144,12 @@ def show_result(run: ImportRun, path: Path, profile, intent: str) -> None:
         with st.form("answers"):
             for i, c in enumerate(plan.clarifications):
                 st.radio(c.question, c.options, index=c.options.index(c.assumed), key=f"answer_{i}")
-            if st.form_submit_button("Apply my answers"):
+            if st.form_submit_button("Apply my answers", disabled=st.session_state.importing):
                 changed = {c.question: st.session_state[f"answer_{i}"] for i, c in enumerate(plan.clarifications)
                            if st.session_state[f"answer_{i}"] != c.assumed}
                 if changed:
-                    decisions = "Decisions of the person importing: " + "; ".join(f"{q} -> {a}" for q, a in changed.items())
-                    start(path, profile, intent, decisions)
+                    request_import("Decisions of the person importing: "
+                                   + "; ".join(f"{q} -> {a}" for q, a in changed.items()))
                     st.rerun()
                 else:
                     st.info("No answer changed.")
@@ -161,7 +200,8 @@ def save_form(run: ImportRun) -> None:
         st.error(f"Not saved: {exc.errors()[0]['msg']}")
         return
     try:
-        version = write_dataset(to_dataset(dataclasses.replace(run.report, plan=plan)), registry(), replace=replace)
+        with st.spinner("Writing the dataset to TimeNet..."):
+            version = write_dataset(to_dataset(dataclasses.replace(run.report, plan=plan)), registry(), replace=replace)
     except FileExistsError:
         st.error(f"'{plan.dataset.dataset_id}' already exists. Tick 'Replace' or choose another id.")
         return
@@ -175,6 +215,7 @@ def save_form(run: ImportRun) -> None:
 uploaded = st.file_uploader("CSV or Excel file", type=["csv", "txt", "tsv", "data", "xlsx", "xlsm", "xls"])
 intent = st.text_input("What do you want from this file? (optional)", placeholder="For example: Daily revenue per country.")
 if uploaded is None:
+    st.session_state.importing = False
     st.stop()
 path = save_upload(uploaded)
 if st.session_state.get("run_file") != str(path):        # a new file: forget the last result
@@ -184,7 +225,17 @@ profile = cached_profile(str(path), path.stat().st_mtime)
 with st.expander(f"What the model will see (privacy level '{cfg['privacy']}')"):
     st.code(profile.render(cfg["privacy"]), language=None)
 
-if st.button("Write an import plan", type="primary"):
-    start(path, profile, intent)
+# The button only sets a flag (request_import); the page then redraws with the button disabled and runs the
+# import below it, so a second click is impossible and the progress box appears at once.
+st.button("Write an import plan", type="primary", disabled=st.session_state.importing, on_click=request_import,
+          help="Disabled while a plan is being written.")
+if st.session_state.importing:
+    st.session_state.pop("run", None)
+    try:
+        start(path, profile, intent, st.session_state.get("import_extra"))
+    finally:
+        st.session_state.importing = False
+        st.session_state.import_extra = None
+    st.rerun()
 if "run" in st.session_state:
     show_result(st.session_state.run, path, profile, intent)

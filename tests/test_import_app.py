@@ -85,6 +85,29 @@ def test_home_page(registry, monkeypatch):
     assert at.title[0].value == "Agentic Analyst" and "1 so far" in at.caption[0].value
 
 
+def test_import_page_end_to_end_with_a_scripted_model(tmp_path, monkeypatch):
+    """Upload, click once, see the result, save: the whole page, with a scripted model instead of a real one."""
+    import timenet_import.backends as backends
+
+    monkeypatch.setattr(backends, "make_backend", lambda *a, **k: OnePlan())
+    monkeypatch.setenv("TIMENET_IMPORT_UPLOADS", str(tmp_path / "uploads"))
+    monkeypatch.setenv("TIMENET_IMPORT_LOGS", str(tmp_path / "logs"))
+    reg = tmp_path / "registry"
+    at = _page("pages/1_Import.py", reg, monkeypatch)
+    at.file_uploader[0].upload("arrivals.csv", CSV.encode(), "text/csv").run()
+    button = next(b for b in at.button if b.label == "Write an import plan")
+    assert not button.disabled
+    button.click().run()
+    assert not at.exception, at.exception
+    assert any("passed the check" in s.value for s in at.success)
+    assert next(b for b in at.button if b.label == "Write an import plan").disabled is False   # enabled again
+    assert list((tmp_path / "logs").glob("*_arrivals.json"))
+    next(b for b in at.button if b.label == "Write the dataset").click().run()
+    assert not at.exception, at.exception
+    assert any("Saved as local/arrivals" in s.value for s in at.success)
+    assert [i.dataset_id for i in list_datasets(reg)] == ["local/arrivals"]
+
+
 def test_import_page_waits_for_a_file(registry, monkeypatch):
     at = _page("pages/1_Import.py", registry, monkeypatch)
     assert at.title[0].value == "Import a file into TimeNet"

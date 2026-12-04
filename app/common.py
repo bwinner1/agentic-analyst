@@ -15,9 +15,15 @@ from timenet_import.backends import DEFAULT_MODELS, LOCAL_DEFAULT_URL
 from timenet_import.catalog import REPO, default_registry
 from timenet_import.privacy import PRIVACY_LEVELS
 
-UPLOADS = REPO / "uploads"
-LOGS = REPO / "import_logs"
 MAX_CHART_POINTS = 4000
+
+
+def uploads_dir() -> Path:
+    return Path(os.environ.get("TIMENET_IMPORT_UPLOADS", REPO / "uploads"))
+
+
+def logs_dir() -> Path:
+    return Path(os.environ.get("TIMENET_IMPORT_LOGS", REPO / "import_logs"))
 
 PRIVACY_HELP = {
     "full": "The model sees sample rows and values. Best results; use with a local model or public data.",
@@ -70,7 +76,7 @@ def save_upload(uploaded) -> Path:
     """Store an uploaded file under uploads/<content hash>/<name>; the same file is stored once."""
     data = uploaded.getvalue()
     name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(uploaded.name).name) or "upload.csv"
-    folder = UPLOADS / hashlib.sha256(data).hexdigest()[:16]
+    folder = uploads_dir() / hashlib.sha256(data).hexdigest()[:16]
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / name
     if not path.exists():
