@@ -21,7 +21,7 @@ from pathlib import Path
 from .backends.base import Backend, BackendError, add_usage
 from .dry_run import DryRunReport, dry_run
 from .privacy import Privacy
-from .profile import profile_file
+from .profile import FileProfile, profile_file
 from .prompt import PROMPT_VERSION, answers_message, dry_run_message, first_message, system_prompt
 from .schema import Clarification, ImportPlan
 
@@ -103,13 +103,14 @@ Answer = Callable[[list[Clarification]], dict[str, str]]
 
 def run_import(path: str | Path, backend: Backend, *, intent: str | None = None, privacy: Privacy = "full",
                max_fix_rounds: int = 3, review_warnings: bool = True, answer: Answer | None = None,
-               on_round: Callable[[Round], None] | None = None) -> ImportRun:
+               on_round: Callable[[Round], None] | None = None, profile: FileProfile | None = None) -> ImportRun:
     """Run the loop for one file. `answer` gets the plan's clarifications and returns the ones the person
-    importing changed ({question: option}); without it the plan's assumed options stand."""
+    importing changed ({question: option}); without it the plan's assumed options stand. `profile` is the
+    file's Profile if it was already built (the website shows it before the run)."""
     started = time.monotonic()
     path = Path(path)
     run = ImportRun(file=path, intent=intent, privacy=privacy, backend=backend.describe())
-    run.profile_text = profile_file(path).render(privacy)
+    run.profile_text = (profile or profile_file(path)).render(privacy)
     system = system_prompt()
     run.messages = [{"role": "user", "content": first_message(run.profile_text, intent)}]
     kind, fixes, reviewed, answered = "propose", 0, False, False

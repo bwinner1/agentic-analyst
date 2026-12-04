@@ -184,7 +184,7 @@ Each run writes a log to `import_logs/` (git-ignored) with everything sent and r
 | 3 | Profile, with the three privacy levels | Done, 1 Dec; see below |
 | 4 | Backends, system prompt, agent loop, command line | Done, 1 Dec; first runs with Nemotron below |
 | 5 | Evaluation on the test files with the three backends | First results with Nemotron, prompt versions 1 to 3, see below |
-| 6 | Website: upload, plan, Clarifications, approval, chart | |
+| 6 | Website: upload, plan, Clarifications, approval, chart | First version, 4 Dec: `app/` (Streamlit), see `app/README.md`; the Discuss page is a placeholder for the discussion agents |
 
 ## What step 2 found
 
@@ -274,4 +274,4 @@ Open: more runs per file and level (the free tier allows 50 requests a day; 1,00
 
 1. Which local model to test, and on which machine.
 2. Which OpenRouter model counts as "cheap" for the comparison.
-3. The website framework (decide in step 6).
+3. ~~The website framework~~: Streamlit, chosen 4 Dec so that each part of the product is its own page.

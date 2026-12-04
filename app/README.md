@@ -1,0 +1,46 @@
+# The website
+
+A Streamlit app with three pages:
+
+| Page | File | What it does |
+| --- | --- | --- |
+| Import | `pages/1_Import.py` | Upload a CSV or Excel file and optionally say what you want from it. A model writes an Import plan, code checks it on the whole file, and the model corrects it. You see the reasoning, the findings, the check and a chart, answer the model's questions, and approve. The dataset is then written to the local TimeNet registry. |
+| Datasets | `pages/2_Datasets.py` | Every imported dataset as charts and tables, how it was imported, and a CSV download. |
+| Discuss | `pages/3_Discuss.py` | **Not built yet.** For the agentic discussion: is OpenTSLM or another model the right choice for this data, and what does the data show? See below. |
+
+## Run it
+
+```
+uv pip install --python .venv/bin/python -e '.[importer,app]'
+.venv/bin/streamlit run app/Home.py
+```
+
+It opens at http://localhost:8501. Settings come from `.env` (copy `.env.example`): `OPENROUTER_API_KEY` for OpenRouter, `ANTHROPIC_API_KEY` for Claude, `LOCAL_LLM_BASE_URL` and `LOCAL_LLM_MODEL` for a local model. You choose the model and privacy level in the sidebar of the Import page.
+
+Uploaded files go to `uploads/`, run logs to `import_logs/`, datasets to `local_registry/`, and how each dataset was imported to `local_registry_imports/`. All four are git-ignored. Set `TIMENET_IMPORT_REGISTRY` to keep datasets somewhere else.
+
+## Building the Discuss page
+
+The page already lets you pick a dataset, shows what the agents will get, and has a chat. Its `answer(data, question, history)` function returns a placeholder; replace it with the agents. Everything about the data comes from `timenet_import.catalog`:
+
+```python
+from timenet_import.catalog import list_datasets, load
+
+infos = list_datasets()                # every imported dataset: id, name, description, licence, .imported
+data = load("local/basel-hotel-arrivals")
+data.records                           # {record label: DataFrame}, one row per time, one column per signal
+data.long()                            # one table: time, record, signal, value
+data.units                             # {signal: unit or unit label, or None}
+data.record_metadata                   # per record: entity, frequency, time zone, source file
+data.info.imported                     # intent, privacy level, model, plan, findings, reasoning of the import
+```
+
+Two things to keep in mind:
+- **Privacy.** The Import page lets the user choose what a model may see. The discussion agents should respect the same choice. A dataset's privacy level at import is in `data.info.imported["privacy"]`. Anything sent to a cloud model at `masked` or `schema` should be summaries, not values. `timenet_import.privacy` has the helpers.
+- **Models.** `timenet_import.backends.make_backend("openrouter" | "local" | "claude")` gives the same model choice as the Import page. Its `propose()` is specific to Import plans, but `backend.client` is the underlying OpenAI or Anthropic client.
+
+To add another page, put a file in `pages/`; its number sets its place in the menu. Shared helpers (page setup, the model and privacy sidebar, chart thinning) are in `common.py`.
+
+## Tests
+
+`tests/test_import_app.py` renders every page with Streamlit's test harness, without a model or network, and tests the catalog. Run it with `.venv/bin/pytest tests/test_import_app.py`.
