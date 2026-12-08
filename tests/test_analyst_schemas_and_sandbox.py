@@ -286,12 +286,15 @@ def test_round_two_escapes_are_refused_at_run_time(data_dir: Path, tmp_path: Pat
         # PIL's feature table (reachable from the Agg backend) names modules to import: it cannot be changed
         plt.figure()
         import matplotlib
-        try:
-            matplotlib.backends.backend_agg.features.features["p"] = ("builtins", "int", "exec")
-        except TypeError:
-            pass
-        else:
-            raise AssertionError("PIL's feature table can still be changed")
+        pil = matplotlib.backends.backend_agg.features
+        for table, entry in ((pil.features, ("builtins", "int", "exec")), (pil.modules, ("builtins", "exec")),
+                             (pil.codecs, "exec")):
+            try:
+                table["p"] = entry
+            except TypeError:
+                pass
+            else:
+                raise AssertionError("one of PIL's feature tables can still be changed")
     ''', [
         ("functools.update_wrapper(Trap(), duckdb.connect, assigned=('__closure__',), updated=())",
          "default attributes"),
@@ -729,6 +732,14 @@ def test_the_python_installation_is_read_through_a_capability_not_per_run_grants
     for root in (sys.base_prefix, sys.prefix):
         assert sandbox._readable_by(root, ("AC", text))
     assert not sandbox._readable_by(str(Path.home()), ("AC", text))
+
+
+def test_the_cache_folder_may_not_overlap_the_data_or_output_folder(data_dir: Path, tmp_path: Path) -> None:
+    output = tmp_path / "output"
+    for cache in (data_dir, data_dir / "fonts", tmp_path):          # equal to, inside, or around them
+        result = sandbox.execute("save_values({'x': 1})", data_dir, output, cache_dir=cache)
+        assert not result.success and "cache directory" in result.error, cache
+    assert sandbox.execute("save_values({'x': 1})", data_dir, output, cache_dir=tmp_path / "mpl").success
 
 
 def test_sandbox_isolation_setting(monkeypatch: pytest.MonkeyPatch) -> None:

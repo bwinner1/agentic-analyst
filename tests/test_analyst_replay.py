@@ -1,6 +1,7 @@
 """The Demo Replay Cache keeps only verified runs, without local paths, and plays back what was recorded."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -45,6 +46,33 @@ def test_only_answered_runs_with_every_number_verified_are_saved(tmp_path):
     assert not (tmp_path / "replay").exists()
 
 
+@pytest.mark.parametrize("plant", ["gate_note_path", "computed_path", "secret", "env_key", "chart_outside"])
+def test_a_run_holding_a_local_path_or_a_secret_is_not_saved(tmp_path, monkeypatch, plant):
+    registry, ws = hero_workspace(tmp_path / "hero")
+    script = Script(planner=[PLAN_Q01], extractor=extractor_q01, coder=[CODE_Q01], verifier=[verifier_q01()])
+    response = run_question(Q01, ws, settings=settings(tmp_path / "run", registry), client_factory=script.factory,
+                            question_id="Q01")
+    trace_path = next((tmp_path / "run").rglob("trace.json"))
+    trace = json.loads(trace_path.read_text(encoding="utf-8"))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "abcd1234efgh5678")
+    if plant == "gate_note_path":
+        trace["audit"]["gate_notes"].append(r"evidence pack not written: C:\Users\someone\run\evidence_pack.pdf")
+    elif plant == "computed_path":
+        trace["response"]["computed_values"]["_sources"] = ["/home/someone/data/tables/x.parquet"]
+    elif plant == "secret":
+        trace["response"]["summary_markdown"] += " sk-or-v1-0123456789"
+    elif plant == "env_key":
+        trace["response"]["recommended_action"] = "use abcd1234efgh5678"
+    else:
+        outside = tmp_path / "elsewhere.png"
+        outside.write_bytes(Path(response.chart_path).read_bytes())
+        trace["response"]["chart_path"] = str(outside)
+    trace_path.write_text(json.dumps(trace), encoding="utf-8")
+    with pytest.raises(ValueError):
+        replay.save(trace_path.parent, tmp_path / "replay")
+    assert not (tmp_path / "replay").exists()
+
+
 def test_the_committed_demo_replay_is_the_verified_hero_answer():
     saved = replay.load()
     assert saved is not None
@@ -53,7 +81,9 @@ def test_the_committed_demo_replay_is_the_verified_hero_answer():
     assert audit.claims_total > 0 and audit.claims_passed == audit.claims_total
     assert (saved.folder / "chart.png").is_file() and (saved.folder / "evidence_pack.pdf").is_file()
     text = (saved.folder / "replay.json").read_text(encoding="utf-8")
-    assert ":\\\\" not in text and "Users" not in text            # no local paths in the shared file
+    replay._refuse_private(replay._texts(json.loads(text)), "the committed replay")     # no local path or secret
+    html = (saved.folder / "evidence_pack.html").read_text(encoding="utf-8")
+    assert "tokens at list price" in html and "Users" not in html
 
 
 def test_no_replay_is_no_replay(tmp_path):

@@ -70,11 +70,12 @@ def advanced_settings(cfg: dict) -> None:
                          key=f"analyst_effort_{role}", persist_state="session")
 
 
-def show_privacy(badge, last_run, settings: config.AnalystSettings | None, audit: AuditRecord | None) -> None:
+def show_privacy(badge, last_run, settings: config.AnalystSettings | None, audit: AuditRecord | None,
+                 replayed: bool = False) -> None:
     if settings is None:
         badge.badge("Choose an analyst model", color="orange")
     elif settings.is_local_inference:
-        if audit and audit.is_local_inference:
+        if audit and audit.is_local_inference and not replayed:        # a replay's calls are not this session's
             badge.badge(f"✓ Local · {audit.external_network_calls:,} external model calls", color="green")
         else:
             badge.badge("✓ Local · data stays in the company", color="green")
@@ -87,7 +88,7 @@ def show_privacy(badge, last_run, settings: config.AnalystSettings | None, audit
             unsafe_allow_html=True,
         )
     if audit:
-        last_run.caption(f"Last run: {audit.total_duration_sec:.1f} s")
+        last_run.caption(f"Last run{' (replay)' if replayed else ''}: {audit.total_duration_sec:.1f} s")
 
 
 def source_key(source_id: str, *, dataset: bool) -> str:
@@ -201,7 +202,7 @@ def plain_title(title: str) -> str:
     return title.replace("**", "").replace("__", "")
 
 
-def show_verdict(response: AnalystResponse) -> None:
+def show_verdict(response: AnalystResponse, replayed: bool = False) -> None:
     if response.status == "answered":
         badge = response.verdict_badge or "ANSWERED"
         if badge in {"SPEC EXCEEDED", "CLAIM CONFIRMED"}:
@@ -218,7 +219,8 @@ def show_verdict(response: AnalystResponse) -> None:
         f'<div style="background:{background};color:white;padding:1.15rem 1.35rem;border-radius:.75rem;">'
         '<div style="display:flex;flex-wrap:wrap;gap:.5rem;font-weight:600;">'
         f'<span style="{pill_style}">{escape(badge)}</span>'
-        f'<span style="{pill_style}">⏱ {response.audit.total_duration_sec:.1f} s</span></div>'
+        f'<span style="{pill_style}">⏱ {response.audit.total_duration_sec:.1f} s</span>'
+        + (f'<span style="{pill_style}">⏯ REPLAY</span>' if replayed else '') + '</div>'
         f'<div style="font-size:clamp(1.55rem,3vw,2.15rem);line-height:1.2;font-weight:750;'
         f'margin-top:.65rem;overflow-wrap:anywhere;">{escape(plain_title(response.verdict_title))}</div></div>',
         unsafe_allow_html=True,
@@ -292,7 +294,7 @@ def show_answer(response: AnalystResponse, question: str, turn: int, replayed: d
         st.info(f"Replay of a real, verified run recorded on {replayed:%d %b %Y at %H:%M} UTC with {where} at "
                 f"privacy level '{response.audit.privacy_level}'. No model was asked just now. Turn off Demo "
                 "replay in the sidebar to run it live.", icon="⏯")
-    show_verdict(response)
+    show_verdict(response, replayed is not None)
     if response.status == "needs_clarification" and response.clarification_question:
         st.markdown(response.clarification_question)
     else:
@@ -314,8 +316,9 @@ def show_answer(response: AnalystResponse, question: str, turn: int, replayed: d
         cost = f"API cost USD {audit.api_cost_usd:.4f} (cloud)"
     else:
         cost = "API cost n/a (cloud)"
-    st.caption(f"⏱ {audit.total_duration_sec:.1f} s · ✓ {audit.claims_passed}/{audit.claims_total} numbers verified"
-               f" · 🔒 {audit.external_network_calls:,} external calls · {cost}")
+    recorded = "Recorded run · " if replayed is not None else ""
+    st.caption(f"{recorded}⏱ {audit.total_duration_sec:.1f} s · ✓ {audit.claims_passed}/{audit.claims_total} numbers "
+               f"verified · 🔒 {audit.external_network_calls:,} external calls · {cost}")
 
 
 def conversation_context(history: list[dict]) -> list[dict]:
@@ -427,8 +430,10 @@ with st.container(horizontal=True, horizontal_alignment="distribute", vertical_a
     with st.container(horizontal=True, vertical_alignment="center", width="content"):
         privacy_badge = st.empty()
         last_run = st.empty()
-last_audit = next((turn["response"]["audit"] for turn in reversed(history) if "response" in turn), None)
-show_privacy(privacy_badge, last_run, settings, AuditRecord.model_validate(last_audit) if last_audit else None)
+last_turn = next((turn for turn in reversed(history) if "response" in turn), None)
+show_privacy(privacy_badge, last_run, settings,
+             AuditRecord.model_validate(last_turn["response"]["audit"]) if last_turn else None,
+             replayed=bool(last_turn and last_turn.get("replay")))
 
 registry = common.registry()
 left, right = st.columns([1, 2], gap="large")
@@ -459,4 +464,4 @@ with right:
     if question:
         result = ask(question, history, dataset_ids, doc_ids, registry, settings, settings_error, saved_replay)
         if result:
-            show_privacy(privacy_badge, last_run, settings, result.audit)
+            show_privacy(privacy_badge, last_run, settings, result.audit, replayed=bool(history[-1].get("replay")))

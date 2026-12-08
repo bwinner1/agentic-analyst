@@ -3,10 +3,10 @@
 State on 2026-12-08. The implementation plan
 (`CLAUDE_IMPLEMENTATION_PLAN.md`, kept outside the repo) has Phases 1–6. Phases 1–5 are built. From Phase 6, the
 demo replay cache, the screenshots, the GIF and an architecture diagram are built; see `docs/DEMO.md`. Gemini Neon
-High reviewed them at Gates A, B and C. Gate A (sandbox and privacy) went four rounds: after round 3 the analysis
-code moved into a Windows AppContainer, and after round 4 into a fresh AppContainer for each run (decisions
-D41–D42 in `docs/decision-log.md`). The test suite passes (393 passed, 22 skipped). Every reported result comes
-from the final engine.
+High reviewed them at Gates A, B and C, and all three pass. Gate A (sandbox and privacy) passed in round 5. After
+round 3 the analysis code moved into a Windows AppContainer, and after round 4 into a fresh AppContainer for each
+run (decisions D41–D43 in `docs/decision-log.md`). The test suite passes (399 passed, 22 skipped). Every reported
+result comes from the final engine.
 
 ## What this branch adds
 

@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import shutil
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .exporter import evidence_pack_html, evidence_pack_pdf
 from .orchestrator import STEP_LABELS
 from .schemas import AnalystResponse
 
@@ -51,8 +54,36 @@ def _normal(text: str) -> str:
     return " ".join(text.casefold().replace("°", " ").split()).rstrip("?.! ")
 
 
+# what must never reach a file that is shared: a local path, or something that looks like a key
+_LOCAL_PATH = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[A-Za-z0-9]|/(?:Users|home|root|tmp|var)/")
+_SECRET = re.compile(r"sk-(?:or|ant)-|Bearer\s+\S{8,}|\bhf_[A-Za-z0-9]{8,}")
+KEY_VARIABLES = ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "LOCAL_LLM_API_KEY", "ANALYST_API_KEY")
+
+
+def _texts(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            yield str(key)
+            yield from _texts(value)
+    elif isinstance(node, (list, tuple)):
+        for value in node:
+            yield from _texts(value)
+
+
+def _refuse_private(texts, where: str) -> None:
+    keys = [v for v in (os.environ.get(k, "") for k in KEY_VARIABLES) if len(v) >= 8]
+    for text in texts:
+        found = _LOCAL_PATH.search(text) or _SECRET.search(text)
+        if found or any(key in text for key in keys):
+            shown = found.group(0) if found else "an API key"
+            raise ValueError(f"{where} holds {shown!r}: a replay is shared, so it may hold no local path or secret")
+
+
 def save(run_dir: Path, dest: Path = DEFAULT_DIR) -> Path:
-    """Copy a finished run into `dest`: its response (with paths made relative), chart and evidence packs."""
+    """Write a finished run into `dest`: its response (with paths made relative), its chart, and evidence packs made
+    again from that response. Refused when anything in it is a local path or looks like a secret."""
     run_dir = Path(run_dir)
     trace = json.loads((run_dir / "trace.json").read_text(encoding="utf-8"))
     response = AnalystResponse.model_validate({"audit": trace["audit"], **trace["response"]})   # the trace keeps them apart
@@ -60,17 +91,22 @@ def save(run_dir: Path, dest: Path = DEFAULT_DIR) -> Path:
     if response.status != "answered" or audit.claims_total == 0 or audit.claims_passed != audit.claims_total:
         raise ValueError("only an answered run whose every number was verified can be replayed "
                          f"(status {response.status}, {audit.claims_passed}/{audit.claims_total} verified)")
-    chart = Path(response.chart_path) if response.chart_path else None
-    if chart is None or not chart.is_file():
-        raise ValueError("the run has no chart to replay")
-    dest.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(chart, dest / "chart.png")
-    for name in EVIDENCE:
-        if (run_dir / name).is_file():
-            shutil.copyfile(run_dir / name, dest / name)
+    chart = Path(response.chart_path).resolve() if response.chart_path else None
+    if chart is None or not chart.is_file() or not chart.is_relative_to(run_dir.resolve()):
+        raise ValueError("the run has no chart of its own to replay")
     saved = response.model_copy(update={"chart_path": "chart.png", "run_dir": None})
     record = {"question": trace["question"], "run_id": trace["run_id"], "recorded_at": audit.timestamp_utc,
               "response": saved.model_dump(mode="json")}
+    _refuse_private(_texts(record), "the run's answer")
+    # the packs are made again from the checked response, with the chart read from the run
+    drawn = saved.model_copy(update={"chart_path": str(chart)})
+    html = evidence_pack_html(drawn, trace["question"])
+    _refuse_private([re.sub(r"data:image/[a-z]+;base64,[A-Za-z0-9+/=]+", "", html)], "the evidence pack")
+    pdf = evidence_pack_pdf(drawn, trace["question"])
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(chart, dest / "chart.png")
+    (dest / "evidence_pack.html").write_text(html, encoding="utf-8")
+    (dest / "evidence_pack.pdf").write_bytes(pdf)
     (dest / "replay.json").write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     return dest
 

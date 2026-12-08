@@ -100,7 +100,7 @@ def _kpis(response: AnalystResponse) -> list[tuple[str, str]]:
     if audit.is_local_inference:
         cost_label, cost = "Est. cost", f"CHF {audit.est_local_cost_chf:,.2f} (local, business-plan estimate)"
     elif audit.api_cost_usd is not None:
-        cost_label, cost = "API cost", f"USD {audit.api_cost_usd:,.4f} (cloud, measured)"
+        cost_label, cost = "API cost", f"USD {audit.api_cost_usd:,.4f} (cloud, tokens at list price)"
     else:
         cost_label, cost = "API cost", "n/a (cloud model without a known price)"
     return [

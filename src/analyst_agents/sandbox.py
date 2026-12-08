@@ -54,7 +54,8 @@ _FORBIDDEN_ATTRIBUTES = _FORBIDDEN_NAMES | frozenset({
     "concurrent", "platform", "sysconfig", "enum", "typing", "dataclasses", "copyreg", "gzip", "shlex",
     "logging", "linecache", "tokenize", "dis", "atexit", "uuid", "extbuild", "winreg", "ntpath", "posixpath",
     "genericpath", "parser", "cbook", "rcsetup", "ft2font", "backends", "backend_agg", "features",
-    "version_feature", "check_feature", "font_manager", "get_font",
+    "version_feature", "check_feature", "version_module", "check_module", "version_codec", "check_codec",
+    "font_manager", "get_font",
     # library entry points that run code, import modules or open files natively (Gate A round 3)
     "testing", "test", "runstring", "rundocs", "backend_registry", "load_backend_module", "resolve_backend",
     "resolve_gui_or_backend", "prepare_class", "resolve_bases", "read_iceberg",
@@ -153,7 +154,9 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     os.environ.pop("LOCALAPPDATA", None)
     if os.name != "nt":                 # Windows has the Job Object; here the process caps itself before any analysis
         import resource
-        resource.setrlimit(resource.RLIMIT_AS, (3 * 1024**3, 3 * 1024**3))
+        _, hard = resource.getrlimit(resource.RLIMIT_AS)
+        cap = 3 * 1024**3 if hard == resource.RLIM_INFINITY else min(hard, 3 * 1024**3)
+        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))       # a container's lower limit stays
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     import re
     import socket
@@ -527,7 +530,8 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
         from types import MappingProxyType
 
         import PIL.features
-        PIL.features.features = MappingProxyType(dict(PIL.features.features))   # its entries name modules to import
+        for table in ("features", "modules", "codecs"):          # their entries name modules and symbols to load
+            setattr(PIL.features, table, MappingProxyType(dict(getattr(PIL.features, table))))
     except ImportError:
         pass
     original_set_rc = matplotlib.RcParams.__setitem__
@@ -1217,7 +1221,6 @@ def _sweep_profiles() -> None:
     global _swept
     if _swept:
         return
-    _swept = True
     log = logging.getLogger(__name__)
     ctypes, _, userenv, advapi, _, _ = _win32()
     old = ctypes.c_void_p()
@@ -1232,17 +1235,23 @@ def _sweep_profiles() -> None:
                     _icacls(root, "/remove:g", f"*{old_text}", "/Q")
             except OSError as exc:
                 log.warning("could not remove the old sandbox profile's grant on %s: %s", root, exc)
-    packages = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages"
     names = [OLD_APPCONTAINER_NAME]
-    if packages.is_dir():
+    local = os.environ.get("LOCALAPPDATA")
+    packages = Path(local) / "Packages" if local else None
+    if packages is not None and packages.is_dir():
         now = time.time()
-        names += [p.name for p in packages.glob(APPCONTAINER_PREFIX + "*")
-                  if now - p.stat().st_mtime > STALE_PROFILE_SECONDS]
+        for profile in packages.glob(APPCONTAINER_PREFIX + "*"):
+            try:
+                if now - profile.stat().st_mtime > STALE_PROFILE_SECONDS:
+                    names.append(profile.name)
+            except OSError:              # another process deleted its own profile meanwhile
+                continue
     for name in names:
         try:
             _delete_profile(name)
         except OSError as exc:
             log.warning("%s", exc)
+    _swept = True
 
 
 def _create_profile() -> tuple[str, object, str]:
@@ -1326,17 +1335,14 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
     cache = Path(env["MPLCONFIGDIR"])
     if not cache.is_relative_to(Path(env["OUTPUT_DIR"])):
         granted.append((cache, "(M)"))          # the run's font cache, shared by its attempts
-    try:
-        kernel_job, job = _create_windows_job()
-    except OSError:
-        _delete_profile(profile)                 # nothing has run in it yet
-        _win32()[3].FreeSid(sid)
-        raise
-    null = open(os.devnull, "rb")
+    kernel_job = job = null = None
     process = ProcessInformation()
     started = False
-    step = "granting the run's folders"
+    step = "creating the Job Object"
     try:
+        kernel_job, job = _create_windows_job()
+        null = open(os.devnull, "rb")
+        step = "granting the run's folders"
         for path, rights in granted:
             _icacls(path, "/grant", f"*{sid_text}:(OI)(CI){rights}", "/Q")
         step = "starting the AppContainer process"
@@ -1393,12 +1399,14 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
     except OSError as exc:
         raise OSError(f"{step}: {exc}") from exc
     finally:
-        kernel_job.CloseHandle(job)          # KILL_ON_JOB_CLOSE ends anything still running
+        if job:
+            kernel_job.CloseHandle(job)      # KILL_ON_JOB_CLOSE ends anything still running
         if started:
             kernel.WaitForSingleObject(process.hProcess, 5000)
             kernel.CloseHandle(process.hThread)
             kernel.CloseHandle(process.hProcess)
-        null.close()
+        if null is not None:
+            null.close()
         # The profile is this run's alone and is deleted with its storage, so a grant left behind names a SID no
         # later run has; still, take them back and say so when that fails.
         log = logging.getLogger(__name__)

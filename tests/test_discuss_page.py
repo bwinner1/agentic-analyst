@@ -287,6 +287,7 @@ def test_demo_replay_answers_the_saved_question_without_a_model(discuss):
 
     saved = replay.load()
     assert saved is not None, "demo/replay_q01 is missing: python -m analyst_agents.replay save <run_dir>"
+    assert discuss.sidebar.toggle(key="demo_replay").value is False           # off unless the presenter turns it on
     discuss.sidebar.toggle(key="demo_replay").set_value(True).run()
     submit(discuss, saved.question.upper())         # the fixture fails the test if a model is asked
     answer = discuss.chat_message[-1]
@@ -296,6 +297,9 @@ def test_demo_replay_answers_the_saved_question_without_a_model(discuss):
                for item in answer.text)
     assert {item.proto.label for item in answer.get("download_button")} >= {"⬇ Evidence Pack (PDF)"}
     assert discuss.session_state["analyst_history"][-1]["replay"].startswith("2026-12-08")
+    assert "⏯ REPLAY" in answer.markdown[0].value
+    assert answer.caption[-1].value.startswith("Recorded run · ⏱ 98.4 s")
+    assert any(item.value == "Last run (replay): 98.4 s" for item in discuss.caption)
 
     # another question runs live; with no sources selected that is the usual reply
     submit(discuss, "How many work orders were logged in September?")

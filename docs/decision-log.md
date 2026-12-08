@@ -295,6 +295,25 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D43. Review Gate A round 5 (gateA5_review.md): PASS, no BLOCKING. Neon confirmed the round-4 BLOCKING finding
+    fixed. It checked the Win32 structure layouts, attribute values, SID lifetimes and the capability's lack of
+    rights, and agreed with D42, including leaving out the meta_path blocker. All its other findings were checked
+    against the files, accepted and fixed:
+    I1 replay.save() did not enforce what a shared file needs. It now refuses a run whose answer or evidence pack
+    holds a local path (drive, UNC, /Users, /home, ...), a key-shaped string (sk-or-, sk-ant-, Bearer, hf_), or
+    the value of a configured API key. It refuses a chart outside the run folder. It makes the evidence packs
+    again from the checked response instead of copying them. Tested with five planted cases.
+    I2 the page header ("Last run") and the footer showed a replay's figures as if this session had run it. They
+    now read "Last run (replay)" and "Recorded run ·", a REPLAY pill sits on the verdict, and a replay's call
+    count never fills the local "0 external calls" badge. The test also checks that the toggle starts off.
+    MINOR: the sweep survives a profile vanishing between listing and stat, and LOCALAPPDATA being unset, and
+    counts as done only when finished. The launcher creates the job and opens the null device inside its try, so
+    the run's profile is always deleted. All three PIL.features tables are frozen (features, modules, codecs) and
+    their accessor names forbidden. On POSIX the memory cap never exceeds a lower limit the container set. The
+    evidence pack calls the cloud cost "tokens at list price", as decided in D38. The System-variables warning
+    sits on the API key in .env.example. The cache_dir overlap check has a test. Also: .env.example no longer
+    sets ANALYST_SANDBOX_ISOLATION=appcontainer, which copied onto Linux would stop every analysis; unset means
+    appcontainer on Windows. 399 passed, 22 skipped.
 D42. Review Gate A round 4 (gateA4_review.md, FAIL: 1 BLOCKING, 2 IMPORTANT, 4 MINOR). Neon endorsed D41 (the
     AppContainer and its fail-closed set-up) and the severity rule, and confirmed B2, B4, I2, I3 and M2 fixed. The
     one BLOCKING finding was real: every run shared one AppContainer profile. A run that got past the Python
