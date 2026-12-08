@@ -185,7 +185,7 @@ Each run writes a log to `import_logs/` (git-ignored) with everything sent and r
 | 3 | Profile, with the three privacy levels | Done, 1 Dec; see below |
 | 4 | Backends, system prompt, agent loop, command line | Done, 1 Dec; first runs with Nemotron below |
 | 5 | Evaluation on the test files with the three backends | First results with Nemotron, prompt versions 1 to 4, see below |
-| 6 | Website: upload, plan, Clarifications, approval, chart | First version, 4 Dec: `app/` (Streamlit), see `app/README.md`; the Discuss page is a placeholder for the discussion agents |
+| 6 | Website: upload, plan, Clarifications, approval, chart | First version, 4 Dec: `app/` (Streamlit), see `app/README.md`. 8 Dec: one page like NotebookLM; a dropped file is imported in the background and saved when the plan passes, and the Clarifications are shown afterwards as changeable assumptions. The discussion under each dataset is a placeholder for the discussion agents |
 
 ## What step 2 found
 

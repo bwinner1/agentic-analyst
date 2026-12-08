@@ -1,6 +1,7 @@
-"""The catalog of imported datasets, and the website's pages rendered without a model or network."""
+"""The catalog of imported datasets, and the website run by Streamlit's test harness without a model or network."""
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,8 @@ pytest.importorskip("timenet")
 from import_helpers import make_plan, signal, write_text  # noqa: E402
 from timenet_import.agent import run_import  # noqa: E402
 from timenet_import.backends.base import Backend, Call  # noqa: E402
-from timenet_import.catalog import list_datasets, load, save_import_record  # noqa: E402
+from timenet_import.catalog import (delete_dataset, free_dataset_id, list_datasets, load,  # noqa: E402
+                                    read_import_record, save_import_record)
 from timenet_import.convert import to_dataset, write_dataset  # noqa: E402
 
 APP = Path(__file__).resolve().parents[1] / "app"
@@ -20,18 +22,28 @@ CSV = "datum,land,ankuenfte,wetter\n" + "".join(
     f"2024-{m:02d},{land},{m * 7},{'nass' if m % 2 else 'trocken'}\n" for m in range(1, 13) for land in ("Belgien", "Chile"))
 
 
-def _plan():
+QUESTION = {"question": "Is a month without arrivals zero?", "options": ["yes", "no"], "assumed": "yes"}
+
+
+def _plan(**changes):
     return make_plan(time={"columns": ["datum"], "parse": "format", "format": "%Y-%m", "frequency": "monthly"},
                      entity_columns=["land"], signals=[signal("arrivals", "ankuenfte", unit_label="persons"),
                                                        signal("weather", "wetter", kind="categorical")],
-                     dataset={"dataset_id": "local/arrivals", "name": "Arrivals", "description": "Test arrivals."})
+                     dataset={"dataset_id": "local/arrivals", "name": "Arrivals", "description": "Test arrivals."},
+                     **changes)
 
 
 class OnePlan(Backend):
+    """Always the same valid plan; `asked` keeps the last message it was sent."""
+
     name = "one-plan"
 
+    def __init__(self, **changes):
+        self.changes, self.asked = changes, None
+
     def _call(self, system, messages):
-        text = _plan().model_dump_json()
+        self.asked = messages[-1]["content"]
+        text = _plan(**self.changes).model_dump_json()
         return Call(text, {"role": "assistant", "content": text}, {"input_tokens": 10, "output_tokens": 5})
 
 
@@ -81,69 +93,129 @@ def test_an_empty_or_missing_registry(tmp_path):
     assert list_datasets(tmp_path / "nothing") == []
 
 
-# --- the pages, run by Streamlit's test harness -------------------------------------------------------
+def test_free_id_and_delete(registry):
+    assert free_dataset_id("local/arrivals", registry) == "local/arrivals-2"
+    assert free_dataset_id("local/other", registry) == "local/other"
+    assert read_import_record("local/arrivals", registry)["source_path"].endswith("arrivals.csv")
+    delete_dataset("local/arrivals", registry)
+    assert list_datasets(registry) == [] and read_import_record("local/arrivals", registry) is None
+    with pytest.raises(ValueError):
+        delete_dataset("../outside", registry)
+
+
+# --- the website, run by Streamlit's test harness ----------------------------------------------------
 
 AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
 
 
-def _page(name: str, registry: Path, monkeypatch):
-    """Start the app at Home.py, as `streamlit run` does, then open the page (links resolve from Home.py)."""
-    monkeypatch.setenv("TIMENET_IMPORT_REGISTRY", str(registry))
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
-    at.run()
-    if name != "Home.py":
-        at.switch_page(name).run()
-    assert not at.exception, at.exception
-    return at
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    """Start the site on its own registry, upload folder and log folder; returns a function that opens it."""
+    def open_site(registry: Path):
+        monkeypatch.setenv("TIMENET_IMPORT_REGISTRY", str(registry))
+        monkeypatch.setenv("TIMENET_IMPORT_UPLOADS", str(tmp_path / "uploads"))
+        monkeypatch.setenv("TIMENET_IMPORT_LOGS", str(tmp_path / "logs"))
+        at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+        at.run()
+        assert not at.exception, at.exception
+        return at
+    return open_site
 
 
-def test_home_page(registry, monkeypatch):
-    at = _page("Home.py", registry, monkeypatch)
-    assert at.title[0].value == "Agentic Analyst" and "1 so far" in at.caption[0].value
-
-
-def test_import_page_end_to_end_with_a_scripted_model(tmp_path, monkeypatch):
-    """Upload, click once, see the result, save: the whole page, with a scripted model instead of a real one."""
+def _model(monkeypatch, backend):
     import timenet_import.backends as backends
 
-    monkeypatch.setattr(backends, "make_backend", lambda *a, **k: OnePlan())
-    monkeypatch.setenv("TIMENET_IMPORT_UPLOADS", str(tmp_path / "uploads"))
-    monkeypatch.setenv("TIMENET_IMPORT_LOGS", str(tmp_path / "logs"))
+    monkeypatch.setattr(backends, "make_backend", lambda *a, **k: backend)
+
+
+def _until(at, condition, timeout: float = 30):
+    """Run the page again until `condition(at)` holds; the import runs in a background thread."""
+    end = time.monotonic() + timeout
+    while True:
+        at.run()
+        assert not at.exception, at.exception
+        if condition(at):
+            return at
+        assert time.monotonic() < end, f"timed out; titles: {[t.value for t in at.title]}"
+        time.sleep(0.05)
+
+
+def _items(at) -> list[str]:
+    return [b.label for b in at.sidebar.button if b.label != "Add dataset"]
+
+
+def test_an_empty_registry_shows_the_drop_zone(site, tmp_path):
+    at = site(tmp_path / "registry")
+    assert at.title[0].value == "Add a dataset to get started"
+    assert [b.label for b in at.sidebar.button] == ["Add dataset"]
+    assert at.file_uploader[0].label.startswith("Drag and drop")
+
+
+def test_a_dropped_file_is_imported_in_the_background_and_saved(site, tmp_path, monkeypatch):
+    """Drop a file, see it processing, then the dataset; a second drop of the same file gets a free id."""
+    _model(monkeypatch, OnePlan())
     reg = tmp_path / "registry"
-    at = _page("pages/1_Import.py", reg, monkeypatch)
+    at = site(reg)
     at.file_uploader[0].upload("arrivals.csv", CSV.encode(), "text/csv").run()
-    button = next(b for b in at.button if b.label == "Write an import plan")
-    assert not button.disabled
-    button.click().run()
     assert not at.exception, at.exception
-    assert any("passed the check" in s.value for s in at.success)
-    assert next(b for b in at.button if b.label == "Write an import plan").disabled is False   # enabled again
-    assert list((tmp_path / "logs").glob("*_arrivals.json"))
-    next(b for b in at.button if b.label == "Write the dataset").click().run()
-    assert not at.exception, at.exception
-    assert any("Saved as local/arrivals" in s.value for s in at.success)
+    _until(at, lambda a: a.title[0].value == "Arrivals")
+    assert "2 record(s) · 2 signal(s) · monthly · 01 Jan 2024 to 01 Dec 2024 · from arrivals.csv" == at.caption[0].value
+    assert _items(at) == ["Arrivals"]
     assert [i.dataset_id for i in list_datasets(reg)] == ["local/arrivals"]
+    assert list((tmp_path / "logs").glob("*_arrivals.json"))
+
+    at.sidebar.button[0].click().run()                                 # Add dataset: the dialog with the drop zone
+    at.file_uploader[0].upload("arrivals.csv", CSV.encode(), "text/csv").run()
+    _until(at, lambda a: len(_items(a)) == 2 and a.title[0].value == "Arrivals")
+    assert sorted(i.dataset_id for i in list_datasets(reg)) == ["local/arrivals", "local/arrivals-2"]
 
 
-def test_import_page_waits_for_a_file(registry, monkeypatch):
-    at = _page("pages/1_Import.py", registry, monkeypatch)
-    assert at.title[0].value == "Import a file into TimeNet"
-    assert [r.label for r in at.sidebar.radio] == ["Backend", "What the model may see"]
+def test_changed_answers_import_the_file_again_into_the_same_dataset(site, tmp_path, monkeypatch):
+    model = OnePlan(clarifications=[QUESTION])
+    _model(monkeypatch, model)
+    reg = tmp_path / "registry"
+    at = site(reg)
+    at.file_uploader[0].upload("arrivals.csv", CSV.encode(), "text/csv").run()
+    _until(at, lambda a: a.title[0].value == "Arrivals")
+    assert at.radio(key="answer_local/arrivals_0").value == "yes"
+    at.radio(key="answer_local/arrivals_0").set_value("no")
+    next(b for b in at.button if b.label == "Import again with my answers").click().run()
+    _until(at, lambda a: a.title[0].value == "Arrivals")
+    assert [i.dataset_id for i in list_datasets(reg)] == ["local/arrivals"]          # replaced, not added
+    assert "Is a month without arrivals zero? -> no" in model.asked
+    assert "Is a month without arrivals zero? -> no" in read_import_record("local/arrivals", reg)["intent"]
 
 
-def test_datasets_page_shows_the_dataset(registry, monkeypatch):
-    at = _page("pages/2_Datasets.py", registry, monkeypatch)
-    assert at.selectbox[0].value == "Arrivals (local/arrivals)"
-    assert [m.value for m in at.metric][:2] == ["2", "2"]
+def test_a_failed_import_says_why_and_can_be_removed(site, tmp_path, monkeypatch):
+    import timenet_import.backends as backends
+
+    def no_key(*args, **kwargs):
+        raise backends.BackendError("OPENROUTER_API_KEY is not set")
+
+    monkeypatch.setattr(backends, "make_backend", no_key)
+    at = site(tmp_path / "registry")
+    at.file_uploader[0].upload("arrivals.csv", CSV.encode(), "text/csv").run()
+    _until(at, lambda a: len(a.error) > 0)
+    assert "OPENROUTER_API_KEY is not set" in at.error[0].value
+    assert _items(at) == ["arrivals.csv · failed"]
+    next(b for b in at.button if b.label == "Remove from the list").click().run()
+    assert at.title[0].value == "Add a dataset to get started" and _items(at) == []
 
 
-def test_datasets_page_without_datasets(tmp_path, monkeypatch):
-    at = _page("pages/2_Datasets.py", tmp_path / "empty", monkeypatch)
-    assert "No dataset" in at.info[0].value
-
-
-def test_discuss_page_answers_with_the_placeholder(registry, monkeypatch):
-    at = _page("pages/3_Discuss.py", registry, monkeypatch)
+def test_a_dataset_with_its_chart_and_the_placeholder_discussion(site, registry):
+    at = site(registry)
+    assert at.title[0].value == "Arrivals" and _items(at) == ["Arrivals"]
+    assert at.selectbox(key="signal_local/arrivals").value == "arrivals"
     at.chat_input[0].set_value("Is OpenTSLM a good fit?").run()
     assert not at.exception, at.exception
     assert "not connected yet" in at.chat_message[-1].markdown[0].value
+    next(b for b in at.button if b.label == "What stands out in this data?").click().run()
+    assert [m.markdown[0].value for m in at.chat_message][-2] == "What stands out in this data?"
+
+
+def test_delete_a_dataset_from_its_menu(site, registry):
+    at = site(registry)
+    next(b for b in at.button if b.label == "Delete dataset").click().run()       # opens the confirmation
+    next(b for b in at.button if b.label == "Delete").click().run()
+    assert not at.exception, at.exception
+    assert list_datasets(registry) == [] and at.title[0].value == "Add a dataset to get started"

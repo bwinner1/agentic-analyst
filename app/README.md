@@ -1,12 +1,18 @@
 # The website
 
-A Streamlit app with three pages:
+One page, laid out like NotebookLM:
 
-| Page | File | What it does |
-| --- | --- | --- |
-| Import | `pages/1_Import.py` | Upload a CSV or Excel file and optionally say what you want from it. A model writes an Import plan, code checks it on the whole file, and the model corrects it. You see the reasoning, the findings, the check and a chart, answer the model's questions, and approve. The dataset is then written to the local TimeNet registry. |
-| Datasets | `pages/2_Datasets.py` | Every imported dataset as charts and tables, how it was imported, and a CSV download. |
-| Discuss | `pages/3_Discuss.py` | **Not built yet.** For the agentic discussion: is OpenTSLM or another model the right choice for this data, and what does the data show? See below. |
+- **Left: the datasets.** "Add dataset" opens a drop zone. Every file dropped there is imported in the background: a model writes an Import plan, code checks it on the whole file, the model corrects it, and the dataset is saved in the local TimeNet registry as soon as the plan passes. Meanwhile the file is in the list with a clock. Several files can be imported at once, and closing the browser does not stop an import. The gear holds the settings: model and privacy level (default: OpenRouter Nemotron at `masked`).
+- **Middle: the selected dataset.** A chart; the assumptions the model made, which you can change, and the file is then imported again with your answers; the data; how it was imported (reasoning, findings, the check on the whole file, what the model was sent, the plan); and **next steps**: suggested questions and a chat for the discussion agents, which are not built yet (see below). The ⋮ menu downloads the dataset as CSV or deletes it.
+
+An import that fails says why, with "Try again" (with the settings now chosen) and "Remove from the list". If the model's dataset id is taken, the next free one is used (`local/sales-2`).
+
+| File | What it holds |
+| --- | --- |
+| `Home.py` | The page |
+| `jobs.py` | Imports in the background: one thread per file, the dataset saved when the plan passes |
+| `discuss.py` | `answer()`, the hook for the discussion agents, and the suggested questions |
+| `common.py` | Page setup, the model and privacy settings, uploads, chart thinning |
 
 ## Run it
 
@@ -15,13 +21,13 @@ uv pip install --python .venv/bin/python -e '.[importer,app]'
 .venv/bin/streamlit run app/Home.py
 ```
 
-It opens at http://localhost:8501. Settings come from `.env` (copy `.env.example`): `OPENROUTER_API_KEY` for OpenRouter, `ANTHROPIC_API_KEY` for Claude, `LOCAL_LLM_BASE_URL` and `LOCAL_LLM_MODEL` for a local model. You choose the model and privacy level in the sidebar of the Import page.
+It opens at http://localhost:8501. Settings come from `.env` (copy `.env.example`): `OPENROUTER_API_KEY` for OpenRouter, `ANTHROPIC_API_KEY` for Claude, `LOCAL_LLM_BASE_URL` and `LOCAL_LLM_MODEL` for a local model. You choose the model and privacy level under the gear at the top left.
 
 Uploaded files go to `uploads/`, run logs to `import_logs/`, datasets to `local_registry/`, and how each dataset was imported to `local_registry_imports/`. All four are git-ignored. Set `TIMENET_IMPORT_REGISTRY` to keep datasets somewhere else.
 
-## Building the Discuss page
+## Building the discussion
 
-The page already lets you pick a dataset, shows what the agents will get, and has a chat. Its `answer(data, question, history)` function returns a placeholder; replace it with the agents. Everything about the data comes from `timenet_import.catalog`:
+Under every dataset there are suggested questions and a chat. Both call `answer(data, question, history)` in `discuss.py`, which returns a placeholder; replace it with the agents, and change `SUGGESTIONS` to what they do best. Everything about the data comes from `timenet_import.catalog`:
 
 ```python
 from timenet_import.catalog import list_datasets, load
@@ -36,11 +42,9 @@ data.info.imported                     # intent, privacy level, model, plan, fin
 ```
 
 Two things to keep in mind:
-- **Privacy.** The Import page lets the user choose what a model may see. The discussion agents should respect the same choice. A dataset's privacy level at import is in `data.info.imported["privacy"]`. Anything sent to a cloud model at `masked` or `schema` should be summaries, not values. `timenet_import.privacy` has the helpers.
-- **Models.** `timenet_import.backends.make_backend("openrouter" | "local" | "claude")` gives the same model choice as the Import page. Its `propose()` is specific to Import plans, but `backend.client` is the underlying OpenAI or Anthropic client.
-
-To add another page, put a file in `pages/`; its number sets its place in the menu. Shared helpers (page setup, the model and privacy sidebar, chart thinning) are in `common.py`.
+- **Privacy.** The settings let the user choose what a model may see. The discussion agents should respect the same choice. A dataset's privacy level at import is in `data.info.imported["privacy"]`. Anything sent to a cloud model at `masked` or `schema` should be summaries, not values. `timenet_import.privacy` has the helpers.
+- **Models.** `timenet_import.backends.make_backend("openrouter" | "local" | "claude")` gives the same model choice as the settings. Its `propose()` is specific to Import plans, but `backend.client` is the underlying OpenAI or Anthropic client.
 
 ## Tests
 
-`tests/test_import_app.py` renders every page with Streamlit's test harness, without a model or network, and tests the catalog. Run it with `.venv/bin/pytest tests/test_import_app.py`.
+`tests/test_import_app.py` runs the site with Streamlit's test harness and a scripted model instead of a real one, without network: dropping a file, the import in the background, a second file with the same id, changed answers, a failed import, the chat. It also tests the catalog. Run it with `.venv/bin/pytest tests/test_import_app.py`.

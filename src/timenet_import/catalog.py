@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -146,15 +147,41 @@ def save_import_record(run, version_path: Path, registry: Path | None = None) ->
     record = {
         "dataset_id": plan.dataset.dataset_id, "version": version_path.name,
         "imported_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "source_file": run.file.name, "intent": run.intent, "privacy": run.privacy, "backend": run.backend,
+        "source_file": run.file.name, "source_path": str(run.file),
+        "intent": run.intent, "privacy": run.privacy, "backend": run.backend,
         "rounds": len(run.rounds), "seconds": round(run.seconds, 1), "usage": run.usage,
         "reasoning": plan.reasoning,
         "findings": [f.model_dump() for f in plan.findings],
         "clarifications": [c.model_dump() for c in plan.clarifications],
         "dry_run": run.report.summary() if run.report is not None else None,
+        "profile": run.profile_text,                       # what the model was sent, at the run's privacy level
         "plan": json.loads(plan.model_dump_json()),
     }
     path = _record_path(registry, plan.dataset.dataset_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     return path
+
+
+def free_dataset_id(dataset_id: str, registry: Path | None = None) -> str:
+    """`dataset_id` if no dataset has it yet, else the first free `dataset_id-2`, `-3`, ..."""
+    taken = {i.dataset_id for i in list_datasets(registry or default_registry())}
+    candidate, n = dataset_id, 1
+    while candidate in taken:
+        n += 1
+        candidate = f"{dataset_id}-{n}"
+    return candidate
+
+
+def delete_dataset(dataset_id: str, registry: Path | None = None) -> None:
+    """Remove every version of a dataset and its import record."""
+    registry = (registry or default_registry()).resolve()
+    folder = (registry / dataset_id).resolve()
+    if registry not in folder.parents:
+        raise ValueError(f"'{dataset_id}' is not a dataset id")
+    if folder.is_dir():
+        shutil.rmtree(folder)
+    _record_path(registry, dataset_id).unlink(missing_ok=True)
+    for parent in (folder.parent, _record_path(registry, dataset_id).parent):   # an org folder left empty
+        if parent.is_dir() and parent != registry and not any(parent.iterdir()):
+            parent.rmdir()
