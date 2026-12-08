@@ -24,6 +24,8 @@ uv pip install --python .venv/bin/python -e '.[importer,app,analyst]'
 
 It opens at http://localhost:8501. Settings come from `.env` (copy `.env.example`): `OPENROUTER_API_KEY` for OpenRouter, `ANTHROPIC_API_KEY` for Claude, `LOCAL_LLM_BASE_URL` and `LOCAL_LLM_MODEL` for a local model. You choose the model and privacy level under the gear at the top left.
 
+**On Linux or macOS**, set `ANALYST_SANDBOX_ISOLATION=external` in `.env`, and only where the app runs in a container or VM that can reach nothing but the model service. The analyst agents' code runs in a sandbox, and only on Windows does it bring an OS boundary of its own: a fresh AppContainer per run, with no network. Elsewhere the container is that boundary. Without the setting, every question is answered with "The sandbox is not set up on this computer" before any model is asked. Imports do not need it.
+
 Uploaded files go to `uploads/`, run logs to `import_logs/`, datasets to `local_registry/`, and how each dataset was imported to `local_registry_imports/`. All four are git-ignored. Set `TIMENET_IMPORT_REGISTRY` to keep datasets somewhere else.
 
 ## The discussion

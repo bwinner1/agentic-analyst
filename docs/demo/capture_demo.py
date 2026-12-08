@@ -1,7 +1,7 @@
 """Capture the demo screenshots and GIF from the real app, driving Microsoft Edge with Playwright.
 
     pip install playwright            # drives the installed Edge: no browser download
-    python docs/demo/capture_demo.py
+    python docs/demo/capture_demo.py  # add --no-live to skip the one live question (step 5)
 
 It starts the app on a scratch registry (your own registry is not touched), loads the Sensor Hero Case, turns on
 Demo replay, asks the hero question and saves into docs/demo/:
@@ -9,12 +9,16 @@ Demo replay, asks the hero question and saves into docs/demo/:
     2_answer.png      the verified answer: verdict, summary, next step, chart
     3_proof.png       the proof: every number with its code line or PDF page, quotes, step times
     hero_case.gif     the whole flow, about 30 seconds
-The answer is the saved replay of a real verified run (demo/replay_q01), labelled as a replay on the page.
+    4_dataset.png     the home page (the NotebookLM-style layout): sensor S-402's dataset with its chart
+    5_dataset_chat.png  a question asked live in that dataset's chat, with the agents' checked reply
+The hero answer is the saved replay of a real verified run (demo/replay_q01), labelled as a replay on the page.
+Step 5 asks the configured model one real question (about USD 0.001 with the cloud model).
 """
 
 from __future__ import annotations
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -30,6 +34,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 WIDTH, HEIGHT = 1500, 940
 QUESTION = "Supplier says the sensor broke because it was too hot. True?"
+CHAT_QUESTION = "What was the peak temperature of sensor S-402, and when?"
+LIVE = "--no-live" not in sys.argv
 
 
 def free_port() -> int:
@@ -160,10 +166,35 @@ def main() -> None:
                 proof = page.locator('[data-testid="stExpander"]').filter(has_text="Proof & fact-check").first
                 still(page, proof.locator('[data-testid="stTable"]').first, HERE / "3_proof.png")
                 rec.save(HERE / "hero_case.gif")
+
+                # the home page: one dataset of the hero case, its chart and its chat
+                page.goto(f"http://127.0.0.1:{port}/")
+                settle(page, 1.0)
+                expand = page.locator('[data-testid="stExpandSidebarButton"]')
+                if expand.count() and expand.first.is_visible():      # still collapsed from the Discuss page
+                    expand.first.click()
+                    page.wait_for_timeout(600)
+                # visible=True: each list item also has a hidden copy (its tooltip) that matches the text
+                item = page.locator('[data-testid="stSidebar"] button').filter(
+                    has_text=re.compile(r"S-?402", re.I), visible=True).first
+                item.wait_for(timeout=60_000)
+                item.click()
+                page.mouse.move(WIDTH - 20, HEIGHT - 20)                 # off the list: no tooltip in the shot
+                settle(page, 1.5)
+                page.screenshot(path=str(HERE / "4_dataset.png"))
+                if LIVE:
+                    box = page.get_by_placeholder(re.compile("^Ask about"))
+                    box.scroll_into_view_if_needed()
+                    box.fill(CHAT_QUESTION)
+                    box.press("Enter")
+                    page.get_by_text("numbers checked against the computed values").wait_for(timeout=300_000)
+                    settle(page, 1.0)
+                    still(page, page.locator('[data-testid="stChatMessage"]').last, HERE / "5_dataset_chat.png")
                 browser.close()
         finally:
             app.kill()
-    for name in ("1_sources.png", "2_answer.png", "3_proof.png", "hero_case.gif"):
+    names = ["1_sources.png", "2_answer.png", "3_proof.png", "hero_case.gif", "4_dataset.png"]
+    for name in names + (["5_dataset_chat.png"] if LIVE else []):
         print(f"wrote {HERE / name} ({(HERE / name).stat().st_size // 1024} KiB)")
 
 

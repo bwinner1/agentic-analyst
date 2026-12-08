@@ -256,3 +256,18 @@ def test_delete_a_dataset_from_its_menu(site, registry):
     next(b for b in at.button if b.label == "Delete").click().run()
     assert not at.exception, at.exception
     assert list_datasets(registry) == [] and at.title[0].value == "Add a dataset to get started"
+
+
+def test_the_chart_opens_on_the_first_numeric_signal(site, tmp_path):
+    """Sensor S-402's import plan lists the text column `status` first; the chart opens on temperature instead."""
+    from benchmarks import generate_sensor_case
+
+    reg = tmp_path / "registry"
+    generate_sensor_case.generate(tmp_path / "hero")
+    sources = generate_sensor_case.load_into_registries(tmp_path / "hero", registry=reg, load_documents=False)
+    s402 = next(d for d in sources["datasets"] if "s402" in d)
+    at = site(reg)
+    next(b for b in at.sidebar.button if "S-402" in b.label).click().run()
+    signal = at.selectbox(key=f"signal_{s402}")
+    assert signal.options[0] == "status" and signal.value != "status"
+    assert "not numeric" not in " ".join(c.value for c in at.caption)

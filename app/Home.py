@@ -233,8 +233,12 @@ def chart(info: DatasetInfo, data: LoadedDataset) -> None:
     labels = list(data.records)
     if not signals:
         return
+    # Open on the first signal that can be drawn: a text column first in the plan (a status flag) would show no chart.
+    numeric = [s for s in signals
+               if any(s in f and pd.api.types.is_numeric_dtype(f[s]) for f in data.records.values())]
     left, right = st.columns([1, 2])
-    signal = left.selectbox("Signal", signals, key=f"signal_{info.dataset_id}")
+    signal = left.selectbox("Signal", signals, index=signals.index(numeric[0]) if numeric else 0,
+                            key=f"signal_{info.dataset_id}")
     chosen = (right.multiselect("Records", labels, default=labels[:5], key=f"records_{info.dataset_id}")
               if len(labels) > 1 else labels)
     frame = pd.DataFrame({label: data.records[label][signal] for label in chosen if signal in data.records[label]})

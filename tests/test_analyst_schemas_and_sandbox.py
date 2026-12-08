@@ -752,7 +752,7 @@ def test_sandbox_isolation_setting(monkeypatch: pytest.MonkeyPatch) -> None:
         with pytest.raises(ValueError):
             sandbox.isolation()
     else:
-        with pytest.raises(OSError, match="networkless container"):   # no OS boundary of our own: say so
+        with pytest.raises(OSError, match="ANALYST_SANDBOX_ISOLATION=external"):   # no OS boundary of our own: say so
             sandbox.isolation()
         monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "external")
         assert sandbox.isolation() == "external"

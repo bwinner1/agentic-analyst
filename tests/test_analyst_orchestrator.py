@@ -210,6 +210,19 @@ def test_a_model_failure_is_reported_not_raised(hero, tmp_path):
     assert log_lines(cfg)[-1]["error"]
 
 
+
+def test_a_sandbox_without_an_os_boundary_stops_before_any_model_call(hero, tmp_path, monkeypatch):
+    """A setting the code writer cannot repair (here an unknown isolation; on Linux, a missing 'external') must not
+    cost four model calls that all fail to start; the reply names the setting."""
+    registry, ws = hero
+    cfg = settings(tmp_path, registry)
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "bogus")
+    script = Script(planner=[PLAN_Q01], extractor=extractor_q01, coder=[CODE_Q01], verifier=[verifier_q01()])
+    response = run_question(Q01, ws, settings=cfg, client_factory=script.factory)
+    assert response.status == "needs_analyst_review" and "ANALYST_SANDBOX_ISOLATION" in response.summary_markdown
+    assert not any(s.requests for s in script.servers.values())
+    assert log_lines(cfg)[-1]["error"]
+
 def test_no_sources_means_no_model_call(tmp_path):
     from analyst_agents.workspace import Workspace
 

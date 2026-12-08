@@ -7,7 +7,8 @@ included), child processes and every file the run was not granted (it may read t
 and write OUTPUT_DIR), whatever Python trick the script finds past layers 1 and 2. The profile, its storage and its
 grants are deleted when the run ends, so no two runs share an identity. The job allows one process, caps memory at
 3 GiB, blocks the clipboard and other desktop access, and kills the process on close. Other systems have no OS
-boundary of ours: the app must run in a networkless container or VM there (ANALYST_SANDBOX_ISOLATION=external).
+boundary of ours: the app must run in a container or VM that can reach only the model service there
+(ANALYST_SANDBOX_ISOLATION=external).
 Nothing caps disk use: a script can fill OUTPUT_DIR, stdout.txt or stderr.txt until its timeout.
 """
 
@@ -1068,8 +1069,9 @@ def isolation() -> str:
         refuses network access and every file that is not granted to that run (the Python installation, DATA_DIR
         read-only, OUTPUT_DIR), inside the Job Object. A failure to set it up stops the run; it never falls back.
         'job': the Job Object and the Python guards only.
-    Elsewhere there is no OS boundary of our own: the operator must run the app in a networkless container or VM and
-        say so with 'external'; without it every run stops."""
+    Elsewhere there is no OS boundary of our own: the operator must run the app in a container or VM that can reach
+        only the model service (with a local model, nothing outside it) and say so with 'external'; without it every
+        run stops."""
     value = os.environ.get("ANALYST_SANDBOX_ISOLATION", "").strip().lower()
     if os.name == "nt":
         value = value or "appcontainer"
@@ -1077,8 +1079,8 @@ def isolation() -> str:
             raise ValueError(f"ANALYST_SANDBOX_ISOLATION must be 'appcontainer' or 'job', not {value!r}")
         return value
     if value != "external":
-        raise OSError("on this system the sandbox has no OS boundary of its own: run the app in a networkless "
-                      "container or VM and set ANALYST_SANDBOX_ISOLATION=external")
+        raise OSError("on this system the sandbox has no OS boundary of its own: run the app in a container or VM "
+                      "that can reach only the model service, and set ANALYST_SANDBOX_ISOLATION=external")
     return value
 
 

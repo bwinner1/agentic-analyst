@@ -30,6 +30,10 @@ installed). Edit it there, not in an image editor.
 streamlit run app/Home.py          # opens http://localhost:8501; go to "Discuss"
 ```
 
+The app has two pages. **Home** is the dataset workspace: imported datasets on the left, the chosen one in the
+middle with its chart, how it was imported, and **Ask about the data**, a chat with the same analyst agents about
+that one dataset. **Discuss** asks across several datasets and PDFs at once; the Hero Case runs there.
+
 - `.env` holds `OPENROUTER_API_KEY` for the cloud model, or choose **Local model** in the sidebar.
 - Click **⚡ Load Sensor Hero Case**: seven sources from five departments appear, all ticked.
 - **If the venue Wi-Fi is unreliable**, open the sidebar and turn on **Demo replay (offline)**. Asking the first
@@ -48,12 +52,17 @@ streamlit run app/Home.py          # opens http://localhost:8501; go to "Discuss
 | 2:15 | Open **Proof & fact-check** | "Every number on the screen was checked: 11 of 11, each against its line of code or its PDF page. If one fails, the answer is not shown." |
 | 2:35 | Download **Evidence Pack (PDF)** | "This is what goes to the supplier." |
 | 2:45 | The privacy badge and the caption under the answer | "Every call to a cloud model is counted. One switch moves everything to a local server: zero external calls." |
+| extra | **Home**, a sensor's dataset, **Ask about the data** | If there is time: "Every dataset someone imports gets the same analysts. Ask about one sensor and its numbers are checked the same way." Takes about 20 s live. |
 
 ![Sources loaded](demo/1_sources.png)
 
 ![The verified answer](demo/2_answer.png)
 
 ![Every number with its source](demo/3_proof.png)
+
+![The home page: one dataset and its chat](demo/4_dataset.png)
+
+![A question in the dataset chat, answered live and checked](demo/5_dataset_chat.png)
 
 ## Results to quote
 
@@ -87,6 +96,7 @@ From `benchmarks/results/kpi_summary.md`, cloud model `qwen/qwen4-35b-a3b`, run 
 python -m analyst_agents.replay save analysis_runs/<run_id>     # a new verified run as the demo replay
 python docs/architecture/make_architecture.py                   # the diagram
 pip install playwright && python docs/demo/capture_demo.py      # screenshots and GIF, driving the installed Edge
+                                                                # (one live question; --no-live skips it)
 ```
 
 `replay save` accepts only a run whose every number passed the Check Gate.

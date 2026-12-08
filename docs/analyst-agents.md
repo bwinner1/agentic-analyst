@@ -110,9 +110,9 @@ prompt-injected document cannot reach the network, the user's files or the API k
   identity; profiles a crashed app left behind are deleted after an hour. This holds even if a script gets past the
   Python guards below. `ANALYST_SANDBOX_ISOLATION=job` turns the container off (Job Object and Python guards
   only); a container that cannot be set up stops the run instead of falling back.
-- other systems have no OS boundary of ours: run the app in a networkless container or VM and set
-  `ANALYST_SANDBOX_ISOLATION=external` (the process then caps its own memory at 3 GiB); without it every analysis
-  stops with that instruction.
+- other systems have no OS boundary of ours: run the app in a container or VM that can reach nothing but the model
+  service (with a local model, nothing outside it) and set `ANALYST_SANDBOX_ISOLATION=external` (the process then
+  caps its own memory at 3 GiB). Without it every question stops before any model is asked, with that instruction.
 - keep secrets out of what every run may read: no credentials inside the venv (e.g. a `pip.ini` with a token), and
   the API key in `.env` or the user's environment, not in Windows' System environment variables, which any
   AppContainer may read.
