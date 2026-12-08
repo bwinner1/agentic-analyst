@@ -3,7 +3,7 @@
 One page, laid out like NotebookLM:
 
 - **Left: the datasets.** "Add dataset" opens a drop zone. Every file dropped there is imported in the background: a model writes an Import plan, code checks it on the whole file, the model corrects it, and the dataset is saved in the local TimeNet registry as soon as the plan passes. Meanwhile the file is in the list with a clock. Several files can be imported at once, and closing the browser does not stop an import. The gear holds the settings: model and privacy level (default: OpenRouter Nemotron at `masked`).
-- **Middle: the selected dataset.** A chart; the assumptions the model made, which you can change, and the file is then imported again with your answers; the data; how it was imported (reasoning, findings, the check on the whole file, what the model was sent, the plan); and **next steps**: suggested questions and a chat for the discussion agents, which are not built yet (see below). The ⋮ menu downloads the dataset as CSV or deletes it.
+- **Middle: the selected dataset.** A chart; the assumptions the model made, which you can change, and the file is then imported again with your answers; the data; how it was imported (reasoning, findings, the check on the whole file, what the model was sent, the plan); and **Ask about the data**: suggested questions and a chat answered by Dmitry's analyst agents (see below). The ⋮ menu downloads the dataset as CSV or deletes it.
 
 An import that fails says why, with "Try again" (with the settings now chosen) and "Remove from the list". If the model's dataset id is taken, the next free one is used (`local/sales-2`).
 
@@ -11,13 +11,14 @@ An import that fails says why, with "Try again" (with the settings now chosen) a
 | --- | --- |
 | `Home.py` | The page |
 | `jobs.py` | Imports in the background: one thread per file, the dataset saved when the plan passes |
-| `discuss.py` | `answer()`, the hook for the discussion agents, and the suggested questions |
+| `discuss.py` | `respond()` and `answer()`: the chat's link to the analyst agents (`src/analyst_agents`), and the suggested questions |
+| `pages/3_Discuss.py` | Dmitry's Discuss page: questions over several datasets and documents (PDFs), the Sensor Hero Case, the proof and evidence packs |
 | `common.py` | Page setup, the model and privacy settings, uploads, chart thinning |
 
 ## Run it
 
 ```
-uv pip install --python .venv/bin/python -e '.[importer,app]'
+uv pip install --python .venv/bin/python -e '.[importer,app,analyst]'
 .venv/bin/streamlit run app/Home.py
 ```
 
@@ -25,9 +26,13 @@ It opens at http://localhost:8501. Settings come from `.env` (copy `.env.example
 
 Uploaded files go to `uploads/`, run logs to `import_logs/`, datasets to `local_registry/`, and how each dataset was imported to `local_registry_imports/`. All four are git-ignored. Set `TIMENET_IMPORT_REGISTRY` to keep datasets somewhere else.
 
-## Building the discussion
+## The discussion
 
-Under every dataset there are suggested questions and a chat. Both call `answer(data, question, history)` in `discuss.py`, which returns a placeholder; replace it with the agents, and change `SUGGESTIONS` to what they do best. Everything about the data comes from `timenet_import.catalog`:
+Under every dataset there are suggested questions and a chat. Both call `respond(data, question, history)` in `discuss.py`, which asks the analyst agents in `src/analyst_agents` (see `docs/analyst-agents.md`) about this one dataset. Per question a planner picks the sources, a code writer's Python runs in an offline sandbox on the data, and a verifier checks every number in the reply against what the code computed; if a check fails, the reply says so instead of giving an answer. The chat shows the steps while they run, the reply, the agents' chart and how many numbers were checked.
+
+The agents use the gear's settings: backend (OpenRouter or a local model; not Claude), and privacy level. With OpenRouter they keep their own default model (`qwen/qwen4-35b-a3b`, `ANALYST_MODEL` in `.env`) unless you type another model under the gear; that model is paid, so an OpenRouter key without credit needs a free model there, such as `nvidia/nemotron-3.5-super-vl:free`. The Discuss page (second page in the sidebar) asks the same agents over several datasets and documents at once.
+
+Everything about the data comes from `timenet_import.catalog`:
 
 ```python
 from timenet_import.catalog import list_datasets, load
@@ -41,10 +46,6 @@ data.record_metadata                   # per record: entity, frequency, time zon
 data.info.imported                     # intent, privacy level, model, plan, findings, reasoning of the import
 ```
 
-Two things to keep in mind:
-- **Privacy.** The settings let the user choose what a model may see. The discussion agents should respect the same choice. A dataset's privacy level at import is in `data.info.imported["privacy"]`. Anything sent to a cloud model at `masked` or `schema` should be summaries, not values. `timenet_import.privacy` has the helpers.
-- **Models.** `timenet_import.backends.make_backend("openrouter" | "local" | "claude")` gives the same model choice as the settings. Its `propose()` is specific to Import plans, but `backend.client` is the underlying OpenAI or Anthropic client.
-
 ## Tests
 
-`tests/test_import_app.py` runs the site with Streamlit's test harness and a scripted model instead of a real one, without network: dropping a file, the import in the background, a second file with the same id, changed answers, a failed import, the chat. It also tests the catalog. Run it with `.venv/bin/pytest tests/test_import_app.py`.
+`tests/test_import_app.py` runs the site with Streamlit's test harness and a scripted model instead of a real one, without network: dropping a file, the import in the background, a second file with the same id, changed answers, a failed import, the chat (with the agents replaced by a stand-in). It also tests the catalog. Run it with `.venv/bin/pytest tests/test_import_app.py`.

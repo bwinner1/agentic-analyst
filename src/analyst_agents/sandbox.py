@@ -117,6 +117,9 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
         import jinja2
     except ImportError:
         jinja2 = None
+    import mimetypes
+    # On Linux this reads /etc/mime.types; do it before the guards, because openpyxl builds a MimeTypes() on import.
+    mimetypes.init()
 
     data = Path(os.environ["DATA_DIR"]).resolve()
     output = Path(os.environ["OUTPUT_DIR"]).resolve()
@@ -134,7 +137,10 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     for name in ("create_connection", "getaddrinfo", "gethostbyname", "gethostbyname_ex"):
         setattr(socket, name, deny_network)
 
-    resolve_path = Path.resolve
+    # Not Path.resolve: before Python 3.13 it calls self.stat(), which is guarded below and would call
+    # check_path again, without end. os.path.realpath uses no Path method.
+    def resolve_path(path):
+        return Path(os.path.realpath(path))
 
     def check_path(path, write=False):
         if isinstance(path, int):

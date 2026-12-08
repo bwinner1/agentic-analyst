@@ -19,9 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
+import discuss  # noqa: E402
 from common import PRIVACY_HELP, chart_frame, logs_dir, model_settings, page_setup, registry, save_upload  # noqa: E402
-from common import uploads_dir  # noqa: E402
-from discuss import SUGGESTIONS, answer  # noqa: E402
+from common import analyst_settings, uploads_dir  # noqa: E402
 from jobs import Job, board  # noqa: E402
 from timenet_import.catalog import DatasetInfo, LoadedDataset, delete_dataset, list_datasets, load  # noqa: E402
 
@@ -307,27 +307,57 @@ def data_table(info: DatasetInfo, data: LoadedDataset) -> None:
         st.dataframe(data.records[label], width="stretch")
 
 
-def discussion(info: DatasetInfo, data: LoadedDataset) -> None:
-    st.subheader("Next steps")
+def show_message(message: dict) -> None:
+    st.markdown(message["content"])
+    chart_path = message.get("chart")
+    if chart_path and Path(chart_path).is_file():
+        st.image(chart_path)
+
+
+def ask(data: LoadedDataset, question: str, earlier: list[dict], cfg: dict) -> dict:
+    """Ask the analyst agents (app/discuss.py) and show the steps while they work; returns the reply message."""
+    try:
+        settings = analyst_settings(cfg)
+    except ValueError as exc:                     # Claude: the analyst agents run on OpenRouter or a local model
+        st.markdown(str(exc))
+        return {"role": "assistant", "content": str(exc)}
+    box = st.status("Working on it...", expanded=True)      # no with-block: it would show done at once
+
+    def on_status(step: str, label: str, state: str, seconds: float | None) -> None:
+        marker = {"complete": "✓ ", "error": "✗ "}.get(state, "")
+        box.write(f"{marker}{label}" + (f" ({seconds:.0f} s)" if seconds is not None else ""))
+
+    response = discuss.respond(data, question, earlier, settings=settings, on_status=on_status)
+    box.update(label=f"Done in {response.audit.total_duration_sec:.0f} s", state="complete", expanded=False)
+    message = {"role": "assistant", "content": discuss.reply_markdown(response),
+               "chart": response.chart_path if response.status == "answered" else None}
+    show_message(message)
+    return message
+
+
+def discussion(info: DatasetInfo, data: LoadedDataset, cfg: dict) -> None:
+    st.subheader("Ask about the data")
+    st.caption("Analyst agents answer by writing Python that runs offline on this dataset; every number in the "
+               "reply is checked against what the code computed.")
     history = state.setdefault(f"chat_{info.dataset_id}", [])
     question = None
     with st.container(horizontal=True):
-        for i, suggestion in enumerate(SUGGESTIONS):
+        for i, suggestion in enumerate(discuss.SUGGESTIONS):
             if st.button(suggestion, key=f"suggest_{info.dataset_id}_{i}", icon=":material/arrow_outward:"):
                 question = suggestion
     log = st.container()
     for message in history:
-        log.chat_message(message["role"]).markdown(message["content"])
+        with log.chat_message(message["role"]):
+            show_message(message)
     # In a container, the chat box stays under the messages. Pinned to the bottom of the page, it would make
     # Streamlit open every dataset scrolled down to the chat, past the chart.
     question = st.container().chat_input(f"Ask about {info.name}", key=f"ask_{info.dataset_id}") or question
     if question:
+        earlier = list(history)
         history.append({"role": "user", "content": question})
         log.chat_message("user").markdown(question)
-        with log.chat_message("assistant"), st.spinner("Thinking..."):
-            reply = answer(data, question, history)
-            st.markdown(reply)
-        history.append({"role": "assistant", "content": reply})
+        with log.chat_message("assistant"):
+            history.append(ask(data, question, earlier, cfg))
 
 
 def dataset_view(info: DatasetInfo, cfg: dict) -> None:
@@ -347,7 +377,7 @@ def dataset_view(info: DatasetInfo, cfg: dict) -> None:
     assumptions(info, cfg)
     data_table(info, data)
     import_details(info)
-    discussion(info, data)
+    discussion(info, data, cfg)
 
 
 # --- the page ---------------------------------------------------------------------------------------

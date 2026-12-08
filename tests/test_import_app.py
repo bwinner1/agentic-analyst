@@ -202,15 +202,50 @@ def test_a_failed_import_says_why_and_can_be_removed(site, tmp_path, monkeypatch
     assert at.title[0].value == "Add a dataset to get started" and _items(at) == []
 
 
-def test_a_dataset_with_its_chart_and_the_placeholder_discussion(site, registry):
+def _fake_agents(monkeypatch) -> list:
+    """The analyst agents replaced by a stand-in that records what it was asked."""
+    import sys
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(APP))
+    import discuss
+
+    asked = []
+
+    def respond(data, question, history, *, settings=None, on_status=None):
+        asked.append((data.info.dataset_id, question, [m["content"] for m in history], settings.privacy))
+        on_status("analyse", "Computing the answer", "complete", 1.0)
+        audit = SimpleNamespace(total_duration_sec=3.0, claims_passed=1, claims_total=1)
+        return SimpleNamespace(status="answered", verdict_title="**Chile peaked in December**",
+                               summary_markdown="Arrivals peaked at **84** in December.", clarification_question=None,
+                               recommended_action=None, chart_path=None, audit=audit)
+
+    monkeypatch.setattr(discuss, "respond", respond)
+    return asked
+
+
+def test_a_dataset_with_its_chart_and_the_discussion(site, registry, monkeypatch):
+    asked = _fake_agents(monkeypatch)
     at = site(registry)
     assert at.title[0].value == "Arrivals" and _items(at) == ["Arrivals"]
     assert at.selectbox(key="signal_local/arrivals").value == "arrivals"
-    at.chat_input[0].set_value("Is OpenTSLM a good fit?").run()
+    at.chat_input[0].set_value("When did Chile peak?").run()
     assert not at.exception, at.exception
-    assert "not connected yet" in at.chat_message[-1].markdown[0].value
+    reply = at.chat_message[-1].markdown[-1].value          # after the steps of the status box
+    assert "**Chile peaked in December**" in reply and "1/1 numbers checked" in reply
     next(b for b in at.button if b.label == "What stands out in this data?").click().run()
     assert [m.markdown[0].value for m in at.chat_message][-2] == "What stands out in this data?"
+    assert asked == [("local/arrivals", "When did Chile peak?", [], "masked"),
+                     ("local/arrivals", "What stands out in this data?", ["When did Chile peak?", reply], "masked")]
+
+
+def test_the_discussion_says_when_the_backend_cannot_run_the_agents(site, registry, monkeypatch):
+    asked = _fake_agents(monkeypatch)
+    at = site(registry)
+    at.session_state["cfg_backend"] = "claude"
+    at.chat_input[0].set_value("When did Chile peak?").run()
+    assert not at.exception, at.exception
+    assert "OpenRouter or a local model" in at.chat_message[-1].markdown[-1].value and asked == []
 
 
 def test_delete_a_dataset_from_its_menu(site, registry):

@@ -159,7 +159,10 @@ def save_import_record(run, version_path: Path, registry: Path | None = None) ->
     }
     path = _record_path(registry, plan.dataset.dataset_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Written next to it, then swapped in: the website reads records while a background import writes one.
+    partial = path.with_name(f".{path.name}.partial")
+    partial.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(partial, path)
     return path
 
 
