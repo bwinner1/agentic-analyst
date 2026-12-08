@@ -1,0 +1,86 @@
+{
+  "status": "out_of_coverage",
+  "verdict_title": "No data for that period",
+  "summary_markdown": "No data for that period. The selected sources cover 01 September 2026 to 14 September 2026, so I cannot answer for the period you asked about.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Find the maximum temperature reading reported by sensor S-402 during October 2026, and state clearly if the data cannot cover that period.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet (columns: time, record, status, temperature_c).",
+      "Filter to record == 'S-402' and confirm the file's covered time range (time column min and max) before any aggregation.",
+      "Check whether any rows fall inside 2026-10-01 to 2026-10-31; if the maximum time is 2026-09-14 06:00, no October rows exist.",
+      "If October rows exist, take max(temperature_c) and its timestamp plus the status value at that moment; otherwise report the in-coverage September maximum (2026-09-01 to 2026-09-14) only as context, flagged as not the requested period.",
+      "Save every reported number (October max if present, coverage start/end, September max as context) to a results file with the period used."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-10-01",
+    "question_period_end": "2026-10-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T122756Z-ece746",
+  "audit": {
+    "run_id": "20261208T122756Z-ece746",
+    "timestamp_utc": "2026-12-08T12:28:04+00:00",
+    "question": "What was sensor S-402's peak temperature in October 2026?",
+    "question_id": "Q10",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "out_of_coverage",
+    "verdict_badge": null,
+    "total_duration_sec": 7.507358900009422,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 7.086224300001049,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00008329999400302768,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 2732,
+    "completion_tokens": 666,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 1,
+    "sources_used": [
+      "hero/production-sensor-s402"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 1,
+    "api_cost_usd": 0.000404,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

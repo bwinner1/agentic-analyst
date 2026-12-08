@@ -1,0 +1,175 @@
+# KPI Summary — Agentic Analyst
+
+Sensor Hero Case and public benchmark results.
+
+<!-- TRACK-A:START -->
+## Sensor Hero Case (Track A)
+
+Run date (UTC) — 2026-12-08T15:32:03+00:00 to 2026-12-08T15:42:53+00:00
+
+Backend and model@effort by agent — planner `openrouter:qwen/qwen4-35b-a3b@low`, extractor `openrouter:qwen/qwen4-35b-a3b@low`, coder `openrouter:qwen/qwen4-35b-a3b@low`, verifier `openrouter:qwen/qwen4-35b-a3b@high`
+
+Privacy level — `full`
+
+Completed 10/10 selected questions from the 10-question suite.
+
+| ID | Question | Status | Agent s | Verdict ok | Numbers | Traceable | External calls |
+| --- | --- | --- | ---: | --- | --- | --- | ---: |
+| Q01 | Supplier says the sensor broke because it was too hot. True? | answered | 98.40 **Over 60 s** (wall 98.70 s) | True | 3/3 | True | 6 |
+| Q02 | What is the maximum continuous operating temperature for the S-400 series [...] | answered | 83.80 **Over 60 s** (wall 83.99 s) | True | 2/2 | True | 7 |
+| Q03 | What were the average and peak temperatures of sensor S-402 between [...] | answered | 51.32 | True | 2/2 | True | 4 |
+| Q04 | Did ANY sensor on Line 3 exceed the 85°C datasheet limit in September? Which [...] | answered | 69.14 **Over 60 s** (wall 69.50 s) | True | 1/1 | True | 5 |
+| Q05 | Was Hall 3 unusually hot on the day sensor S-402 reached its highest [...] | answered | 117.58 **Over 60 s** (wall 117.73 s) | True | 2/2 | True | 6 |
+| Q06 | What maintenance work happened on sensor S-402 in the 72 hours before it [...] | answered | 196.14 **Over 60 s** (wall 196.29 s) | True | 1/1 | True | 9 |
+| Q07 | Which day in September had the highest average temperature across all three [...] | answered | 26.36 | True | 1/1 | True | 3 |
+| Q08 | How many total maintenance work orders were logged for Hall 3 in September, [...] | answered | 79.10 **Over 60 s** (wall 79.17 s) | True | 2/2 | True | 4 |
+| Q09 | If overheating didn't kill sensor S-402, what other evidence in our files [...] | answered | 280.15 **Over 60 s** (wall 280.55 s) | True | 1/1 | True | 9 |
+| Q10 | What was sensor S-402's peak temperature in October 2026? | out_of_coverage | 4.55 | True | 0/0 | True | 1 |
+
+- Median agent time — 81.45 s.
+- Median speedup vs manual — 98.9%. Baseline sources by question — 10 business-plan assumption (2 analyst hours). [Manual baseline template](../manual_baseline_template.csv)
+- Numeric accuracy — 15/15 (100.0%).
+- Verdicts correct — 10/10.
+- Self-service proxy — 10/10 answered or correctly declined without clarification.
+- Traceability — 100.0% of evaluated questions.
+- External model calls — 54. Local inference — no.
+- Estimated local cost per answer — n/a.
+- Measured API cost per answer — 0.011041 USD.
+<!-- TRACK-A:END -->
+
+<!-- TRACK-B:START -->
+## Public Benchmark Validation (DABStep)
+
+DABStep is a benchmark from Adyen and Hugging Face that uses a payments CSV, JSON fee rules, a manual and supporting files. [DABStep dataset](https://huggingface.co/datasets/adyen/DABstep)
+
+This small sample uses the official scorer. It is an independent evaluation of selected tasks.
+
+Run date (UTC) — 2026-12-08T14:32:44+00:00 to 2026-12-08T15:08:47+00:00
+
+Backend and model@effort by agent — planner `openrouter:qwen/qwen4-35b-a3b@low`, extractor `openrouter:qwen/qwen4-35b-a3b@low`, coder `openrouter:qwen/qwen4-35b-a3b@low`, verifier `openrouter:qwen/qwen4-35b-a3b@high`
+
+Privacy level — `full`
+
+Completed 15/15 selected tasks. References used — 10 published dev gold and 5 leaderboard-verified. For each non-dev task, we used the most frequent exact answer marked correct in at least two distinct submissions from the 25 largest available score files.
+
+Dev sanity check — 3/3 distinct leaderboard-verified dev answers agree with dev gold.
+
+- Accuracy overall — 5/15 (33.3%).
+- Accuracy easy — 5/8 (62.5%).
+- Accuracy hard — 0/7 (0.0%).
+- Agent time — median 57.40 s, p90 263.62 s.
+- Traceability — 66.7% of evaluated tasks.
+- External model calls — 78.
+
+| Task | Difficulty | Reference | Status | Agent s | Passed | Traceable | External calls |
+| --- | --- | --- | --- | ---: | --- | --- | ---: |
+| 5 | easy | dev_gold | answered | 22.12 | True | True | 3 |
+| 49 | easy | dev_gold | needs_analyst_review | 42.04 | False | False | 5 |
+| 70 | easy | dev_gold | needs_analyst_review | 183.73 | False | False | 8 |
+| 1273 | hard | dev_gold | answered | 83.27 | False | True | 6 |
+| 1305 | hard | dev_gold | answered | 57.40 | False | True | 4 |
+| 1464 | hard | dev_gold | answered | 52.58 | False | True | 4 |
+| 1681 | hard | dev_gold | answered | 316.88 | False | True | 9 |
+| 1753 | hard | dev_gold | needs_analyst_review | 82.48 | False | False | 4 |
+| 1871 | hard | dev_gold | answered | 130.08 | False | True | 6 |
+| 2697 | hard | dev_gold | needs_analyst_review | 438.24 | False | False | 11 |
+| 1 | easy | leaderboard_verified (19 submissions) | out_of_coverage | 3.25 | False | False | 1 |
+| 2 | easy | leaderboard_verified (16 submissions) | answered | 15.18 | True | True | 3 |
+| 3 | easy | leaderboard_verified (16 submissions) | answered | 39.43 | True | True | 4 |
+| 4 | easy | leaderboard_verified (16 submissions) | answered | 71.29 | True | True | 5 |
+| 6 | easy | leaderboard_verified (13 submissions) | answered | 54.32 | True | True | 5 |
+<!-- TRACK-B:END -->
+
+<!-- PRIVACY:START -->
+## Local Privacy Check (REAL)
+
+2026-12-08T15:19:46+00:00 UTC · `http://127.0.0.1:11434/v1` · `gemma4:e2b`
+
+Status `needs_analyst_review`. External network calls 0. LLM calls 5. Wall time 339.90 s. Socket-level check: 2 connections opened by the analyst process during the question, 0 to a non-local address (audit hook on socket.connect; the sandboxed analysis process has no network imports). Check passed. This counts connections made by this machine's analyst process; it is not a packet capture of the whole machine.
+<!-- PRIVACY:END -->
+
+<!-- RUN-HISTORY:START -->
+## Run History and Variance
+
+Every Track A run made today, newest last; run 6 is the official result reported above. Verdicts are re-scored with
+the current scorer (the Gate C review tightened it: a verdict also needs the right status and strings; a
+contradiction in the code's verdict, the badge or the headline's leading YES/NO fails it; Q06 must state the count
+"1 work order/job" before the failure, as the plan's expected answer is WO-9041 only; numbers count only on an
+answered run; a decline is traceable only where declining was right).
+Archived runs are under `history/`.
+
+| Run | Engine | Verdicts | Numbers | Traceable | Median | Max | Over 60 s | Estimated API cost (10 questions, list price) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A/B, verifier high | before D20; prompts held Hero Case examples | 9/10 | 15/15 | 10/10 | 40.8 s | 264.3 s | 3 | 0.0878 USD |
+| A/B, verifier medium | same | 8/10 | 13/15 | 9/10 | 41.7 s | 113.0 s | 3 | 0.0418 USD |
+| Run 1 | before D20; prompts held Hero Case examples | 10/10 | 15/15 | 10/10 | 90.5 s | 139.9 s | 7 | 0.0704 USD |
+| Run 2 | D20; prompts held Hero Case examples | 9/10 | 15/15 | 10/10 | 83.2 s | 407.1 s | 6 | 0.0845 USD |
+| Run 3 | prompts cleaned (D24) | 9/10 | 14/15 | 9/10 | 97.1 s | 316.5 s | 9 | 0.0787 USD |
+| Run 4 | Gate C engine: prompts cleaned, scorer and sandbox fixed | 9/10 | 14/15 | 10/10 | 86.3 s | 432.2 s | 7 | 0.0677 USD |
+| Run 5 | run 4 + D33 (fast-provider routing, before-event and root-cause rules; their examples echoed Q06/Q09) | 10/10 | 15/15 | 10/10 | 74.7 s | 320.4 s | 7 | 0.1058 USD |
+| Speed arm, verifier medium (partial) | D33 engine, `--effort verifier=medium` | 4/4 run | 8/8 run | 4/4 run | n/a (4 of 10 run) | 149.4 s | 2 | 0.0284 USD (4 questions) |
+| **Run 6 (official, above)** | final engine: run 5 with neutral rule wording (D36) | 10/10 | 15/15 | 10/10 | 81.5 s | 280.1 s | 7 | 0.1000 USD |
+
+- Until the Gate C review, the model prompts carried example values from the Sensor Hero Case (e.g. 71.4 °C,
+  85.0 °C, a near-complete Q01 script). Runs before run 3 are therefore not clean measurements; they are kept for
+  the record. A test now blocks Hero Case and DABStep names from every prompt and schema.
+- Accuracy KPI: met on the final engine. Run 6 has 15/15 numbers and 10/10 verdicts, as did run 5. Run 4 (9/10, 14/15) missed Q06,
+  which listed the failure-day removal WO-9048 as work done before the failure (right in only 2 of the 6 runs before
+  run 5: the workbook dates orders by day only), and Q09's 5.0 G RMS vibration limit. D33 added two generic rules
+  for these failure types, with no Hero Case value in them: a day-only record on an event's own day, or one that
+  describes the event itself, is not "before" it; and a why-question compares each named cause with every limit its
+  specification documents state. The Gate C round-4 review found the examples in that wording too close to Q06 and
+  Q09 (no answer leaked), so D36 made it neutral and run 6 re-measured on that engine. A run of 10 questions is a
+  small sample. Q06 was right in 4 of 8 runs overall, including both runs with the new rule.
+- Time KPI: the 20-45 s median target is **not met** (run 6: 81.5 s; run 5: 74.7 s; runs 1-4: 83-97 s; only the two A/B runs, whose
+  prompts still held Hero Case examples, reached about 41 s). The user accepted this on 2026-12-08: accuracy is
+  measurable and 75 s is fast enough. So the high-effort verifier stays the default. The speedup is still 99%,
+  but the manual baseline is a business-plan assumption of 2 analyst hours per question, not a stopwatch time.
+  A clean single pass costs about planner 11 s + documents 5 s + code 18 s + verifier 33 s (median calls in run 5).
+  D33 routes OpenRouter calls to the fastest provider and leaves out 4-bit ones (`OPENROUTER_PROVIDER_SORT`,
+  `OPENROUTER_QUANTIZATIONS`). Output speed had varied from 162 to 297 tokens/s between runs as OpenRouter
+  balanced 11 providers by price.
+- Costs are estimates: tokens times one list price for the model (0.06 / 0.36 USD per million prompt / completion
+  tokens), whatever provider served the call. Providers charge 0.03-0.12 / 0.18-0.72. Venice, which served most
+  calls after D33, charges 0.04 / 0.30. Runs 5 and 6 cost more than run 4 because they used more tokens (prompt /
+  completion: run 4 207k / 154k, run 5 292k / 245k, run 6 263k / 234k), mainly on Q01 and Q09.
+- The verifier=medium speed arm was stopped after 4 of 10 questions by the user's decision above, not by its
+  results. Its first Q01 and Q02 attempts failed during a Wi-Fi outage on this laptop (Windows WLAN log:
+  disconnected 14:54:40, reconnected 15:26:01 local time). Each got one re-run, and the failed attempts are kept
+  in `speed_verifier_medium/failed_attempts_wifi_outage/`.
+- Why questions take over 60 s: the bounded repair loops. They catch real errors in the audit (a hard-coded peak
+  instead of the computed one, a pre-failure window that included the failure day, climate data from the wrong
+  hall), writer claims attached to the wrong figure, and code errors.
+- Harness limits: runs 3-5 ran in the foreground, a few questions per call, after the background run was stopped
+  for low memory (other applications). One call is limited to about 590 s. A question cut at that limit without an
+  answer gets one retry, then counts as failed (rule fixed before the first retry). Run 4's Q09 was cut and
+  finished on its retry in 432 s. Task 2697 was cut once in Track B run 2 (then 510 s, wrong) and once in run 3
+  (then 438 s, not verified).
+- Track B (DABStep): 15 tasks (10 published dev tasks, 5 with leaderboard-verified references), not the full
+  benchmark. Traceability counts answers whose numbers are linked to their source; it says nothing about whether
+  the answer is right.
+
+| Track B run | Engine | Accuracy | Easy | Hard | Median | Wrong answers shown | Withheld for analyst review | Total API cost |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Run 1 | before D20 and the prompt clean-up | 7/15 | 6/8 | 1/7 | 56.3 s | 5 | 3 | 0.1525 USD |
+| Run 2 | Gate C engine | 7/15 | 6/8 | 1/7 | 50.7 s | 8 | 0 | 0.1206 USD |
+| **Run 3 (shown above)** | D33 engine | 5/15 | 5/8 | 0/7 | 57.4 s | 5 | 4 (+1 false decline) | 0.1470 USD |
+
+- The Track B section above is run 3, on the D33 engine. Run 4, on the final engine (D36 wording), is pending and
+  will replace it whatever it shows.
+- Track B run 3 against run 2, task by task:
+  - Lost task 1: the planner wrote steps that load `payments.csv` but selected no source and planned a decline.
+  - Lost task 1753: the code writer hit its 16,000-token reply limit.
+  - Tasks 49, 70 and 2697: answered wrongly in run 2; in run 3 they stopped at the code limit or the fact-check
+    and were withheld for analyst review.
+  - Neither loss involves the D33 rules (no before-event or why-question).
+  - Two runs of 15 tasks show how much a single run varies.
+  - The task 1753 failure showed that the screen said "the model service did not respond" for every model error.
+    It now says the model gave no usable reply (unreachable, cut off or malformed), with the details in the
+    proof section.
+- Local privacy check (above): run on the D33 engine with the local model `gemma4:e2b` on Q03: 0 external calls,
+  5 model calls (1 planner, 4 coder), 2 connections, both local. The small local model used up its 3 code repairs on
+  a sandbox refusal (`exit` is not allowed) and never reached verification (status `needs_analyst_review`). The
+  first check, on the D20 engine, reached `answered`. The check is about where connections go, not answer
+  quality. D36 changed prompt wording only, not the network path. A repeat on the final engine is pending.
+<!-- RUN-HISTORY:END -->

@@ -1,0 +1,1 @@
+Track A run 5 (engine D33: fast-provider routing plus before-event and root-cause prompt rules whose examples Neon Gate C round 4 found Q06/Q09-flavored; neutralized in D36). 10/10 verdicts, 15/15 numbers, 10/10 traceable, median 74.7 s, 0.1058 USD at the list price.

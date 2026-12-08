@@ -1,0 +1,1 @@
+Track B run 3 (engine D33, before the D36 wording change). 5/15 (easy 5/8, hard 0/7), median 57.4 s. Task 1871 was cut when its batch ran out of time about 2 min in (re-run alone: 130 s, wrong); task 2697 was cut at the full limit once, then 438 s, withheld for review.

@@ -1,0 +1,88 @@
+{
+  "status": "out_of_coverage",
+  "verdict_title": "No data for that period",
+  "summary_markdown": "No data for that period. The selected sources cover 01 September 2026 to 14 September 2026, so I cannot answer for the period you asked about.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Compute the maximum temperature_c recorded for sensor S-402 between 2026-10-01 and 2026-10-31, and report that no such data exists if the coverage ends before October 2026.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet (columns: time, record, status, temperature_c).",
+      "Filter to record == 'S-402'.",
+      "Report the dataset's actual time coverage (min and max of the time column) so the requested window can be checked.",
+      "Filter time between 2026-10-01 and 2026-10-31 inclusive and count the matching rows.",
+      "If rows exist, compute the maximum temperature_c and its timestamp; if zero rows, record peak as unavailable.",
+      "Save the results (coverage_min, coverage_max, october_row_count, peak_temperature_c, peak_time) to a small results table.",
+      "If October rows exist, plot temperature_c over time for October 2026 with the peak marked; otherwise produce no chart and note the gap."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-10-01",
+    "question_period_end": "2026-10-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T114043Z-e0132c",
+  "audit": {
+    "run_id": "20261208T114043Z-e0132c",
+    "timestamp_utc": "2026-12-08T11:40:50+00:00",
+    "question": "What was sensor S-402's peak temperature in October 2026?",
+    "question_id": "Q10",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "out_of_coverage",
+    "verdict_badge": null,
+    "total_duration_sec": 6.6705521999974735,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 6.131368700007442,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00007869998808018863,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 3467,
+    "completion_tokens": 513,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 1,
+    "sources_used": [
+      "hero/production-sensor-s402"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 1,
+    "api_cost_usd": 0.000393,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "status": "answered",
+  "verdict_title": "Maintenance Count and Cost Confirmed",
+  "summary_markdown": "Hall 3 logged **12** maintenance work orders in the month you asked about. Their combined repair cost was **3867.5 CHF**. Each job cost **322.3 CHF** on average. Those jobs also took equipment out of service for **630 minutes** in total.",
+  "recommended_action": "Ask the maintenance lead to confirm the warranty claim on the failed sensor job (order WO-9048) and check the replacement is scheduled before the next preventive service round.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "12 work orders logged for Hall 3 in September 2026, combined repair cost 3867.50 CHF (supporting downtime 630 min)",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "work order count",
+      "shown_value": "12",
+      "computed_value": "12",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L58",
+      "kind": "code_computed",
+      "source_key": "hall3_september_work_orders",
+      "note": ""
+    },
+    {
+      "label": "combined repair cost",
+      "shown_value": "3867.5 CHF",
+      "computed_value": "3867.5",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L59",
+      "kind": "code_computed",
+      "source_key": "hall3_september_cost_chf",
+      "note": ""
+    },
+    {
+      "label": "average cost per work order",
+      "shown_value": "322.3 CHF",
+      "computed_value": "322.292",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L61",
+      "kind": "code_computed",
+      "source_key": "hall3_september_avg_cost_per_order_chf",
+      "note": ""
+    },
+    {
+      "label": "total downtime",
+      "shown_value": "630 minutes",
+      "computed_value": "630",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L60",
+      "kind": "code_computed",
+      "source_key": "hall3_september_downtime_min",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [],
+  "computed_values": {
+    "hall3_september_work_orders": 12,
+    "hall3_september_cost_chf": 3867.5,
+    "hall3_september_downtime_min": 630.0,
+    "hall3_september_avg_cost_per_order_chf": 322.2916666666667,
+    "hall3_september_rows_matching": 12,
+    "hall3_september_duplicate_rows": 0,
+    "work_type_breakdown": [
+      "Corrective: 2 order(s), 1620.00 CHF, 305.0 min",
+      "Inspection: 5 order(s), 907.50 CHF, 130.0 min",
+      "Preventive: 5 order(s), 1340.00 CHF, 195.0 min"
+    ],
+    "equipment_breakdown": [
+      "S-402: 2 order(s), 1620.00 CHF, 305.0 min",
+      "PRESS-L3: 3 order(s), 905.00 CHF, 125.0 min",
+      "HVAC-H3: 2 order(s), 442.25 CHF, 60.0 min",
+      "S-403: 2 order(s), 381.00 CHF, 60.0 min",
+      "PUMP-L3: 1 order(s), 260.50 CHF, 45.0 min",
+      "S-401: 2 order(s), 258.75 CHF, 35.0 min"
+    ],
+    "work_order_details": [
+      "WO-9029 | HVAC-H3 | 2026-09-02 | Preventive | 345.50 CHF | 45 min | Cleaned coils and changed filters",
+      "WO-9030 | PRESS-L3 | 2026-09-03 | Inspection | 205.00 CHF | 25 min | Checked cylinder pressure and seals",
+      "WO-9032 | S-401 | 2026-09-05 | Preventive | 148.75 CHF | 20 min | Verified reference probe offset",
+      "WO-9035 | S-401 | 2026-09-08 | Inspection | 110.00 CHF | 15 min | Checked probe lead and connector",
+      "WO-9038 | S-403 | 2026-09-10 | Inspection | 215.75 CHF | 35 min | Reviewed high temperature alarm and checked probe seating",
+      "WO-9041 | S-402 | 2026-09-12 | Corrective | 1240.00 CHF | 95 min | Line 3 press vibration mount recalibration - high mechanical shock noted",
+      "WO-9044 | PRESS-L3 | 2026-09-13 | Inspection | 280.00 CHF | 40 min | Hydraulic press seal inspection",
+      "WO-9048 | S-402 | 2026-09-14 | Corrective | 380.00 CHF | 210 min | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim",
+      "WO-9050 | PUMP-L3 | 2026-09-16 | Preventive | 260.50 CHF | 45 min | Flushed oil strainer",
+      "WO-9053 | HVAC-H3 | 2026-09-21 | Inspection | 96.75 CHF | 15 min | Checked air balance after filter service",
+      "WO-9056 | PRESS-L3 | 2026-09-24 | Preventive | 420.00 CHF | 60 min | Changed pressure return filter",
+      "WO-9059 | S-403 | 2026-09-28 | Preventive | 165.25 CHF | 25 min | Verified readings against shop reference"
+    ],
+    "final_answer": "12 work orders logged for Hall 3 in September 2026, combined repair cost 3867.50 CHF (supporting downtime 630 min)",
+    "_sources": [
+      "tables/maintenance_pm_orders.parquet"
+    ],
+    "_units": {
+      "hall3_september_cost_chf": "CHF",
+      "hall3_september_downtime_min": "minute",
+      "hall3_september_avg_cost_per_order_chf": "CHF",
+      "hall3_september_work_orders": "count"
+    }
+  },
+  "generated_code": "import pandas as pd\nimport matplotlib.pyplot as plt\n\ndf = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\nprint(\"rows total:\", len(df), \"| range:\", df[\"time\"].min(), \"->\", df[\"time\"].max())\n\nh3 = df[df[\"hall\"] == \"Hall_3\"]\nprint(\"rows Hall_3 (all time):\", len(h3))\n\nsep = h3[(h3[\"time\"] >= \"2026-09-01 00:00\") & (h3[\"time\"] < \"2026-10-01 00:00\")]\nprint(\"rows Hall_3 September 2026:\", len(sep),\n      \"| range:\", (sep[\"time\"].min(), sep[\"time\"].max()) if len(sep) else \"none\")\n\nn_dupes = int(sep[\"order_id\"].duplicated().sum())\nprint(\"duplicate order_id rows in filtered set:\", n_dupes)\nuniq = sep.drop_duplicates(subset=[\"order_id\"], keep=\"first\") if len(sep) else sep\n\norder_count = int(uniq[\"order_id\"].nunique())\ntotal_cost = float(uniq[\"cost_chf\"].sum())\ntotal_downtime = float(uniq[\"downtime_min\"].sum())\navg_cost = float(uniq[\"cost_chf\"].mean()) if order_count else 0.0\n\nprint(\"distinct work orders:\", order_count, \"| total CHF:\", total_cost,\n      \"| total downtime min:\", total_downtime)\n\n# ---- breakdown by work_type ----\nby_type = uniq.groupby(\"work_type\").agg(n=(\"order_id\", \"nunique\"), cost=(\"cost_chf\", \"sum\"),\n                                        dt=(\"downtime_min\", \"sum\"))\ntype_lines = [f\"{k}: {int(r['n'])} order(s), {r['cost']:.2f} CHF, {r['dt']:.1f} min\"\n              for k, r in by_type.iterrows()]\n\n# ---- breakdown by record (equipment) ----\nby_rec = uniq.groupby(\"record\").agg(n=(\"order_id\", \"nunique\"), cost=(\"cost_chf\", \"sum\"),\n                                    dt=(\"downtime_min\", \"sum\")).sort_values(\"cost\", ascending=False)\nrec_lines = [f\"{k}: {int(r['n'])} order(s), {r['cost']:.2f} CHF, {r['dt']:.1f} min\"\n             for k, r in by_rec.iterrows()]\n\n# ---- per-order detail (short strings) ----\ndet = uniq.sort_values(\"time\")\norder_lines = [f\"{r.order_id} | {r.record} | {str(r.time)[:10]} | {r.work_type} | \"\n               f\"{r.cost_chf:.2f} CHF | {r.downtime_min:.0f} min | {r.notes}\"\n               for r in det.itertuples(index=False)]\n\n# ---- chart: cost per equipment in Hall_3, September 2026 ----\nfig, ax = plt.subplots(figsize=(9, 4))\nax.bar(by_rec.index.astype(str), by_rec[\"cost\"].values, color=\"#4a7fb5\")\nax.set_title(\"Hall_3 maintenance cost by equipment, September 2026 \"\n             f\"({order_count} work orders, {total_cost:.2f} CHF total)\")\nax.set_xlabel(\"equipment (record)\"); ax.set_ylabel(\"repair cost (CHF)\")\nax.grid(axis=\"y\", alpha=0.3)\nfor x, v in zip(by_rec.index.astype(str), by_rec[\"cost\"].values):\n    ax.text(x, v, f\"{v:.0f}\", ha=\"center\", va=\"bottom\", fontsize=9)\nplt.xticks(rotation=20)\nplt.tight_layout()\nsave_chart(fig)\n\nvals = {\n    \"hall3_september_work_orders\": order_count,\n    \"hall3_september_cost_chf\": total_cost,\n    \"hall3_september_downtime_min\": total_downtime,\n    \"hall3_september_avg_cost_per_order_chf\": avg_cost,\n    \"hall3_september_rows_matching\": int(len(sep)),\n    \"hall3_september_duplicate_rows\": n_dupes,\n    \"work_type_breakdown\": type_lines,\n    \"equipment_breakdown\": rec_lines,\n    \"work_order_details\": order_lines,\n    \"final_answer\": (f\"{order_count} work orders logged for Hall 3 in September 2026, \"\n                     f\"combined repair cost {total_cost:.2f} CHF \"\n                     f\"(supporting downtime {total_downtime:.0f} min)\"),\n    \"_sources\": [\"tables/maintenance_pm_orders.parquet\"],\n    \"_units\": {\"hall3_september_cost_chf\": \"CHF\",\n               \"hall3_september_downtime_min\": \"minute\",\n               \"hall3_september_avg_cost_per_order_chf\": \"CHF\",\n               \"hall3_september_work_orders\": \"count\"},\n}\nsave_values(vals)\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T113356Z-3497a0\\attempt_01\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Count how many maintenance work orders were logged in Hall_3 during September 2026 and report their combined cost in CHF (with downtime as a supporting check).",
+    "analysis_steps": [
+      "Load tables/maintenance_pm_orders.parquet (columns: time, record, cost_chf, downtime_min, hall, notes, order_id, work_type).",
+      "Filter to hall == 'Hall_3'.",
+      "Filter to time between 2026-09-01 00:00 and 2026-09-30 23:59:59 (September 2026).",
+      "Check for duplicate order_id values in the filtered set and de-duplicate so each work order is counted once.",
+      "Count the distinct order_id values -> hall3_september_work_orders (count).",
+      "Sum cost_chf over those distinct work orders -> hall3_september_cost_chf (CHF); also sum downtime_min -> hall3_september_downtime_min for context.",
+      "Break the result down by work_type (Preventive, Corrective, Inspection) and by record (equipment) with cost and order counts, saved as a small table.",
+      "Save all numbers (order count, total CHF, downtime, breakdowns) and the per-order list to output files."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-30"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T113356Z-3497a0",
+  "audit": {
+    "run_id": "20261208T113356Z-3497a0",
+    "timestamp_utc": "2026-12-08T11:35:09+00:00",
+    "question": "How many total maintenance work orders were logged for Hall 3 in September, and what was their combined repair cost in CHF?",
+    "question_id": "Q08",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 73.36385409999639,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 6.683265300001949,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 8.251718900020933,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 58.38252359998296,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00010769997606985271,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 13159,
+    "completion_tokens": 11686,
+    "code_retries": 0,
+    "verifier_loops": 1,
+    "claims_total": 4,
+    "claims_passed": 4,
+    "traceability_rate": 1.0,
+    "external_network_calls": 4,
+    "sources_used": [
+      "hero/maintenance-pm-orders"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 4,
+    "api_cost_usd": 0.004997,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "check gate: claim 'largest single job cost' shows '1,240.00 CHF' but the code computed WO-9029 | HVAC-H3 | 2026-09-02 | Preventive | 345.50 CHF | 45 min | Cleaned coils and changed filters, WO-9030 | PRESS-L3 | 2026-09-03 | Inspection | 205.00 CHF | 25 min | Checked cylinder pressure and seals, WO-9032 | S-401 | 2026-09-05 | Preventive | 148.75 CHF | 20 min | Verified reference probe offset, WO-9035 | S-401 | 2026-09-08 | Inspection | 110.00 CHF | 15 min | Checked probe lead and connector, WO-9038 | S-403 | 2026-09-10 | Inspection | 215.75 CHF | 35 min | Reviewed high temperature alarm and checked probe seating, WO-9041 | S-402 | 2026-09-12 | Corrective | 1240.00 CHF | 95 min | Line 3 press vibration mount recalibration - high mechanical shock noted, WO-9044 | PRESS-L3 | 2026-09-13 | Inspection | 280.00 CHF | 40 min | Hydraulic press seal inspection, WO-9048 | S-402 | 2026-09-14 | Corrective | 380.00 CHF | 210 min | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim, WO-9050 | PUMP-L3 | 2026-09-16 | Preventive | 260.50 CHF | 45 min | Flushed oil strainer, WO-9053 | HVAC-H3 | 2026-09-21 | Inspection | 96.75 CHF | 15 min | Checked air balance after filter service, WO-9056 | PRESS-L3 | 2026-09-24 | Preventive | 420.00 CHF | 60 min | Changed pressure return filter, WO-9059 | S-403 | 2026-09-28 | Preventive | 165.25 CHF | 25 min | Verified readings against shop reference (a claim holds exactly one number or date)",
+      "check gate: claim 'period' shows 'September 2026' but the code computed 12 (a claim holds exactly one number or date)",
+      "check gate: the number 1,240.00 in the answer is not backed by a verified claim",
+      "check gate: the date 'September 2026' in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

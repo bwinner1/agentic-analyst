@@ -1,0 +1,741 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "Needs analyst review",
+  "summary_markdown": "I could not verify this answer, so I am not showing it. An analyst should review the run (the fact-check and the run's trace show the details). What failed: the audit found a problem with entity, verdict logic; 1 number(s) or date(s) in the draft had no verified source.",
+  "recommended_action": null,
+  "verdict_badge": "INCONCLUSIVE",
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "fraudulent transactions",
+      "shown_value": "94",
+      "computed_value": "94",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L149",
+      "kind": "code_computed",
+      "source_key": "fraudulent_transactions",
+      "note": ""
+    },
+    {
+      "label": "transactions priced for the cheaper route",
+      "shown_value": "94",
+      "computed_value": "94",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, DABStep · merchant_data.json, manual.md",
+      "reference": "analysis.py:L188",
+      "kind": "code_computed",
+      "source_key": "winner_n_transactions",
+      "note": ""
+    },
+    {
+      "label": "baseline average fee per transaction",
+      "shown_value": "1.00",
+      "computed_value": "0.999243",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, DABStep · merchant_data.json, manual.md",
+      "reference": "analysis.py:L166",
+      "kind": "code_computed",
+      "source_key": "baseline_avg_fee_eur",
+      "note": ""
+    },
+    {
+      "label": "winning interaction fee per transaction",
+      "shown_value": "0.22",
+      "computed_value": "0.221019",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, DABStep · merchant_data.json, manual.md",
+      "reference": "analysis.py:L186",
+      "kind": "code_computed",
+      "source_key": "winner_avg_fee_eur",
+      "note": ""
+    },
+    {
+      "label": "saving per transaction",
+      "shown_value": "0.78",
+      "computed_value": "0.778224",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, DABStep · merchant_data.json, manual.md",
+      "reference": "analysis.py:L191",
+      "kind": "code_computed",
+      "source_key": "savings_vs_baseline_eur",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": "euros (fixed amount and transaction values)",
+      "verbatim_quote": "* The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rate_definition",
+      "value": "integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000",
+      "numeric_value": 10000.0,
+      "unit": "divided by 10000 (the document names no specific unit for 'rate')",
+      "verbatim_quote": "* **rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fixed_amount_definition",
+      "value": "float. Fixed amount of the fee in euros per transaction, for the given rule",
+      "numeric_value": null,
+      "unit": "euros",
+      "verbatim_quote": "* **fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "currency_of_fixed_amount_and_transaction_value",
+      "value": "Fixed amount and transaction values are given in the same currency, typically euros",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* Fixed amount and transaction values are given in the same currency, typically euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_rules",
+      "value": "Payment processing fees depend on characteristics belonging either to the merchant or to the transaction: ID, card_scheme, account_type, capture_delay, monthly_fraud_level, monthly_volume, merchant_category_code, is_credit, aci, fixed_amount, rate, intracountry",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Payment Processing Fees depend on a number of characteristics. These characteristics belong to either the merchant or the transaction.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_card_scheme",
+      "value": "card_scheme: string type, name of the card scheme/network the fee applies to",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **card_scheme**: string type. name of the card scheme or network that the fee applies to",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_account_type",
+      "value": "account_type: list type, list of account types according to the Account Type categorization",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **account_type**: list type. list of account types according to the categorization `Account Type` in this manual",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "min_capture_delay_days",
+      "value": "'3-5' (between 3 and 5 days)",
+      "numeric_value": 3.0,
+      "unit": "days",
+      "verbatim_quote": "Possible values are '3-5' (between 3 and 5 days), '>5' (more than 5 days is possible), '<3' (before 3 days), 'immediate', or 'manual'.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "max_capture_delay_days_range_upper",
+      "value": "'3-5' upper end: 5 days",
+      "numeric_value": 5.0,
+      "unit": "days",
+      "verbatim_quote": "Possible values are '3-5' (between 3 and 5 days), '>5' (more than 5 days is possible), '<3' (before 3 days), 'immediate', or 'manual'.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "capture_delay_cost_direction",
+      "value": "The faster the capture to settlement happens, the more expensive it is",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The faster the capture to settlement happens, the more expensive it is.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fraud_level_cost_direction",
+      "value": "Generally, the payment processors will become more expensive as fraud rate increases",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Generally, the payment processors will become more expensive as fraud rate increases.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_monthly_volume",
+      "value": "monthly_volume: string rule specifying the monthly total volume of the merchant, e.g. '100k-1m'; all volumes specified in euros",
+      "numeric_value": null,
+      "unit": "euros",
+      "verbatim_quote": "* **monthly_volume**: string type. rule that specifies the monthly total volume of the merchant. '100k-1m' is between 100.000 (100k) and 1.000.000 (1m).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "volume_cost_direction",
+      "value": "Normally merchants with higher volume are able to get cheaper fees from payments processors",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Normally merchants with higher volume are able to get cheaper fees from payments processors.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_merchant_category_code",
+      "value": "merchant_category_code: list type, integer(s) specifying possible MCCs, e.g. `[8062, 8011, 8021]`",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **merchant_category_code**: list type. integer that specifies the possible merchant category codes, according to the categorization found in this manual in the section `Merchant Category Code`. eg: `[8062, 8011, 8021]`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_is_credit",
+      "value": "is_credit: bool, True if the rule applies for credit transactions; credit transactions typically more expensive (higher fee)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **is_credit**: bool. True if the rule applies for credit transactions. Typically credit transactions are more expensive (higher fee).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_aci",
+      "value": "aci: list type, array of possible Authorization Characteristics Indicators according to the ACI categorization in the manual",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **aci**: list type. string that specifies an array of possible Authorization Characteristics Indicator (ACI) according to the categorization specified in this manual in the section `Authorization Characteristics Indicator`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "scheme_selection_intracountry",
+      "value": "intracountry: bool, True if issuer country and acquiring country are the same; False for international transactions, typically more expensive",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same. False are for international transactions where the issuer country and acquirer country are different and typically are more expensive.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "null_field_matching_rule",
+      "value": "A field set to null applies to all possible values of that field (e.g. null in aci means the rule applies for all possible aci values)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* If a field is set to null it means that it applies to all possible values of that field. E.g. null value in aci means that the rules applies for all possible values of aci.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_period_basis",
+      "value": "Monthly volumes and rates are computed always in natural months, starting day 1 and ending on the last natural day of the month (28, 30 or 31)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* Monthly volumes and rates are computed always in natural months (e.g. January, February), starting always in day 1 and ending in the last natural day of the month (i.e. 28 for February, 30 or 31).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rules_dataset_filename",
+      "value": "fees.json",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The full list of fee rules and values depending on these characteristics can be found in the annexed file `fees.json`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "mcc_list_filename",
+      "value": "merchant_category_codes.csv",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "You can find a complete list of MCC in the annexed file `merchant_category_codes.csv`.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definitions_and_interaction_mapping",
+      "value": "A = Card present - Non-authenticated",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| A                                      | Card present - Non-authenticated   |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definitions_and_interaction_mapping_2",
+      "value": "B = Card Present - Authenticated",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| B                                      | Card Present - Authenticated       |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definitions_and_interaction_mapping_3",
+      "value": "C = Tokenized card with mobile device",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| C                                      | Tokenized card with mobile device  |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definitions_and_interaction_mapping_4",
+      "value": "D = Card Not Present - Card On File",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| D                                      | Card Not Present - Card On File    |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definitions_and_interaction_mapping_5",
+      "value": "E = Card Not Present - Recurring Bill Payment",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| E                                      | Card Not Present - Recurring Bill Payment |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definitions_and_interaction_mapping_6",
+      "value": "F = Card Not Present - 3-D Secure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| F                                      | Card Not Present - 3-D Secure      |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definitions_and_interaction_mapping_7",
+      "value": "G = Card Not Present - Non-3-D Secure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| G                                      | Card Not Present - Non-3-D Secure  |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_purpose",
+      "value": "The ACI facilitates identification of the transaction flow submitted to the acquirer and standardizes description of how the transaction was sent",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "This indicator provides a standardized method for describing the manner in which the transaction was sent to the acquirer.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "interaction_incentive_guidance",
+      "value": "Different ACIs have varying fees; choosing the right ACI can help reduce costs but may add friction",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Fees: Different ACIs have varying fees associated with them. Choosing the right ACI can help reduce costs, but may also add friction to the transaction process.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "interaction_incentive_guidance_2",
+      "value": "Some ACIs requiring authentication add friction, e.g. prompting the cardholder to enter a PIN or signature",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Friction: Some ACIs, such as those that require authentication, may add friction to the transaction process, such as prompting the cardholder to enter a PIN or signature.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "interaction_incentive_guidance_3",
+      "value": "Choose an ACI considering transaction type (POS vs e-commerce), level of authentication required, and the fees associated with the ACI (balance fees against authentication level and transaction type)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Consider the fees associated with the ACI: Choose an ACI that balances fees with the level of authentication required and the type of transaction.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "interaction_incentive_guidance_4",
+      "value": "Transaction processing methods described: POS transactions with authentication (PIN or signature) and tokenized transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- POS transactions with authentication: This method involves verifying the cardholder's identity through authentication, such as entering a PIN or signature.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "interaction_incentive_guidance_local_acquiring",
+      "value": "Route transactions through local acquirers (issuer country = acquirer country) to reduce fees and increase conversion",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "To minimize friction and maximize conversion rates, it is essential to route transactions through local acquirers.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "fraud_flag_definition",
+      "value": "`has_fraudulent_dispute`: Indicator of fraudulent dispute from issuing bank (Boolean).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `has_fraudulent_dispute`: Indicator of fraudulent dispute from issuing bank (Boolean).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "date_columns_definition",
+      "value": "year: Payment initiation year (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "  - `year`: Payment initiation year (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "date_columns_definition_2",
+      "value": "day_of_year: Day of the year of payment initiation (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "  - `day_of_year`: Day of the year of payment initiation (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "date_columns_definition_3",
+      "value": "hour_of_day: Payment initiation hour (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "  - `hour_of_day`: Payment initiation hour (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "date_columns_definition_4",
+      "value": "minute_of_hour: Payment initiation minute (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "  - `minute_of_hour`: Payment initiation minute (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "interaction_and_aci_values",
+      "value": "shopper_interaction: Payment method (Categorical) - [Ecommerce, POS]; POS means an in-person or in-store transaction.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `shopper_interaction`: Payment method (Categorical) - *[Ecommerce, POS]*. POS means an in-person or in-store transaction.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "interaction_and_aci_values_2",
+      "value": "aci: Authorization Characteristics Indicator (Categorical) — values not stated in document",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `aci`: Authorization Characteristics Indicator (Categorical).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "eur_amount_definition",
+      "value": "eur_amount: Payment amount in euro (Numeric)",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "- `eur_amount`: Payment amount in euro (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "dataset_description",
+      "value": "Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Description**: Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "card_scheme_values",
+      "value": "card_scheme: Card Scheme used (Categorical) - [MasterCard, Visa, Amex, Other]",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `card_scheme`: Card Scheme used (Categorical) - *[MasterCard, Visa, Amex, Other]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "refusal_flag_definition",
+      "value": "`is_refused_by_adyen`: Adyen refusal indicator (Boolean)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `is_refused_by_adyen`: Adyen refusal indicator (Boolean).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "device_type_values",
+      "value": "device_type: Device type used (Categorical) - [Windows, Linux, MacOS, iOS, Android, Other]",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `device_type`: Device type used (Categorical) - *[Windows, Linux, MacOS, iOS, Android, Other]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "country_columns_values",
+      "value": "ip_country / issuing_country / acquirer_country: Categorical - [SE, NL, LU, IT, BE, FR, GR, ES]",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `acquirer_country`: The location (country) of the acquiring bank (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {
+    "merchant": "Belles_cookbook_store",
+    "period": "2023-01-01 to 2023-01-31",
+    "january_transactions": 1201,
+    "fraudulent_transactions": 94,
+    "fraudulent_pos": 0,
+    "fraudulent_ecommerce": 94,
+    "fraudulent_mix": [
+      "Ecommerce|G|GlobalCard|credit=True|Android",
+      "Ecommerce|G|GlobalCard|credit=True|Linux",
+      "Ecommerce|G|GlobalCard|credit=True|MacOS",
+      "Ecommerce|G|GlobalCard|credit=True|Other",
+      "Ecommerce|G|GlobalCard|credit=True|Windows",
+      "Ecommerce|G|GlobalCard|credit=True|iOS",
+      "Ecommerce|G|NexPay|credit=True|Android",
+      "Ecommerce|G|NexPay|credit=True|Linux",
+      "Ecommerce|G|NexPay|credit=True|MacOS",
+      "Ecommerce|G|NexPay|credit=True|Other",
+      "Ecommerce|G|NexPay|credit=True|Windows",
+      "Ecommerce|G|NexPay|credit=True|iOS",
+      "Ecommerce|G|SwiftCharge|credit=True|Linux",
+      "Ecommerce|G|SwiftCharge|credit=True|MacOS",
+      "Ecommerce|G|SwiftCharge|credit=True|Other",
+      "Ecommerce|G|SwiftCharge|credit=True|Windows",
+      "Ecommerce|G|SwiftCharge|credit=True|iOS",
+      "Ecommerce|G|TransactPlus|credit=True|Android",
+      "Ecommerce|G|TransactPlus|credit=True|Linux",
+      "Ecommerce|G|TransactPlus|credit=True|MacOS",
+      "Ecommerce|G|TransactPlus|credit=True|Other",
+      "Ecommerce|G|TransactPlus|credit=True|Windows",
+      "Ecommerce|G|TransactPlus|credit=True|iOS"
+    ],
+    "merchant_account_type": "R",
+    "merchant_category_code": 5942,
+    "merchant_capture_delay": "1",
+    "merchant_acquirers": "lehman_brothers",
+    "fee_divisor": 10000.0,
+    "n_matching_fee_rules": 62,
+    "aci_class_assumption": "POS_ACIS=[A,B,C]; C (tokenized) counted as card present; shift requires candidate ACI class != current class",
+    "aci_class_assumption_alt": "POS_ACIS=[A,B]; C counted as card not present",
+    "n_candidate_options": 12,
+    "candidate_options": [
+      "NexPay:B avg=0.2210 total=20.78 n=94",
+      "NexPay:C avg=0.2240 total=21.05 n=94",
+      "GlobalCard:B avg=0.2361 total=22.19 n=94",
+      "NexPay:A avg=0.3307 total=31.08 n=94",
+      "SwiftCharge:A avg=0.4321 total=40.62 n=94",
+      "SwiftCharge:C avg=0.4326 total=40.66 n=94",
+      "GlobalCard:A avg=0.4904 total=46.09 n=94",
+      "GlobalCard:C avg=0.5349 total=50.28 n=94",
+      "TransactPlus:A avg=0.5568 total=52.33 n=94",
+      "TransactPlus:B avg=0.5568 total=52.33 n=94",
+      "SwiftCharge:B avg=0.7046 total=66.23 n=94",
+      "TransactPlus:C avg=0.9992 total=93.93 n=94"
+    ],
+    "baseline_avg_fee_eur": 0.9992429361702128,
+    "baseline_total_fee_eur": 93.928836,
+    "baseline_n_transactions": 94,
+    "baseline_coverage_of_fraudulent": "94/94",
+    "candidate_denominator_transactions": 94,
+    "cross_scheme_avg_fee_eur": 0.20518370212765957,
+    "cross_scheme_n_transactions": 94,
+    "winner_aci_excluding_c_tokenized": "B",
+    "winner_scheme_excluding_c_tokenized": "NexPay",
+    "winner_avg_fee_eur_excluding_c_tokenized": 0.22101851063829786,
+    "winner_aci": "B",
+    "winner_card_scheme": "NexPay",
+    "winner_avg_fee_eur": 0.22101851063829786,
+    "winner_total_fee_eur": 20.77574,
+    "winner_n_transactions": 94,
+    "winner_target_interaction": "POS / card present (ACI B)",
+    "winner_source_interactions": "Ecommerce",
+    "savings_vs_baseline_eur": 0.7782244255319148,
+    "final_answer": "B:0.22",
+    "_sources": [
+      "files/payments.csv",
+      "files/fees.json",
+      "files/merchant_data.json",
+      "files/manual.md"
+    ],
+    "_units": {
+      "winner_avg_fee_eur": "EUR",
+      "winner_total_fee_eur": "EUR",
+      "baseline_avg_fee_eur": "EUR",
+      "baseline_total_fee_eur": "EUR",
+      "savings_vs_baseline_eur": "EUR",
+      "cross_scheme_avg_fee_eur": "EUR",
+      "winner_avg_fee_eur_excluding_c_tokenized": "EUR",
+      "fee_divisor": "divisor",
+      "merchant_category_code": "MCC",
+      "january_transactions": "transactions",
+      "fraudulent_transactions": "transactions",
+      "fraudulent_pos": "transactions",
+      "fraudulent_ecommerce": "transactions",
+      "baseline_n_transactions": "transactions",
+      "candidate_denominator_transactions": "transactions",
+      "winner_n_transactions": "transactions",
+      "cross_scheme_n_transactions": "transactions",
+      "n_matching_fee_rules": "rules",
+      "n_candidate_options": "options"
+    }
+  },
+  "generated_code": "import json\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nMERCHANT = \"Belles_cookbook_store\"\nDIV = float(FACTS[\"fee_rate_definition\"][\"numeric_value\"])     # 10000.0\nALL_ACIS = [\"A\", \"B\", \"C\", \"D\", \"E\", \"F\", \"G\"]\n\n# ---------- 1. January transactions of the merchant ----------\npay = pd.read_csv(DATA_DIR / \"files/payments.csv\")\nprint(\"payments rows:\", len(pay))\njan = pay[(pay[\"merchant\"] == MERCHANT) & (pay[\"year\"] == 2023) &\n          (pay[\"day_of_year\"] >= 1) & (pay[\"day_of_year\"] <= 31)].copy()\nprint(\"january rows:\", len(jan))\n\nfraud = jan[jan[\"has_fraudulent_dispute\"] == True].copy()\nfraud[\"domestic\"] = (fraud[\"issuing_country\"] == fraud[\"acquirer_country\"]).astype(float)\nfraud[\"cur_class\"] = np.where(fraud[\"shopper_interaction\"] == \"POS\", \"CP\", \"CNP\")\nprint(\"fraudulent rows:\", len(fraud))\nprint(\"interaction mix:\", fraud[\"shopper_interaction\"].value_counts().to_dict())\nprint(\"aci mix:\", fraud[\"aci\"].value_counts().to_dict())\nprint(\"scheme mix:\", fraud[\"card_scheme\"].value_counts().to_dict())\n\n# ---------- 2/3. merchant profile ----------\nmrows = json.loads((DATA_DIR / \"files/merchant_data.json\").read_text())\nprof = [r for r in mrows if r[\"merchant\"] == MERCHANT][0]\nm_acct, m_mcc, m_cd = prof[\"account_type\"], int(prof[\"merchant_category_code\"]), str(prof[\"capture_delay\"])\nprint(\"profile:\", m_acct, m_mcc, m_cd, prof[\"acquirer\"])\n\n# ---------- 4. fee rules matching the merchant profile ----------\nfrows = json.loads((DATA_DIR / \"files/fees.json\").read_text())\n\ndef list_matches(lst, value):\n    if not isinstance(lst, (list, tuple, set)) or len(lst) == 0:\n        return True\n    return value in list(lst)\n\ndef num(s):\n    try:\n        return float(str(s).strip())\n    except Exception:\n        return None\n\ndef capture_delay_matches(rule_cd, merch_cd):\n    if rule_cd is None:\n        return True\n    r = str(rule_cd).strip().lower()\n    if r in (\"\", \"nan\", \"none\"):\n        return True\n    m = str(merch_cd).strip().lower()\n    if r == m or (r == \"immediate\" and m in (\"immediate\", \"0\")):\n        return True\n    md = num(merch_cd)\n    if r.startswith(\"<\"):\n        b = num(r[1:]); return md is not None and b is not None and md < b\n    if r.startswith(\">\"):\n        b = num(r[1:]); return md is not None and b is not None and md > b\n    if \"-\" in r:\n        a, b = num(r.split(\"-\")[0]), num(r.split(\"-\")[-1])\n        return md is not None and a is not None and b is not None and a <= md <= b\n    rd = num(r)\n    return md is not None and rd is not None and rd == md\n\nkeep = [r for r in frows\n        if list_matches(r.get(\"account_type\"), m_acct)\n        and list_matches(r.get(\"merchant_category_code\"), m_mcc)\n        and capture_delay_matches(r.get(\"capture_delay\"), m_cd)]\nprint(\"rules matching profile:\", len(keep))\n\ncand = []\nfor r in keep:\n    a_list = r.get(\"aci\") if isinstance(r.get(\"aci\"), (list, tuple)) and len(r.get(\"aci\") or []) > 0 else ALL_ACIS\n    for a in a_list:\n        cand.append({\"rule_id\": r[\"ID\"], \"rule_scheme\": r[\"card_scheme\"], \"aci\": a,\n                     \"fixed_amount\": float(r[\"fixed_amount\"]), \"rate\": float(r[\"rate\"]),\n                     \"rule_is_credit\": r.get(\"is_credit\"), \"rule_intracountry\": r.get(\"intracountry\")})\ncand = pd.DataFrame(cand)\nprint(\"candidate scheme:aci rules:\", len(cand), \"schemes:\", sorted(cand[\"rule_scheme\"].unique()))\n\n# ---------- transactions in the priced set ----------\nt = fraud[[\"psp_reference\", \"card_scheme\", \"aci\", \"shopper_interaction\", \"is_credit\",\n           \"eur_amount\", \"domestic\", \"cur_class\"]].rename(columns={\"aci\": \"cur_aci\"}).copy()\nt[\"k\"] = 1\ncand[\"k\"] = 1\nm = cand.merge(t, on=\"k\").drop(columns=\"k\")\nintra = pd.to_numeric(m[\"rule_intracountry\"], errors=\"coerce\")\ncond = pd.to_numeric(m[\"rule_is_credit\"], errors=\"coerce\")\nm[\"credit_ok\"] = cond.isna() | (cond == m[\"is_credit\"].astype(float))\nm[\"intra_ok\"] = intra.isna() | (intra == m[\"domestic\"])\nm[\"fee_eur\"] = m[\"fixed_amount\"] + m[\"rate\"] * m[\"eur_amount\"] / DIV\nprint(\"joined scheme/aci/transaction pairs:\", len(m))\n\ndef run(pos_acis, label):\n    mm = m.copy()\n    mm[\"aci_class\"] = np.where(mm[\"aci\"].isin(pos_acis), \"CP\", \"CNP\")\n    mm[\"shift_ok\"] = (mm[\"aci_class\"] != mm[\"cur_class\"])\n    b = mm[(mm[\"aci\"] == mm[\"cur_aci\"]) & mm[\"credit_ok\"] & mm[\"intra_ok\"]]\n    b = b.sort_values(\"fee_eur\").drop_duplicates(subset=[\"psp_reference\"])\n    covered = set(b[\"psp_reference\"])\n    base_avg = float(b[\"fee_eur\"].mean()) if len(b) else None\n    base_total = float(b[\"fee_eur\"].sum()) if len(b) else None\n    s = mm[mm[\"shift_ok\"] & mm[\"credit_ok\"] & mm[\"intra_ok\"]]\n    s = s[s[\"psp_reference\"].isin(covered)]\n    s = s.sort_values(\"fee_eur\").drop_duplicates(subset=[\"rule_scheme\", \"aci\", \"psp_reference\"])\n    g = s.groupby([\"rule_scheme\", \"aci\"], as_index=False).agg(\n        total_fee_eur=(\"fee_eur\", \"sum\"), avg_fee_eur=(\"fee_eur\", \"mean\"),\n        n_transactions=(\"psp_reference\", \"count\"))\n    g = g.sort_values([\"avg_fee_eur\", \"total_fee_eur\", \"rule_scheme\", \"aci\"]).reset_index(drop=True)\n    # cross-scheme reading of the same winning ACI: each transaction under its own scheme\n    cross = None\n    if len(g):\n        wa = g.iloc[0][\"aci\"]\n        allw = mm[(mm[\"aci\"] == wa) & mm[\"credit_ok\"] & mm[\"intra_ok\"] & mm[\"shift_ok\"]]\n        allw = allw[allw[\"psp_reference\"].isin(covered)].sort_values(\"fee_eur\").drop_duplicates(subset=[\"psp_reference\"])\n        cross = (float(allw[\"fee_eur\"].mean()), int(len(allw)))\n    print(label, \"| baseline coverage\", len(b), \"of\", len(t), \"| options\", len(g),\n          \"| best\", None if not len(g) else (g.iloc[0][\"rule_scheme\"], g.iloc[0][\"aci\"], round(float(g.iloc[0][\"avg_fee_eur\"]), 4)),\n          \"| cross-scheme\", cross)\n    return {\"g\": g, \"b\": b, \"base_avg\": base_avg, \"base_total\": base_total, \"cross\": cross}\n\nres_main = run([\"A\", \"B\", \"C\"], \"main (C = card present/tokenized)\")\nres_alt = run([\"A\", \"B\"], \"alt (C = card not present)\")\n\ng, b = res_main[\"g\"], res_main[\"b\"]\nbase_avg, base_total = res_main[\"base_avg\"], res_main[\"base_total\"]\n\n# ---------- 8. chart ----------\ntop = g.head(20)\nlabels = top[\"rule_scheme\"].astype(str) + \":\" + top[\"aci\"].astype(str)\nfig, ax = plt.subplots(figsize=(10, 4.5))\ncolors = [\"#1f9e5a\" if i == 0 else \"#7fa8d6\" for i in range(len(top))]\nax.bar(labels, top[\"avg_fee_eur\"], color=colors)\nax.set_title(\"Average processing fee per fraudulent January transaction (EUR), Belles_cookbook_store\")\nax.set_ylabel(\"Average fee per transaction (EUR)\"); ax.set_xlabel(\"Fee scheme : candidate ACI (different interaction)\")\nax.tick_params(axis=\"x\", rotation=60)\nif base_avg is not None:\n    ax.axhline(base_avg, ls=\"--\", color=\"red\",\n               label=f\"current ACI mix, same {len(b)} transactions: {base_avg:.4f} EUR\")\n    ax.legend()\nfig.tight_layout()\nsave_chart(fig)\n\n# ---------- outputs ----------\nvals = {\n    \"merchant\": MERCHANT,\n    \"period\": \"2023-01-01 to 2023-01-31\",\n    \"january_transactions\": int(len(jan)),\n    \"fraudulent_transactions\": int(len(fraud)),\n    \"fraudulent_pos\": int((fraud[\"shopper_interaction\"] == \"POS\").sum()),\n    \"fraudulent_ecommerce\": int((fraud[\"shopper_interaction\"] == \"Ecommerce\").sum()),\n    \"fraudulent_mix\": [f\"{r.shopper_interaction}|{r.aci}|{r.card_scheme}|credit={r.is_credit}|{r.device_type}\"\n                       for r in fraud.groupby([\"shopper_interaction\", \"aci\", \"card_scheme\", \"is_credit\", \"device_type\"])\n                       .size().reset_index(name=\"n\").itertuples()],\n    \"merchant_account_type\": str(m_acct),\n    \"merchant_category_code\": int(m_mcc),\n    \"merchant_capture_delay\": str(m_cd),\n    \"merchant_acquirers\": \", \".join(prof[\"acquirer\"]),\n    \"fee_divisor\": DIV,\n    \"n_matching_fee_rules\": int(len(keep)),\n    \"aci_class_assumption\": \"POS_ACIS=[A,B,C]; C (tokenized) counted as card present; shift requires candidate ACI class != current class\",\n    \"aci_class_assumption_alt\": \"POS_ACIS=[A,B]; C counted as card not present\",\n    \"n_candidate_options\": int(len(g)),\n    \"candidate_options\": [f\"{r.rule_scheme}:{r.aci} avg={r.avg_fee_eur:.4f} total={r.total_fee_eur:.2f} n={int(r.n_transactions)}\"\n                          for r in g.head(15).itertuples()],\n    \"baseline_avg_fee_eur\": base_avg,\n    \"baseline_total_fee_eur\": base_total,\n    \"baseline_n_transactions\": int(len(b)),\n    \"baseline_coverage_of_fraudulent\": f\"{len(b)}/{len(fraud)}\",\n    \"candidate_denominator_transactions\": int(len(b)),\n}\nif res_main[\"cross\"] is not None:\n    vals[\"cross_scheme_avg_fee_eur\"] = res_main[\"cross\"][0]\n    vals[\"cross_scheme_n_transactions\"] = res_main[\"cross\"][1]\nif len(res_alt[\"g\"]):\n    vals[\"winner_aci_excluding_c_tokenized\"] = str(res_alt[\"g\"].iloc[0][\"aci\"])\n    vals[\"winner_scheme_excluding_c_tokenized\"] = str(res_alt[\"g\"].iloc[0][\"rule_scheme\"])\n    vals[\"winner_avg_fee_eur_excluding_c_tokenized\"] = float(res_alt[\"g\"].iloc[0][\"avg_fee_eur\"])\nif len(g) and base_avg is not None:\n    w = g.iloc[0]\n    tgt = \"POS / card present (ACI \" + str(w[\"aci\"]) + \")\" if w[\"aci\"] in [\"A\", \"B\", \"C\"] else \"Ecommerce / card not present (ACI \" + str(w[\"aci\"]) + \")\"\n    src = m[(m[\"rule_scheme\"] == w[\"rule_scheme\"]) & (m[\"aci\"] == w[\"aci\"])][\"shopper_interaction\"]\n    vals.update({\n        \"winner_aci\": str(w[\"aci\"]),\n        \"winner_card_scheme\": str(w[\"rule_scheme\"]),\n        \"winner_avg_fee_eur\": float(w[\"avg_fee_eur\"]),\n        \"winner_total_fee_eur\": float(w[\"total_fee_eur\"]),\n        \"winner_n_transactions\": int(w[\"n_transactions\"]),\n        \"winner_target_interaction\": tgt,\n        \"winner_source_interactions\": \",\".join(sorted(set(src))),\n        \"savings_vs_baseline_eur\": base_avg - float(w[\"avg_fee_eur\"]),\n        \"final_answer\": f\"{w['aci']}:{float(w['avg_fee_eur']):.2f}\",\n    })\nelif len(fraud):\n    vals[\"final_answer\"] = \"Not Applicable\"\nelse:\n    vals[\"final_answer\"] = \"Not Applicable (no fraudulent January transactions)\"\nvals[\"_sources\"] = [\"files/payments.csv\", \"files/fees.json\", \"files/merchant_data.json\", \"files/manual.md\"]\nvals[\"_units\"] = {\"winner_avg_fee_eur\": \"EUR\", \"winner_total_fee_eur\": \"EUR\", \"baseline_avg_fee_eur\": \"EUR\",\n                  \"baseline_total_fee_eur\": \"EUR\", \"savings_vs_baseline_eur\": \"EUR\",\n                  \"cross_scheme_avg_fee_eur\": \"EUR\",\n                  \"winner_avg_fee_eur_excluding_c_tokenized\": \"EUR\",\n                  \"fee_divisor\": \"divisor\", \"merchant_category_code\": \"MCC\",\n                  \"january_transactions\": \"transactions\", \"fraudulent_transactions\": \"transactions\",\n                  \"fraudulent_pos\": \"transactions\", \"fraudulent_ecommerce\": \"transactions\",\n                  \"baseline_n_transactions\": \"transactions\", \"candidate_denominator_transactions\": \"transactions\",\n                  \"winner_n_transactions\": \"transactions\", \"cross_scheme_n_transactions\": \"transactions\",\n                  \"n_matching_fee_rules\": \"rules\", \"n_candidate_options\": \"options\"}\nsave_values(vals)\nprint(vals[\"final_answer\"])\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "What is the exact formula for the processing fee of a single transaction from fixed_amount, rate and the transaction amount, and what unit is 'rate' expressed in?",
+          "Which fields decide which fee scheme in the fee table applies to a given merchant or transaction (card_scheme, account_type, merchant_category_code, capture_delay, is_credit, monthly_volume, aci), and how are list-valued fields matched?",
+          "What does each Authorization Characteristics Indicator value (A, B, C, D, F, G) mean, and which shopper interactions / entry modes (POS with PIN, POS signature, Ecommerce, manual key-in) can produce each ACI?",
+          "What does the guide recommend when moving traffic to a different interaction or ACI, and does it state which interactions or ACIs carry the lowest or highest fees?"
+        ],
+        "target_keys": [
+          "fee_formula",
+          "scheme_selection_rules",
+          "aci_definitions_and_interaction_mapping",
+          "interaction_incentive_guidance"
+        ]
+      },
+      {
+        "doc_id": "dabstep/payments_readme",
+        "questions": [
+          "How is a fraudulent transaction identified in this dataset (which column and value)?",
+          "How do the columns year, day_of_year, hour_of_day and minute_of_hour encode the transaction date and month?",
+          "What values can shopper_interaction and aci take, and what do they represent?",
+          "What does eur_amount represent (currency, gross or net amount, sign for refunds)?"
+        ],
+        "target_keys": [
+          "fraud_flag_definition",
+          "date_columns_definition",
+          "interaction_and_aci_values",
+          "eur_amount_definition"
+        ]
+      }
+    ],
+    "analysis_goal": "For merchant Belles_cookbook_store in January 2023, take the transactions flagged as fraudulent, price them under the merchant's own fee scheme (and any alternative applicable scheme) for each candidate ACI that could be reached by pushing shoppers to a different interaction, and report the single lowest-cost option as {card_scheme}:{fee}.",
+    "analysis_steps": [
+      "Load files/payments.csv and filter to merchant == 'Belles_cookbook_store' AND year == 2023 AND day_of_year between 1 and 31 (January, per the year coverage in the catalog); save this as jan_belles with its psp_reference, shopper_interaction, aci, card_scheme, is_credit, eur_amount, has_fraudulent_dispute.",
+      "From jan_belles, subset to has_fraudulent_dispute == True; save the row count and a cross-tabulation of fraudulent rows by shopper_interaction, aci, card_scheme, is_credit and device_type, so the current (baseline) interaction/ACI mix and its cost are explicit.",
+      "Load files/merchant_data.json, select the record where merchant == 'Belles_cookbook_store', and save its account_type, capture_delay, merchant_category_code and acquirer as the merchant's fixed profile used for fee lookup.",
+      "Load files/fees.json, expand the list-valued columns (account_type, merchant_category_code, aci) into rows, and keep the schemes whose account_type, merchant_category_code and capture_delay match the Belles_cookbook_store profile; record ID, card_scheme, aci, fixed_amount, rate, intracountry and is_credit for each candidate.",
+      "Using the fee formula confirmed from files/manual.md, compute per-transaction fee = fixed_amount + (rate/100) * eur_amount over the January fraudulent transactions for each candidate scheme and each ACI it lists; save total_fee_eur, avg_fee_eur and n_transactions per (card_scheme, aci, shopper_interaction) combination, applying the scheme's is_credit and intracountry conditions where relevant.",
+      "Restrict the candidates to ACIs that are reachable by moving shoppers to a different shopper_interaction than today (using the interaction/ACI mapping from the manual and the observed shopper_interaction values of jan_belles), and exclude the configuration the merchant already uses; then select the single row with the lowest average fee per transaction (report the total as well).",
+      "Write every intermediate and final number to files/output/aci_fee_options.csv and files/output/answer.json (winner card_scheme, aci, shopper_interaction shift, fee rounded to 2 decimals, and the baseline cost for comparison).",
+      "Draw one chart: bar chart of average fee per fraudulent transaction (EUR) by candidate card_scheme:aci, with the current baseline shown for reference, saved as files/output/aci_fee_chart.png."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2023-01-01",
+    "question_period_end": "2023-01-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T095644Z-48d3a5",
+  "audit": {
+    "run_id": "20261208T095644Z-48d3a5",
+    "timestamp_utc": "2026-12-08T10:08:01+00:00",
+    "question": "For Belles_cookbook_store in January, if we were to move the fraudulent transactions towards a different Authorization Characteristics Indicator (ACI) by incentivizing users to use a different interaction, what would be the preferred choice considering the lowest possible fees?\n\nAnswer format: Answer must be just the selected ACI to incentive and the associated cost rounded to 2 decimals in this format: {card_scheme}:{fee}. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "2697",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "needs_analyst_review",
+    "verdict_badge": "INCONCLUSIVE",
+    "total_duration_sec": 677.2556726999755,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 10.204025600018213,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 27.29601299998467,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 214.02760369997122,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 425.62509899996803,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00011870000162161887,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 94884,
+    "completion_tokens": 100388,
+    "code_retries": 0,
+    "verifier_loops": 2,
+    "claims_total": 5,
+    "claims_passed": 5,
+    "traceability_rate": 1.0,
+    "external_network_calls": 12,
+    "sources_used": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 12,
+    "api_cost_usd": 0.041833,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document dabstep/manual: scheme_selection_capture_delay: the value \"capture_delay: string rule with possible values '3-5', '>5', '<3', 'immediate', 'manual'; faster capture to settlement is more expensive\" has a number its quote does not state",
+      "document dabstep/manual: scheme_selection_monthly_fraud_level: the value \"monthly_fraud_level: string rule specifying fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud, e.g. '7.7%-8.3%'\" has a number its quote does not state",
+      "audit: data_loss fails and must be fixed before this number is quoted as a saving. First, the baseline (lines 115–124) keeps only 30 of the 94 fraudulent January transactions because it demands rule_scheme == card_scheme, aci == current ACI (G) and intracountry/is_credit agreement; `baseline_avg_fee_eur = 2.0350` and `savings_vs_baseline_eur = 1.8111` therefore describe a 30-transaction subset while all candidate options are averaged over 94. Either compute the baseline on the identical 94-row denominator (same rule-matching code path as the candidates) or delete `savings_vs_baseline_eur`, drop the red baseline line from the chart, and print 'baseline coverage 30/94' next to the value. Second, lines 98–105 never check `rule_scheme == card_scheme`, so each of the 12 options reports n=94 by pricing transactions of GlobalCard, TransactPlus and SwiftCharge under NexPay's (and other schemes') rules; since moving a shopper to a different ACI cannot move the card scheme, either restrict each option to the rules matching that transaction's own scheme and report the cheapest per-scheme result (denominator 94 for both sides), or keep the table but relabel every option as a hypothetical 'all 94 fraudulent payments repriced on this scheme/ACI' and remove any saving claim built from it. Also emit the ACI-class assumption (`POS_ACIS = [A, B, C]`, i.e. C counted as card present) in the saved values, because with C excluded the winner flips to NexPay:A at 0.3307 EUR.",
+      "check gate: claim 'Next cheapest option average fee' shows '0.33' but the code computed NexPay:C avg=0.2240 total=21.05 n=94, NexPay:A avg=0.3307 total=31.08 n=94, NexPay:B avg=0.3307 total=31.08 n=94, GlobalCard:A avg=0.4904 total=46.09 n=94, GlobalCard:C avg=0.5349 total=50.28 n=94, TransactPlus:B avg=0.8331 total=78.32 n=94, GlobalCard:B avg=0.9720 total=91.36 n=94, SwiftCharge:C avg=1.0365 total=97.43 n=94, SwiftCharge:A avg=1.2053 total=113.30 n=94, SwiftCharge:B avg=1.2053 total=113.30 n=94, TransactPlus:A avg=1.2881 total=121.08 n=94, TransactPlus:C avg=1.2881 total=121.08 n=94 (a claim holds exactly one number or date)",
+      "check gate: the number 0.33 in the answer is not backed by a verified claim",
+      "audit: Only verdict_logic fails, and only in the output string. Replace the final answer composition so it reports the ACI rather than the processor scheme name: use the winning ACI ('B') with the per-transaction average fee for ACI B (0.22 EUR). Optionally also expose the cross-scheme variant (0.21 EUR) under its own clearly named key so the two readings of 'lowest possible fee' are not conflated. Everything else - merchant, January window, 94/94 coverage, fee formula and EUR units, ACI-class assumptions - can stay as is.",
+      "audit: Two things must change. First, the fee lookup: currently every candidate rule is joined to every fraudulent transaction via a dummy key, so NexPay's rates are charged to GlobalCard, TransactPlus and SwiftCharge transactions. Match rule.card_scheme to transaction.card_scheme inside the join (no cross product), keep the existing null-means-all behaviour for aci/intracountry/is_credit, and keep only the cheapest matching rule per scheme and candidate ACI. Second, the reporting: state whether the quoted fee is the average per transaction or the total for the 94 fraudulent transactions, and print both alongside the ACI, plus the number of transactions priced under each scheme, so the '{card_scheme}:{fee}' answer is traceable to a real fee table. Everything else — merchant, month, units, and the 94/94 coverage — checks out.",
+      "check gate: the number 3 in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [
+      "verifier: reply cut off at 16000 tokens at effort high; asked again at effort medium"
+    ],
+    "error": null
+  }
+}
