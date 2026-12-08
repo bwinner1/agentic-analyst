@@ -4,11 +4,14 @@ Two views of the same selection:
 - `describe_catalog(privacy)`: the text Agent 1 and Agent 3 see (timenet_import.privacy levels):
     full    names, columns, units, periods, counts, record labels, sample rows, document titles and first lines.
     masked  as full, but sample values and categories only as shapes, file names only as their type, no
-            document text, no import intent. Record labels (sensor ids, halls) stay readable: they are what a
-            manager names in a question, like column names (a documented trade-off).
+            document text, no dataset descriptions, no import intent. Record labels (sensor ids, halls) stay
+            readable: they are what a manager names in a question, like column names (a documented trade-off).
+            This is the catalog only: at 'masked' a cloud Agent 2 still reads the ticked documents' pages
+            (orchestrator; run locally or at 'schema' to keep them in).
     schema  names, columns, units, periods and counts only: no values, shapes, record labels, file names,
             descriptions or document titles.
-  Source ids (dataset_id, doc_id) are always sent: the agents refer to sources by them.
+  Dataset ids are always sent: the agents refer to sources by them. A doc_id is built from the file's name, so
+  below 'full' documents are sent as doc1, doc2, ... (`doc_alias`; `resolve_doc` maps a model's answer back).
 - `stage(data_dir)`: read-only files the sandbox reads, so generated code never touches TimeNet internals:
   `tables/<slug>.parquet` per dataset (one wide table: time, record, one column per signal), `files/<name>`
   per attached table/json/text file, and `manifest.json`. The sandbox runs locally, so it reads real values.
@@ -173,7 +176,7 @@ class Workspace:
         lines = [f"[time series] dataset_id: {dataset_id}",
                  f"  name: {info.name} | department: {self.department(dataset_id) or 'not stated'} | "
                  f"file: {file_label(Path(self.source_file(dataset_id)).name, privacy)}"]
-        if info.description and privacy != "schema":
+        if info.description and privacy == "full":
             lines.append(f"  description: {info.description}")
         if imported.get("intent") and privacy == "full":
             lines.append(f"  intent at import: {imported['intent']}")
@@ -207,7 +210,7 @@ class Workspace:
 
     def _describe_doc(self, doc: DocumentRecord, privacy: Privacy) -> str:
         head = {"pdf": "[pdf document]", "text": "[text document]", "table": "[attached table]", "json": "[attached json]"}[doc.kind]
-        lines = [f"{head} doc_id: {doc.doc_id}",
+        lines = [f"{head} doc_id: {self.doc_alias(doc.doc_id, privacy)}",
                  f"  file: {file_label(doc.filename, privacy)} | department: {doc.department or 'not stated'}"
                  + (f" | {doc.page_count} page(s)" if doc.kind in ("pdf", "text") else "")]
         if doc.kind in ("pdf", "text"):
@@ -217,9 +220,9 @@ class Workspace:
                 if doc.preview:
                     lines.append(f"  starts: {' '.join(doc.preview[:SNIPPET_CHARS].split())}")
             if doc.kind == "text":
-                lines.append(f"  sandbox file: files/{self._staged_name(doc)}")
+                lines.append(f"  sandbox file: files/{self._staged_name(doc, privacy)}")
             return "\n".join(lines)
-        lines.append(f"  sandbox file: files/{self._staged_name(doc)}")
+        lines.append(f"  sandbox file: files/{self._staged_name(doc, privacy)}")
         if doc.json_summary:
             # keys of a JSON object can be data (customer names), so below 'full' only its first sentence
             summary = doc.json_summary if privacy == "full" else re.match(r"[^.]*\.?", doc.json_summary)[0]
@@ -246,11 +249,27 @@ class Workspace:
 
     # --- staging for the sandbox ------------------------------------------------------------------------
 
-    def _staged_name(self, doc: DocumentRecord) -> str:
+    def doc_alias(self, doc_id: str, privacy: Privacy) -> str:
+        """The id a model sees for a document: the doc_id at 'full', else doc1, doc2, ... in selection order."""
+        return doc_id if privacy == "full" else f"doc{self.doc_ids.index(doc_id) + 1}"
+
+    def doc_aliases(self, privacy: Privacy) -> dict[str, str]:
+        return {doc_id: self.doc_alias(doc_id, privacy) for doc_id in self.doc_ids}
+
+    def resolve_doc(self, name: str, privacy: Privacy) -> str:
+        """A document id as a model wrote it back to the doc_id (an unknown name is returned unchanged)."""
+        if privacy == "full":
+            return name
+        return {alias: doc_id for doc_id, alias in self.doc_aliases(privacy).items()}.get(name.strip(), name)
+
+    def _staged_name(self, doc: DocumentRecord, privacy: Privacy = "full") -> str:
+        if privacy != "full":      # the original name is not sent below 'full', and the code needs the path
+            return self.doc_alias(doc.doc_id, privacy) + Path(doc.filename).suffix.lower()
         clashes = [d for d in self.docs.values() if d.filename == doc.filename]
         return doc.filename if len(clashes) <= 1 else f"{_slug(doc.doc_id)}__{doc.filename}"
 
-    def stage(self, data_dir: Path, dataset_ids: list[str] | None = None, doc_ids: list[str] | None = None) -> DataManifest:
+    def stage(self, data_dir: Path, dataset_ids: list[str] | None = None, doc_ids: list[str] | None = None,
+              privacy: Privacy = "full") -> DataManifest:
         """Write read-only copies of the sources into `data_dir` and return (and save) the manifest."""
         data_dir = Path(data_dir)
         (data_dir / "tables").mkdir(parents=True, exist_ok=True)
@@ -273,7 +292,7 @@ class Workspace:
             doc = self.docs[doc_id]
             if doc.kind == "pdf":
                 continue          # document facts reach the code through extracted_facts.json
-            rel = f"files/{self._staged_name(doc)}"
+            rel = f"files/{self._staged_name(doc, privacy)}"
             source = self.store.path(doc_id)
             _write_read_only(data_dir / rel, lambda p: shutil.copyfile(source, p))
             staged.append(StagedTable(path=rel, source_id=doc_id, kind=doc.kind,
@@ -295,14 +314,16 @@ def _write_read_only(path: Path, write) -> None:
     path.chmod(stat.S_IREAD)
 
 
-def manifest_text(manifest: DataManifest, privacy: Privacy = "full") -> str:
+def manifest_text(manifest: DataManifest, privacy: Privacy = "full", aliases: dict[str, str] | None = None) -> str:
     """The staged files as Agent 3 sees them: exact paths under DATA_DIR and their columns (the code needs the
-    paths; below 'full' the original file names are shown only as their type, and at 'schema' no record labels)."""
+    paths; below 'full' the original file names are shown only as their type, and at 'schema' no record labels).
+    `aliases`: source id -> the id the model knows it by (Workspace.doc_aliases)."""
     lines = ["Files in DATA_DIR (read-only):"]
     for t in manifest.tables:
         department, _, filename = t.source_label.partition(" · ")
         label = f"{department} · {file_label(filename, privacy)}" if filename else t.source_label
-        line = f"- DATA_DIR / {json.dumps(t.path)}  [{t.kind}] {label} (source id {t.source_id})"
+        source_id = (aliases or {}).get(t.source_id, t.source_id)
+        line = f"- DATA_DIR / {json.dumps(t.path)}  [{t.kind}] {label} (source id {source_id})"
         if t.record_labels and privacy != "schema":
             line += f"; records in column 'record': {', '.join(t.record_labels)}"
         if t.time_start:

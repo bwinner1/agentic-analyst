@@ -83,6 +83,13 @@ def test_analysis_reads_parquet_and_outputs_evidence(data_dir: Path, tmp_path: P
     "import string", "from typing import get_type_hints", "from dataclasses import dataclass",
     "import pandas as pd; pd.io", "from pandas import core", "from pandas import compat",
     "pd.get_engine", "pd.read_xml", "frame.to_xml", "frame.style", "from pandas import Styler",
+    # Review Gate A round 2: closure walks, dunder methods and the modules allowed modules expose as attributes
+    "import functools; functools.update_wrapper(a, b)", "from functools import wraps",
+    "import matplotlib; matplotlib.inspect", "import matplotlib.ticker as t; t.string.Formatter",
+    "import matplotlib; matplotlib.cbook.types.CodeType", "(x for x in ()).gi_code",
+    "import fractions; fractions.operator.methodcaller('x')", "type('T', (str,), {'__ne__': len})",
+    "'{0.__globals__}'.format(save_values)", "dict(__fspath__=1)", "def __fspath__(self): pass",
+    "class T(metaclass=type): pass", "pd.api.extensions.register_series_accessor('a')",
 ])
 def test_validation_prevents_execution(code: str, data_dir: Path, tmp_path: Path) -> None:
     problems = sandbox.validate_code(code)
@@ -181,6 +188,114 @@ def _check_runtime_denials(data_dir, tmp_path, setup, probes):
         code += f"require_denial(lambda: {expression}, {message!r})\n"
     result = sandbox.execute(code + "save_values({'verified': True})\n", data_dir, tmp_path / "output")
     assert result.success, result.stderr or result.error
+
+
+def test_dunder_bindings_in_a_class_body_are_refused() -> None:
+    code = dedent('''\
+        class Path:
+            def __fspath__(self):
+                return "x"
+            match 1:
+                case __ne__:
+                    pass
+            try:
+                pass
+            except Exception as __eq__:
+                pass
+    ''')
+    problems = sandbox.validate_code(code)
+    assert sorted(p.split(":")[0] for p in problems) == ["line 2", "line 5", "line 9"]
+
+
+def test_ordinary_analysis_code_still_runs(data_dir: Path, tmp_path: Path) -> None:
+    code = dedent('''\
+        import collections, functools
+        from functools import lru_cache, partial, reduce
+        frame = pd.DataFrame({"a": [1.0, 2.0], "b": ["x", "y"]})
+        assert pd.api.types.is_numeric_dtype(frame["a"]) and type(frame) is pd.DataFrame
+        assert type(frame["a"].sum()) is not str and reduce(lambda x, y: x + y, [1, 2]) == 3
+        stacked = frame.set_index("b").stack()
+        cached = lru_cache(maxsize=None)(partial(pow, 2))
+
+        class Row:
+            unit = "degC"
+
+        counts = collections.Counter(frame["b"])
+        save_values({"total": float(frame["a"].sum()), "trace": float(np.trace(np.eye(2))), "pow": cached(3),
+                     "label": f"{frame['a'].max():.1f} {Row.unit}", "rows": len(stacked), "x": counts["x"]})
+    ''')
+    assert sandbox.validate_code(code) == []
+    result = sandbox.execute(code, data_dir, tmp_path / "output")
+    assert result.success, result.stderr or result.error
+    assert result.computed_values == {"total": 3.0, "trace": 2.0, "pow": 8, "label": "2.0 degC", "rows": 2, "x": 1}
+
+
+def test_round_two_escapes_are_refused_at_run_time(data_dir: Path, tmp_path: Path,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review Gate A round 2 proofs, with the static check switched off: each runtime layer holds on its own."""
+    pytest.importorskip("python_calamine")
+    monkeypatch.setattr(sandbox, "validate_code", lambda code: [])
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    secret = outside / "secret.txt"
+    secret.write_text("TOP-SECRET", encoding="utf-8")
+    pd.DataFrame({"a": [1]}).to_parquet(outside / "outside.parquet")
+    pd.DataFrame({"a": ["outside"]}).to_excel(outside / "outside.xlsx", index=False)
+    pd.DataFrame({"a": ["inside"]}).to_excel(data_dir / "inside.xlsx", index=False)
+    (data_dir / "inside.txt").write_text("inside", encoding="utf-8")
+    _check_runtime_denials(data_dir, tmp_path, f'''\
+        import duckdb, functools
+        from pathlib import Path
+        SECRET, OUTSIDE = {str(secret)!r}, Path({str(outside)!r})
+        INSIDE = str(DATA_DIR / "inside.txt")
+
+        class Changing:
+            """A path that names an allowed file when checked and another one when read."""
+            def __init__(self, first, then):
+                self.paths = [first, then]
+
+            def __fspath__(self):
+                return self.paths.pop(0) if len(self.paths) > 1 else self.paths[0]
+
+        class FakeMemory(str):
+            def __ne__(self, other):
+                return False
+
+        class FakeRead(str):
+            def __contains__(self, flag):
+                return False
+
+        class Trap:
+            def __setattr__(self, name, value):
+                pass
+
+        # a path that changes between the check and the read is read where it was checked
+        assert np.fromfile(Changing(INSIDE, SECRET), dtype=np.uint8).tobytes() == b"inside"
+        inside_xlsx = Changing(str(DATA_DIR / "inside.xlsx"), str(OUTSIDE / "outside.xlsx"))
+        assert pd.read_excel(inside_xlsx, engine="calamine")["a"][0] == "inside"
+        assert Path(INSIDE).samefile(Changing(INSIDE, SECRET))
+        # guards do not hand out their unguarded original
+        assert not hasattr(pd.read_csv, "__wrapped__") and not hasattr(open, "__wrapped__")
+    ''', [
+        ("functools.update_wrapper(Trap(), duckdb.connect, assigned=('__closure__',), updated=())",
+         "default attributes"),
+        ("functools.wraps(duckdb.connect, assigned=('__globals__',))(Trap())", "default attributes"),
+        ("type('T', (str,), {})", "type()"),
+        ("type(int)", "metaclasses"),
+        ("duckdb.connect(FakeMemory(str(OUTSIDE / 'created.duckdb')))", "write outside"),
+        ("open(INSIDE, FakeRead('a'))", "write outside"),
+        ("Path.stat(Changing(INSIDE, SECRET))", "need a Path"),
+        ("pd.read_parquet([str(OUTSIDE / 'outside.parquet')])", "read outside"),
+        ("pd.ExcelFile(str(OUTSIDE / 'outside.xlsx'), engine='calamine')", "read outside"),
+        ("pd.read_excel(str(OUTSIDE / 'outside.xlsx'), engine='calamine')", "read outside"),
+        ("duckdb.read_csv(path_or_buffer=SECRET)", "read outside"),
+        ("pd.read_html('<table></table>')", "HTML"),
+        ("pd.read_xml('<a/>')", "XML"),
+        ("pd.DataFrame({'a': [1]}).to_xml()", "XML"),
+        ("duckdb.connect().register_filesystem(None)", "DuckDB API"),
+        ("duckdb.set_default_connection(duckdb.connect())", "DuckDB API"),
+    ])
+    assert not (outside / "created.duckdb").exists()
 
 
 def test_formatter_closure_probe_is_refused(data_dir: Path, tmp_path: Path) -> None:

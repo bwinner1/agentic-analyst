@@ -175,6 +175,21 @@ def test_schema_privacy_keeps_documents_away_from_a_cloud_model(hero, tmp_path):
     assert "records (column `record`): S-402" not in catalog and "labels not shown" in catalog
 
 
+def test_below_full_documents_go_out_as_aliases_and_come_back_as_their_ids(hero, tmp_path):
+    registry, ws = hero
+    cfg = settings(tmp_path, registry, privacy="masked")
+    alias = ws.doc_aliases("masked")
+    plan = {**PLAN_Q01, "selected_documents": [alias[d] for d in PLAN_Q01["selected_documents"]],
+            "doc_tasks": [{**task, "doc_id": alias[task["doc_id"]]} for task in PLAN_Q01["doc_tasks"]]}
+    script = Script(planner=[plan], extractor=extractor_q01, coder=[CODE_Q01], verifier=[verifier_q01()])
+    response = run_question(Q01, ws, settings=cfg, client_factory=script.factory)
+    assert response.status == "answered", (response.summary_markdown, response.audit.gate_notes)
+    assert response.audit.sources_used == [S402, DATASHEET, CLAIM]
+    assert len(script.servers["extractor"].requests) == 2       # both documents were read under their real ids
+    catalog = script.servers["planner"].prompts()[0].split("QUESTION:")[0]
+    assert f"doc_id: {alias[DATASHEET]}" in catalog and DATASHEET not in catalog and "S402_sensor_datasheet" not in catalog
+
+
 def test_a_model_failure_is_reported_not_raised(hero, tmp_path):
     from analyst_agents.llm import LLMError
 

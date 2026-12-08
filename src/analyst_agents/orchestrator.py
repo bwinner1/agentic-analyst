@@ -149,10 +149,10 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
 
     # 2 documents (parallel)
     data_dir = run.run_dir / "data"
-    manifest = ws.stage(data_dir, plan.selected_datasets, plan.selected_documents)
+    manifest = ws.stage(data_dir, plan.selected_datasets, plan.selected_documents, privacy=settings.privacy)
     facts = _read_documents(run, plan)
     _write_facts(data_dir, facts)
-    files = manifest_text(manifest, settings.privacy)
+    files = manifest_text(manifest, settings.privacy, ws.doc_aliases(settings.privacy))
     # Agent 3 and the auditor see exactly the staged sources: a file that is not staged cannot be read.
     catalog = ws.describe_catalog(settings.privacy, plan.selected_datasets, plan.selected_documents)
     entities = verifier.entity_phrases(run.question, *(f.verbatim_quote for f in facts), *(f.value for f in facts),
@@ -162,7 +162,8 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
     for d in plan.selected_documents:      # scripts name a document by its id, with or without the file's suffix
         if d in ws.docs:
             name = ws.docs[d].filename
-            source_labels |= {d: name, d + Path(name).suffix.lower(): name, d + Path(name).suffix: name}
+            for key in dict.fromkeys((d, ws.doc_alias(d, settings.privacy))):    # below 'full' it knows doc1
+                source_labels |= {key: name, key + Path(name).suffix.lower(): name, key + Path(name).suffix: name}
 
     # 3 analysis, 4 verify
     attempt = 0
@@ -220,7 +221,12 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
 
 
 def _clean_plan(plan: InvestigationPlan, ws: Workspace, run: _Run) -> InvestigationPlan:
-    """Keep only sources that exist in the workspace; a document task implies its document is selected."""
+    """Keep only sources that exist in the workspace; a document task implies its document is selected.
+    Below 'full' the planner saw documents as doc1, doc2, ...: map those back to their doc_ids first."""
+    privacy = run.settings.privacy
+    plan = plan.model_copy(update={
+        "selected_documents": [ws.resolve_doc(d, privacy) for d in plan.selected_documents],
+        "doc_tasks": [t.model_copy(update={"doc_id": ws.resolve_doc(t.doc_id, privacy)}) for t in plan.doc_tasks]})
     datasets = [d for d in dict.fromkeys(plan.selected_datasets) if d in ws.dataset_ids]
     tasks = [t for t in plan.doc_tasks if t.doc_id in ws.doc_ids and ws.docs[t.doc_id].kind in ("pdf", "text")]
     documents = [d for d in dict.fromkeys(plan.selected_documents + [t.doc_id for t in tasks]) if d in ws.doc_ids]

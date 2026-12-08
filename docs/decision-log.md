@@ -266,5 +266,34 @@ D38. Gate C round 5 (gateC5_review.md, FAIL: 2 BLOCKING, 1 IMPORTANT, 4 MINOR; D
     outside the goal's Phases 1-5; D37 copied into docs/decision-log.md.
 D39. Gate C round 6 (gateC6_review.md): PASS, no BLOCKING or IMPORTANT; every round-5 finding confirmed fixed;
     D38 agreed. Its one MINOR (HANDOFF decision range D1-D37 -> D1-D38) fixed.
+D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Codex worker 2's hardening pass).
+    Run as a follow-up because round 1 never got a re-review. FAIL: 4 BLOCKING, 3 IMPORTANT, 3 MINOR; 8 of the 16
+    round-1 findings confirmed fixed, 8 partly. Each proof was run against the real sandbox:
+    B1 functools.update_wrapper walks a guard's closure to the unguarded duckdb.connect: ESCAPED (read a file
+    outside the sandbox). B3 a str subclass whose __ne__ says ':memory:': ESCAPED (created a database outside).
+    B2 a path whose __fspath__ changes between check and read: stopped, but only by a later guard.
+    A scan of what allowed modules expose as attributes found the same class elsewhere (matplotlib.inspect,
+    matplotlib.ticker.string, matplotlib.cbook.types, fractions.operator), so the fix closes the class:
+    static: dunder method definitions and other dunder bindings (def/case/except/keyword), dunder text in
+    strings, class keywords (metaclass=), and those modules and their walking members as attribute names;
+    runtime: guards no longer carry __wrapped__, functools.update_wrapper copies only its default attributes,
+    type() is the 1-argument form without metaclasses, every I/O guard passes on the checked path (not the
+    caller's object), DuckDB's database argument and open()'s mode are coerced to plain str, and
+    set_default_connection, register_filesystem and pd.read_html are denied at run time too.
+    B4 (privacy) was right against the code's own contract (timenet_import.privacy: no file name below 'full'):
+    the sandbox path and the doc_id carried the file name. Below 'full' documents now go out as doc1, doc2 with
+    staged files files/doc1.csv, and the orchestrator maps the planner's ids back; 'full' is unchanged, so the
+    benchmark results (run at 'full') are unaffected. Also from I3: dataset descriptions only at 'full'; the
+    workspace docstring now says a cloud Agent 2 still reads ticked documents at 'masked'.
+    Not changed, with reasons: record labels at 'masked' (documented trade-off); shape() and exact timestamps
+    (timenet_import's existing contract, shared with the import agent); duplicate audit check names (harmless:
+    any failing entry fails the audit, verifier.py); str.format can still render an object's attributes as text
+    (no live object comes back); dict.update on rcParams can name another backend (saving still goes through
+    the guarded paths).
+    Checks: all 311 generated scripts in analysis_runs give the same validation result as before; 218 past
+    successful attempts replayed: 211 identical, 2 differ only in an output-folder path, 5 fail the same way under
+    the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
+    path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
+    round-1 proofs the review listed as untested; 376 passed, 22 skipped.
 D16. Seven pytest temp folders the Codex worker left in benchmarks/external (created under the Codex sandbox
     identity) could not be removed without admin rights; they are git-ignored. Reported to the user.

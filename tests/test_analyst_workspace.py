@@ -51,8 +51,12 @@ def test_wide_table_and_coverage(ws):
 def test_catalog_respects_the_privacy_level(ws):
     full, masked, schema = (ws.describe_catalog(p) for p in ("full", "masked", "schema"))
     for text in (full, masked, schema):
-        assert "test/sensor-logs" in text and "temperature_c" in text
-        assert "tables/sensor_logs.parquet" in text and "files/orders.csv" in text
+        assert "test/sensor-logs" in text and "temperature_c" in text and "tables/sensor_logs.parquet" in text
+    # document ids are built from file names: below 'full' they and the staged files go out as doc1, doc2
+    assert "files/orders.csv" in full and f"doc_id: {ws.doc_ids[1]}" in full and "Two sensors." in full
+    for text in (masked, schema):
+        assert "files/doc2.csv" in text and "doc_id: doc1" in text and "doc_id: doc2" in text
+        assert "orders" not in text and "shift_note" not in text and "Two sensors." not in text
     assert "60.0" in full and "Zeta Corp" in full and "A-1" in full and "S-402" in full
     # masked: values as shapes, record labels kept, no document text, file names only as their type
     assert "60.0" not in masked and "dd.d" in masked and "A-d" in masked and "A-1" not in masked
@@ -75,6 +79,19 @@ def test_stage_writes_read_only_files_and_a_manifest(ws, tmp_path):
     text = manifest_text(manifest)
     assert 'DATA_DIR / "tables/sensor_logs.parquet"' in text and "temperature_c:float64" in text
     ws.stage(data_dir)   # staging again over read-only files works
+
+
+def test_documents_are_staged_and_listed_under_aliases_below_full(ws, tmp_path):
+    note, table = ws.doc_ids
+    assert ws.doc_alias(table, "full") == table and ws.doc_aliases("masked") == {note: "doc1", table: "doc2"}
+    assert ws.resolve_doc(" doc2 ", "schema") == table and ws.resolve_doc(table, "masked") == table
+    assert ws.resolve_doc("doc2", "full") == "doc2"          # at 'full' the model sees and returns real ids
+    data_dir = tmp_path / "data"
+    manifest = ws.stage(data_dir, privacy="schema")
+    assert (data_dir / "files" / "doc2.csv").read_text() == "order,cost\nA-1,10.5\nB-2,20.0\n"
+    text = manifest_text(manifest, "schema", ws.doc_aliases("schema"))
+    assert 'DATA_DIR / "files/doc2.csv"' in text and "(source id doc2)" in text and "Maintenance · a .csv file" in text
+    assert "orders" not in text and table not in text
 
 
 def test_source_cards(ws):

@@ -4,6 +4,7 @@ Python guards and a Windows Job Object provide defence in depth. The job blocks 
 processes, caps committed memory, and kills the sandbox on close. Full isolation of
 network access and file reads requires an OS boundary. Production should use a networkless
 container or VM, or an AppContainer with explicit file permissions and no network capabilities.
+The job does not cap disk use: a script can fill OUTPUT_DIR, stdout.txt or stderr.txt until its timeout.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import inspect
 import json
 import math
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -38,7 +40,21 @@ _FORBIDDEN_ATTRIBUTES = _FORBIDDEN_NAMES | frozenset({
     "f_back", "f_builtins", "f_code", "f_globals", "f_locals", "gi_frame", "cr_frame", "ag_frame", "tb_frame",
     "register_filesystem", "unregister_filesystem", "set_default_connection", "tofile", "memmap",
     "io", "core", "compat", "get_engine", "read_xml", "to_xml", "style", "Styler", "from_uri",
+    # Modules that allowed modules import and so expose as attributes (matplotlib.inspect, matplotlib.ticker.string,
+    # matplotlib.cbook.types, fractions.operator, ...), and the members that walk closures, frames or attributes.
+    "inspect", "gc", "string", "operator", "pickle", "marshal", "weakref", "traceback", "threading",
+    "multiprocessing", "shutil", "tempfile", "codecs", "zipfile", "tarfile", "urllib", "http", "ssl", "asyncio",
+    "concurrent", "signal", "platform", "sysconfig", "enum", "typing", "dataclasses", "copyreg", "gzip", "shlex",
+    "logging", "linecache", "tokenize", "dis", "atexit", "uuid", "extbuild",
+    "update_wrapper", "wraps", "WRAPPER_ASSIGNMENTS", "WRAPPER_UPDATES", "getclosurevars", "unwrap", "getmembers",
+    "getmembers_static", "getattr_static", "currentframe", "getouterframes", "getinnerframes", "get_referents",
+    "get_referrers", "get_objects", "walk_stack", "walk_tb", "Formatter", "get_field", "vformat", "methodcaller",
+    "CodeType", "FunctionType", "LambdaType", "MethodType", "new_class", "ModuleType", "gi_code", "cr_code",
+    "ag_code", "ABCMeta", "EnumType", "EnumMeta", "make_dataclass", "register_dataframe_accessor",
+    "register_series_accessor", "register_index_accessor", "register_extension_dtype",
 })
+# A dunder name inside a string ("__closure__", "{0.__globals__}") only serves attribute tricks.
+_DUNDER_TEXT = re.compile(r"__\w+__")
 
 
 def _forbidden_name(name: str) -> bool:
@@ -81,12 +97,40 @@ def validate_code(code: str) -> list[str]:
             value = node.value
             if (isinstance(value, str) and "://" in value) or (isinstance(value, bytes) and b"://" in value):
                 problems.append(f"line {node.lineno}: URLs are not allowed; use a staged local file")
+            text = value.decode("latin-1") if isinstance(value, bytes) else value
+            if isinstance(text, str) and _DUNDER_TEXT.search(text):
+                problems.append(f"line {node.lineno}: names like __name__ are not allowed in strings")
+        if isinstance(node, ast.ClassDef) and node.keywords:
+            problems.append(f"line {node.lineno}: class keywords (metaclass=...) are not allowed")
+        for bound in _bound_names(node):
+            if _forbidden_name(bound):
+                problems.append(f"line {getattr(node, 'lineno', '?')}: the name {bound!r} is not allowed")
     return problems
+
+
+def _bound_names(node: ast.AST) -> list[str]:
+    """Names a statement binds other than through ast.Name: a dunder method defined in a class body this way
+    (def __fspath__, case __ne__, except E as __eq__, f(__setattr__=...)) changes how built-in operations behave."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return [node.name]
+    if isinstance(node, (ast.Global, ast.Nonlocal)):
+        return list(node.names)
+    if isinstance(node, (ast.arg, ast.keyword)):
+        return [node.arg] if node.arg else []
+    if isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)):
+        return [node.name] if node.name else []
+    if isinstance(node, ast.MatchMapping):
+        return [node.rest] if node.rest else []
+    type_params = tuple(getattr(ast, name) for name in ("TypeVar", "ParamSpec", "TypeVarTuple") if hasattr(ast, name))
+    if type_params and isinstance(node, type_params):
+        return [node.name]
+    return []
 
 
 def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     """Provide a self-contained entry point that can run under Python's isolated mode."""
     import builtins
+    import functools
     import json
     import math
     import os
@@ -95,7 +139,6 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     import sys
     from datetime import date
     from decimal import Decimal
-    from functools import wraps
     from importlib import import_module
     from pathlib import Path
 
@@ -117,6 +160,30 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
         import jinja2
     except ImportError:
         jinja2 = None
+
+    def wraps(original):
+        """functools.wraps without __wrapped__: a guard must not hand its unguarded original to the analysis."""
+        def apply(function):
+            for attribute in ("__module__", "__name__", "__qualname__", "__doc__"):
+                try:
+                    setattr(function, attribute, getattr(original, attribute))
+                except (AttributeError, TypeError):
+                    pass
+            return function
+        return apply
+
+    # functools.update_wrapper reads and writes any attribute names it is given, dunders included, so it could
+    # walk a guard's closure to the unguarded original. Library decorators use only the default names.
+    original_update_wrapper = functools.update_wrapper
+    wrapper_names = frozenset(functools.WRAPPER_ASSIGNMENTS) | frozenset(functools.WRAPPER_UPDATES)
+
+    def update_wrapper(wrapper, wrapped, assigned=functools.WRAPPER_ASSIGNMENTS, updated=functools.WRAPPER_UPDATES):
+        assigned, updated = tuple(assigned), tuple(updated)
+        if not all(type(name) is str and name in wrapper_names for name in assigned + updated):
+            raise PermissionError("functools.update_wrapper copies only its default attributes in the sandbox")
+        return original_update_wrapper(wrapper, wrapped, assigned, updated)
+
+    functools.update_wrapper = update_wrapper
 
     data = Path(os.environ["DATA_DIR"]).resolve()
     output = Path(os.environ["OUTPUT_DIR"]).resolve()
@@ -168,6 +235,9 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
                 raise PermissionError("custom file openers are disabled in the sandbox")
             if not closefd:
                 raise PermissionError("closefd=False is disabled in the sandbox")
+            if not isinstance(mode, str):
+                raise TypeError("open() mode must be a string")
+            mode = str.__str__(mode)
             return original(check_path(file, any(flag in mode for flag in "wax+")), mode,
                             buffering, encoding, errors, newline, closefd)
         return guarded
@@ -177,10 +247,17 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
 
         @wraps(original)
         def guarded(path, *args, **kwargs):
+            # Work on a plain Path built from the text that was checked, and pass the checked target on,
+            # so an object whose path changes between two reads cannot reach the library unchecked.
+            if not isinstance(path, Path):
+                raise PermissionError("Path methods need a Path in the sandbox")
+            path = Path(str.__str__(os.fsdecode(path)))
             check_path(path, write)
             if target_name:
-                target = args[0] if args else kwargs[target_name]
-                check_path(target, target_write)
+                if args:
+                    args = (Path(check_path(args[0], target_write)), *args[1:])
+                else:
+                    kwargs[target_name] = Path(check_path(kwargs[target_name], target_write))
             return original(path, *args, **kwargs)
 
         setattr(Path, name, guarded)
@@ -213,7 +290,7 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
         if event == "open":
             path, mode, flags = args
             write_flags = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
-            write_mode = isinstance(mode, str) and any(flag in mode for flag in "wax+")
+            write_mode = isinstance(mode, str) and any(flag in str.__str__(mode) for flag in "wax+")
             check_path(path, write_mode or bool(flags & write_flags))
         elif event in {"os.remove", "os.rmdir", "os.mkdir", "os.chmod", "os.chown", "os.utime", "os.truncate",
                        "os.setxattr", "os.removexattr"}:
@@ -243,6 +320,8 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
         if isinstance(target, (list, tuple)):
             checked = [check_io(item, write, in_memory, canonicalize) for item in target]
             return tuple(checked) if isinstance(target, tuple) else checked
+        if in_memory and isinstance(target, in_memory):
+            return target          # checked where it was made (an ExcelWriter is path-like: keep the object)
         if isinstance(target, (str, bytes, os.PathLike, int)):
             resolved = check_path(target, write)
             return str(resolved) if canonicalize else target
@@ -250,8 +329,10 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
             raise PermissionError(f"unsupported sandbox I/O target: {type(target).__name__}")
         return target
 
+    # canonicalize: the library gets the checked, resolved path text instead of the caller's object, so a
+    # path-like whose __fspath__ answers differently on a second call cannot redirect native code.
     def guard_io(original, *, write=False, keywords=(), position=0, allow_none=False, reject_pickle=False,
-                 in_memory=(), canonicalize=False):
+                 in_memory=(), canonicalize=True):
         @wraps(original)
         def guarded(*args, **kwargs):
             if reject_pickle or kwargs.get("allow_pickle"):
@@ -602,6 +683,9 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
 
     def connect(database=":memory:", read_only=False, config=None):
         read_only = bool(read_only)
+        if not isinstance(database, (str, bytes, os.PathLike)):
+            raise PermissionError("DuckDB needs ':memory:' or a database file path in the sandbox")
+        database = str.__str__(os.fsdecode(database))     # plain text: a str subclass cannot fake ':memory:'
         if database != ":memory:":
             database = str(check_path(database, write=not read_only))
         settings = {}
@@ -610,7 +694,7 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
             if key == "threads" and type(value) is int and 1 <= value <= 8:
                 settings[key] = value
             elif key in ("memory_limit", "max_memory") and isinstance(value, str):
-                settings[key] = value
+                settings[key] = str.__str__(value)
             else:
                 raise PermissionError(f"DuckDB config {supplied_key!r} is disabled or has an invalid value")
         settings.update(autoinstall_known_extensions=False, autoload_known_extensions=False,
@@ -627,6 +711,14 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     default_connection = connect()
     duckdb.connect = connect
     duckdb.set_default_connection(default_connection)
+    # Refused by the static check too; denied here as well in case a script reaches them another way.
+    deny_duckdb = denied_api("this DuckDB API is disabled in the sandbox")
+    duckdb.set_default_connection = deny_duckdb
+    for owner in (duckdb, duckdb.DuckDBPyConnection):
+        for name in ("register_filesystem", "unregister_filesystem"):
+            if hasattr(owner, name):
+                setattr(owner, name, deny_duckdb)
+    pd.read_html = denied_api("pandas HTML reading is disabled in the sandbox")
 
     def check_sql(connection, sql):
         for statement in original_extract(connection, sql):
@@ -763,6 +855,19 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     analysis_builtins = {name: value for name, value in vars(builtins).items() if name not in forbidden_names}
     analysis_builtins["__import__"] = restricted_import
     analysis_builtins["open"] = guard_open(builtins.open)
+    real_type = builtins.type
+
+    def type_of(obj, *rest):
+        """type(x) only: the 3-argument form (and metaclasses) would build classes with dunder methods from
+        computed names, which the static check cannot see."""
+        if rest:
+            raise PermissionError("creating classes with type() is disabled in the sandbox; use a class statement")
+        kind = real_type(obj)
+        if issubclass(kind, real_type):
+            raise PermissionError("metaclasses are disabled in the sandbox")
+        return kind
+
+    analysis_builtins["type"] = type_of
     sys.addaudithook(audit)
     facts = {fact["key"]: fact for fact in json.loads(facts_path.read_text(encoding="utf-8"))} if facts_path.exists() else {}
     namespace = {"__name__": "__main__", "__builtins__": analysis_builtins,
