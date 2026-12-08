@@ -1,0 +1,1 @@
+Track B (DABStep) run 1: 15 tasks, 7/15 passed (easy 6/8, hard 1/7), median 56.3 s. Engine before D20 and before the Gate C de-leak (the leaked examples were Hero Case values, not DABStep ones). Superseded by the re-run on the final engine.

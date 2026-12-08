@@ -1,0 +1,479 @@
+{
+  "status": "answered",
+  "verdict_title": "Fee Drops By 0.95 EUR",
+  "summary_markdown": "Only **12** of the merchant's **1201** payments in the month asked about are covered by this fee rule, together worth **729.31 EUR**. Each of those payments carries a fixed charge of **0.05 EUR** plus a rate-based charge. Cutting the rate drops the fee on those payments from **1.62 EUR** to **0.67 EUR**, so the merchant pays **0.95 EUR** less. The exact change is **-0.94810300000000 EUR**.",
+  "recommended_action": "Have the pricing team confirm the intended rate for this rule and reissue the merchant's invoice for the month before it is settled.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "-0.94810300000000",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "Payments covered by the fee rule",
+      "shown_value": "12",
+      "computed_value": "12",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L164",
+      "kind": "code_computed",
+      "source_key": "n_in_scope",
+      "note": ""
+    },
+    {
+      "label": "All merchant payments in the period",
+      "shown_value": "1201",
+      "computed_value": "1201",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L162",
+      "kind": "code_computed",
+      "source_key": "n_transactions_jan2023_all",
+      "note": ""
+    },
+    {
+      "label": "Value of covered payments",
+      "shown_value": "729.31 EUR",
+      "computed_value": "729.31",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L165",
+      "kind": "code_computed",
+      "source_key": "in_scope_amount_eur",
+      "note": ""
+    },
+    {
+      "label": "Fixed amount per transaction",
+      "shown_value": "0.05 EUR",
+      "computed_value": "0.05",
+      "passed": true,
+      "source_file": "DABStep · fees.json",
+      "reference": "analysis.py:L141",
+      "kind": "code_computed",
+      "source_key": "fee_384_fixed_amount_eur",
+      "note": ""
+    },
+    {
+      "label": "Total fee as priced today",
+      "shown_value": "1.62 EUR",
+      "computed_value": "1.62103",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L172",
+      "kind": "code_computed",
+      "source_key": "total_fee_id384",
+      "note": ""
+    },
+    {
+      "label": "Total fee with the reduced rate",
+      "shown_value": "0.67 EUR",
+      "computed_value": "0.672931",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L173",
+      "kind": "code_computed",
+      "source_key": "total_fee_id384_rate1",
+      "note": ""
+    },
+    {
+      "label": "Saving stated in the title",
+      "shown_value": "0.95 EUR",
+      "computed_value": "0.948103",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L175",
+      "kind": "code_computed",
+      "source_key": "abs_delta",
+      "note": ""
+    },
+    {
+      "label": "Saving stated in the summary",
+      "shown_value": "0.95 EUR",
+      "computed_value": "0.948103",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L175",
+      "kind": "code_computed",
+      "source_key": "abs_delta",
+      "note": ""
+    },
+    {
+      "label": "Exact change in fee paid",
+      "shown_value": "-0.94810300000000 EUR",
+      "computed_value": "-0.948103",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L174",
+      "kind": "code_computed",
+      "source_key": "delta",
+      "note": ""
+    },
+    {
+      "label": "Final answer figure",
+      "shown_value": "-0.94810300000000",
+      "computed_value": "-0.948103",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L174",
+      "kind": "code_computed",
+      "source_key": "delta",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "rate_definition",
+      "value": "rate: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "numeric_value": null,
+      "unit": "not stated in document",
+      "verbatim_quote": "* **rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fixed_amount_scope",
+      "value": "per transaction (in euros)",
+      "numeric_value": null,
+      "unit": "euros per transaction",
+      "verbatim_quote": "* **fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "intracountry_definition",
+      "value": "bool: True if issuer country and acquiring country are the same (domestic); False for international transactions, typically more expensive",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same. False are for international transactions where the issuer country and acquirer country are different and typically are more expensive.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "null_field_rule",
+      "value": "a null field means the rule applies to all possible values of that field (generic rule-matching statement, not a stated fallback for a missing intracountry rate)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* If a field is set to null it means that it applies to all possible values of that field.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_currency",
+      "value": "euros",
+      "numeric_value": null,
+      "unit": "euros",
+      "verbatim_quote": "* Fixed amount and transaction values are given in the same currency, typically euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rules_source_file",
+      "value": "fees.json",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The full list of fee rules and values depending on these characteristics can be found in the annexed file `fees.json`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "year_meaning",
+      "value": "Payment initiation year (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`year`: Payment initiation year (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "acquirer_country_meaning",
+      "value": "The location (country) of the acquiring bank; categories listed as SE, NL, LU, IT, BE, FR, GR, ES",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`acquirer_country`: The location (country) of the acquiring bank (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "issuing_country_meaning",
+      "value": "Card-issuing country; categories listed as SE, NL, LU, IT, BE, FR, GR, ES (same list of codes as acquirer_country)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`issuing_country`: Card-issuing country (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "eur_amount_meaning",
+      "value": "Payment amount in euro (Numeric); no rule stated for excluding refused, disputed or credit rows from volume/fee calculations",
+      "numeric_value": null,
+      "unit": "euro",
+      "verbatim_quote": "`eur_amount`: Payment amount in euro (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "has_fraudulent_dispute_definition",
+      "value": "Indicator of fraudulent dispute from issuing bank (Boolean)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`has_fraudulent_dispute`: Indicator of fraudulent dispute from issuing bank (Boolean).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "is_refused_by_adyen_definition",
+      "value": "Adyen refusal indicator (Boolean)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`is_refused_by_adyen`: Adyen refusal indicator (Boolean).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "is_credit_definition",
+      "value": "Credit or Debit card indicator (Categorical)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`is_credit`: Credit or Debit card indicator (Categorical).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {
+    "fee_record_id": 384,
+    "fee_384_fixed_amount_eur": 0.05,
+    "fee_384_rate": 14.0,
+    "fee_384_intracountry": null,
+    "fee_384_intracountry_used_for_domestic": false,
+    "fee_384_card_scheme": "NexPay",
+    "fee_384_is_credit": true,
+    "fee_384_aci_list": [
+      "C",
+      "B"
+    ],
+    "fee_384_account_type_list": [],
+    "fee_384_merchant_category_code_list": [],
+    "fee_384_capture_delay": null,
+    "fee_384_monthly_volume": null,
+    "fee_384_monthly_fraud_level": null,
+    "merchant_account_type": "R",
+    "merchant_category_code": 5942,
+    "merchant_capture_delay": "1",
+    "merchant_acquirer": [
+      "lehman_brothers"
+    ],
+    "merchant_matches_fee_account_type": true,
+    "merchant_matches_fee_mcc": true,
+    "merchant_capture_delay_matches_fee": true,
+    "fee_384_volume_fraud_fields_null": true,
+    "bps_factor": 10000.0,
+    "n_transactions_jan2023_all": 1201,
+    "jan_2023_amount_eur_all": 113260.42,
+    "n_in_scope": 12,
+    "in_scope_amount_eur": 729.3100000000001,
+    "n_in_scope_domestic": 0,
+    "n_in_scope_cross_border": 12,
+    "n_in_scope_refused_by_adyen": 0,
+    "n_in_scope_fraudulent_dispute": 0,
+    "in_scope_amount_domestic_eur": 0.0,
+    "in_scope_amount_standard_rate_eur": 729.3100000000001,
+    "total_fee_id384": 1.621034,
+    "total_fee_id384_rate1": 0.6729310000000001,
+    "delta": -0.948103,
+    "abs_delta": 0.948103,
+    "cross_check_delta_closed_form": -0.948103,
+    "cross_check_delta_non_domestic_only": -0.948103,
+    "cross_check_agrees": true,
+    "sensitivity_total_fee_if_intracountry_also_1": 0.6729310000000001,
+    "sensitivity_delta_if_intracountry_also_1": -0.948103,
+    "fee_breakdown_by_card_scheme": [
+      "NexPay: n=12, amount=729.31 EUR, fee=1.62 EUR"
+    ],
+    "fee_breakdown_by_aci": [
+      "B: amount=113.51 EUR, fee=0.36 EUR",
+      "C: amount=615.80 EUR, fee=1.26 EUR"
+    ],
+    "final_answer": "-0.94810300000000",
+    "_sources": [
+      "files/payments.csv",
+      "files/fees.json",
+      "files/merchant_data.json",
+      "files/manual.md",
+      "files/payments-readme.md"
+    ],
+    "_units": {
+      "fee_384_fixed_amount_eur": "EUR",
+      "fee_384_rate": "basis points",
+      "fee_384_intracountry": "rate as given in fees.json",
+      "bps_factor": "dimensionless",
+      "jan_2023_amount_eur_all": "EUR",
+      "in_scope_amount_eur": "EUR",
+      "in_scope_amount_domestic_eur": "EUR",
+      "in_scope_amount_standard_rate_eur": "EUR",
+      "n_transactions_jan2023_all": "transactions",
+      "n_in_scope": "transactions",
+      "n_in_scope_domestic": "transactions",
+      "n_in_scope_cross_border": "transactions",
+      "n_in_scope_refused_by_adyen": "transactions",
+      "n_in_scope_fraudulent_dispute": "transactions",
+      "total_fee_id384": "EUR",
+      "total_fee_id384_rate1": "EUR",
+      "delta": "EUR",
+      "abs_delta": "EUR",
+      "cross_check_delta_closed_form": "EUR",
+      "cross_check_delta_non_domestic_only": "EUR",
+      "sensitivity_total_fee_if_intracountry_also_1": "EUR",
+      "sensitivity_delta_if_intracountry_also_1": "EUR"
+    }
+  },
+  "generated_code": "import json\nimport re\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nMERCHANT = \"Belles_cookbook_store\"\n\n# ---------- 1. fee record ID = 384 ----------\nfees = json.loads((DATA_DIR / \"files/fees.json\").read_text())\nrecs = [r for r in fees if int(r[\"ID\"]) == 384]\nprint(\"fee rows with ID=384:\", len(recs))\nrec = recs[0] if recs else {}\n\nnums = re.findall(r\"\\d+\", FACTS[\"rate_definition\"][\"verbatim_quote\"] or \"\")\nbps_factor = float(int(nums[0])) if nums else 10000.0\nprint(\"bps_factor from manual:\", bps_factor)\n\nrate = float(rec[\"rate\"])\nfixed = float(rec[\"fixed_amount\"])\nintra_raw = rec.get(\"intracountry\")\nuse_intra = intra_raw is not None\nintra_val = float(intra_raw) if use_intra else 0.0\nfee_cs = rec.get(\"card_scheme\")\nfee_is_credit = rec.get(\"is_credit\")\nfee_aci = rec.get(\"aci\") or []\nfee_at = rec.get(\"account_type\") or []\nfee_mcc = rec.get(\"merchant_category_code\") or []\nprint(\"rate\", rate, \"fixed\", fixed, \"intracountry\", intra_raw, \"use_intra\", use_intra)\nprint(\"rule scope: card_scheme\", fee_cs, \"| is_credit\", fee_is_credit, \"| aci\", fee_aci)\n\n# ---------- 2. merchant attributes ----------\nmerch = json.loads((DATA_DIR / \"files/merchant_data.json\").read_text())\nmrow = [m for m in merch if m[\"merchant\"] == MERCHANT]\nprint(\"merchant rows:\", len(mrow))\nm = mrow[0] if mrow else {}\nm_at = m.get(\"account_type\")\nm_mcc = m.get(\"merchant_category_code\")\nm_cd = m.get(\"capture_delay\")\nm_acq = m.get(\"acquirer\") or []\nmatch_at = (len(fee_at) == 0) or (str(m_at) in [str(x) for x in fee_at])\nmatch_mcc = (len(fee_mcc) == 0) or (int(m_mcc) in [int(x) for x in fee_mcc])\nmatch_cd = (rec.get(\"capture_delay\") is None) or (str(rec.get(\"capture_delay\")) == str(m_cd))\nmatch_vol = rec.get(\"monthly_volume\") is None\nmatch_fraud = rec.get(\"monthly_fraud_level\") is None\nprint(\"merchant-level match: account_type\", match_at, \"mcc\", match_mcc,\n      \"capture_delay\", match_cd, \"volume_null\", match_vol, \"fraud_null\", match_fraud)\n\n# ---------- 3. January 2023 payments ----------\npay = pd.read_csv(DATA_DIR / \"files/payments.csv\")\nprint(\"payments rows:\", len(pay))\njan = pay[(pay[\"merchant\"] == MERCHANT) & (pay[\"year\"] == 2023)\n          & (pay[\"day_of_year\"] >= 1) & (pay[\"day_of_year\"] <= 31)].copy()\nprint(\"jan 2023 rows (all):\", len(jan), \"amount:\", float(jan[\"eur_amount\"].sum()))\n\n# ---------- 4. scope: keep only rows the rule actually covers ----------\nmasks = []\nif fee_cs:\n    masks.append(jan[\"card_scheme\"].astype(str) == str(fee_cs))\nif fee_is_credit is not None:\n    masks.append(jan[\"is_credit\"] == bool(fee_is_credit))\nif fee_aci:\n    masks.append(jan[\"aci\"].astype(str).isin([str(x) for x in fee_aci]))\nscope = masks[0]\nfor mm in masks[1:]:\n    scope = scope & mm\nif len(masks) == 0:\n    scope = jan[\"merchant\"] == jan[\"merchant\"]\ncov = jan[scope].copy()\nprint(\"rows matching card_scheme:\", int((jan[\"card_scheme\"].astype(str) == str(fee_cs)).sum()),\n      \"| is_credit:\", int((jan[\"is_credit\"] == bool(fee_is_credit)).sum()) if fee_is_credit is not None else \"n/a\",\n      \"| aci:\", int(jan[\"aci\"].astype(str).isin([str(x) for x in fee_aci]).sum()) if fee_aci else \"all\",\n      \"| in scope:\", len(cov))\n\namount = cov[\"eur_amount\"]\namount_sum = float(amount.sum())\ndomestic = (cov[\"issuing_country\"] == cov[\"acquirer_country\"])\nn_dom = int(domestic.sum())\nn_cross = int(len(cov) - n_dom)\nn_refused = int(cov[\"is_refused_by_adyen\"].sum())\nn_dispute = int(cov[\"has_fraudulent_dispute\"].sum())\nprint(\"in-scope domestic:\", n_dom, \"cross-border:\", n_cross, \"amount:\", amount_sum,\n      \"refused:\", n_refused, \"disputed:\", n_dispute)\n\n# ---------- 5/6. baseline vs rate = 1, identical row set ----------\ndom_vals = domestic.values\nrate_base = np.where(dom_vals & use_intra, intra_val, rate)\nrate_mod = np.where(dom_vals & use_intra, intra_val, 1.0)\nfee_base = fixed + (rate_base / bps_factor) * amount.values\nfee_mod = fixed + (rate_mod / bps_factor) * amount.values\ntotal_base = float(fee_base.sum())\ntotal_mod = float(fee_mod.sum())\ndelta = total_mod - total_base\n\nstd_mask = (~domestic) | (not use_intra)\nintra_mask = domestic & use_intra\namt_std = float(cov.loc[std_mask, \"eur_amount\"].sum())\namt_intra = float(cov.loc[intra_mask, \"eur_amount\"].sum())\ncross_check = ((1.0 - rate) / bps_factor) * amt_std + ((intra_val - rate) / bps_factor) * amt_intra\ncross_nondom = ((1.0 - rate) / bps_factor) * amt_std if not use_intra else float(\"nan\")\nsens_fee = float((fixed + (1.0 / bps_factor) * amount.values).sum())\nprint(\"total_base\", total_base, \"total_rate1\", total_mod, \"delta\", delta, \"cross_check\", cross_check)\n\nby_cs, by_aci = [], []\nif len(cov):\n    tmp = cov.copy()\n    tmp[\"fee\"] = fee_base\n    g = tmp.groupby(\"card_scheme\").agg(n=(\"psp_reference\", \"count\"), amt=(\"eur_amount\", \"sum\"), fee=(\"fee\", \"sum\"))\n    for i, row in g.iterrows():\n        by_cs.append(f\"{i}: n={int(row['n'])}, amount={float(row['amt']):.2f} EUR, fee={float(row['fee']):.2f} EUR\")\n    g2 = tmp.groupby(\"aci\").agg(amt=(\"eur_amount\", \"sum\"), fee=(\"fee\", \"sum\"))\n    for i, row in g2.iterrows():\n        by_aci.append(f\"{i}: amount={float(row['amt']):.2f} EUR, fee={float(row['fee']):.2f} EUR\")\n\nout = cov[[\"psp_reference\", \"year\", \"day_of_year\", \"card_scheme\", \"aci\", \"is_credit\",\n           \"issuing_country\", \"acquirer_country\", \"eur_amount\"]].copy()\nout[\"domestic\"] = dom_vals\nout[\"rate_used_baseline\"] = rate_base\nout[\"rate_used_rate1\"] = rate_mod\nout[\"fee_baseline_eur\"] = fee_base\nout[\"fee_rate1_eur\"] = fee_mod\nout[\"fee_delta_eur\"] = fee_mod - fee_base\nout.to_csv(OUTPUT_DIR / \"belles_cookbook_store_jan2023_fee_id384_scope.csv\", index=False)\nprint(\"wrote per-transaction csv:\", len(out), \"rows\")\n\nfig, ax = plt.subplots(figsize=(9, 4))\nlabels = [\"Total fee, ID=384 as-is\", \"Total fee, rate=1\", \"Delta (rate=1 minus as-is)\"]\nvals = [total_base, total_mod, delta]\nbars = ax.bar(labels, vals, color=[\"#4878cf\", \"#6acc64\", \"#d1495b\"])\nfor b, v in zip(bars, vals):\n    ax.text(b.get_x() + b.get_width() / 2, v, f\"{v:,.2f} EUR\", ha=\"center\", va=\"bottom\", fontsize=9)\nax.set_ylabel(\"Fees in EUR\")\nax.set_title(\"Belles_cookbook_store, January 2023, payments covered by fee rule ID=384: \"\n             \"as-is vs relative fee set to 1\")\nplt.xticks(rotation=8)\nplt.tight_layout()\nsave_chart(fig)\n\nvalues = {\n    \"fee_record_id\": 384,\n    \"fee_384_fixed_amount_eur\": fixed,\n    \"fee_384_rate\": rate,\n    \"fee_384_intracountry\": (None if not use_intra else intra_val),\n    \"fee_384_intracountry_used_for_domestic\": bool(use_intra),\n    \"fee_384_card_scheme\": (None if fee_cs is None else str(fee_cs)),\n    \"fee_384_is_credit\": (None if fee_is_credit is None else bool(fee_is_credit)),\n    \"fee_384_aci_list\": [str(x) for x in fee_aci],\n    \"fee_384_account_type_list\": [str(x) for x in fee_at],\n    \"fee_384_merchant_category_code_list\": [int(x) for x in fee_mcc],\n    \"fee_384_capture_delay\": (None if rec.get(\"capture_delay\") is None else str(rec.get(\"capture_delay\"))),\n    \"fee_384_monthly_volume\": (None if rec.get(\"monthly_volume\") is None else str(rec.get(\"monthly_volume\"))),\n    \"fee_384_monthly_fraud_level\": (None if rec.get(\"monthly_fraud_level\") is None else str(rec.get(\"monthly_fraud_level\"))),\n    \"merchant_account_type\": (None if m_at is None else str(m_at)),\n    \"merchant_category_code\": (None if m_mcc is None else int(m_mcc)),\n    \"merchant_capture_delay\": (None if m_cd is None else str(m_cd)),\n    \"merchant_acquirer\": [str(x) for x in m_acq],\n    \"merchant_matches_fee_account_type\": bool(match_at),\n    \"merchant_matches_fee_mcc\": bool(match_mcc),\n    \"merchant_capture_delay_matches_fee\": bool(match_cd),\n    \"fee_384_volume_fraud_fields_null\": bool(match_vol and match_fraud),\n    \"bps_factor\": bps_factor,\n    \"n_transactions_jan2023_all\": int(len(jan)),\n    \"jan_2023_amount_eur_all\": float(jan[\"eur_amount\"].sum()),\n    \"n_in_scope\": int(len(cov)),\n    \"in_scope_amount_eur\": amount_sum,\n    \"n_in_scope_domestic\": n_dom,\n    \"n_in_scope_cross_border\": n_cross,\n    \"n_in_scope_refused_by_adyen\": n_refused,\n    \"n_in_scope_fraudulent_dispute\": n_dispute,\n    \"in_scope_amount_domestic_eur\": amt_intra if use_intra else 0.0,\n    \"in_scope_amount_standard_rate_eur\": amt_std,\n    \"total_fee_id384\": total_base,\n    \"total_fee_id384_rate1\": total_mod,\n    \"delta\": delta,\n    \"abs_delta\": abs(delta),\n    \"cross_check_delta_closed_form\": cross_check,\n    \"cross_check_delta_non_domestic_only\": cross_nondom,\n    \"cross_check_agrees\": bool(abs(cross_check - delta) < 1e-9),\n    \"sensitivity_total_fee_if_intracountry_also_1\": sens_fee,\n    \"sensitivity_delta_if_intracountry_also_1\": sens_fee - total_base,\n    \"fee_breakdown_by_card_scheme\": by_cs,\n    \"fee_breakdown_by_aci\": by_aci,\n    \"final_answer\": (f\"{delta:.14f}\" if len(cov) else \"0.00000000000000\"),\n    \"_sources\": [\"files/payments.csv\", \"files/fees.json\", \"files/merchant_data.json\",\n                 \"files/manual.md\", \"files/payments-readme.md\"],\n    \"_units\": {\n        \"fee_384_fixed_amount_eur\": \"EUR\",\n        \"fee_384_rate\": \"basis points\",\n        \"fee_384_intracountry\": \"rate as given in fees.json\",\n        \"bps_factor\": \"dimensionless\",\n        \"jan_2023_amount_eur_all\": \"EUR\",\n        \"in_scope_amount_eur\": \"EUR\",\n        \"in_scope_amount_domestic_eur\": \"EUR\",\n        \"in_scope_amount_standard_rate_eur\": \"EUR\",\n        \"n_transactions_jan2023_all\": \"transactions\",\n        \"n_in_scope\": \"transactions\",\n        \"n_in_scope_domestic\": \"transactions\",\n        \"n_in_scope_cross_border\": \"transactions\",\n        \"n_in_scope_refused_by_adyen\": \"transactions\",\n        \"n_in_scope_fraudulent_dispute\": \"transactions\",\n        \"total_fee_id384\": \"EUR\",\n        \"total_fee_id384_rate1\": \"EUR\",\n        \"delta\": \"EUR\",\n        \"abs_delta\": \"EUR\",\n        \"cross_check_delta_closed_form\": \"EUR\",\n        \"cross_check_delta_non_domestic_only\": \"EUR\",\n        \"sensitivity_total_fee_if_intracountry_also_1\": \"EUR\",\n        \"sensitivity_delta_if_intracountry_also_1\": \"EUR\",\n    },\n}\n\nsave_values(values)\nprint(\"in-scope rows:\", len(cov), \"FINAL DELTA:\", f\"{delta:.14f}\")\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T093721Z-32d3a2\\attempt_04\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "How is the fee for a single payment computed from a fee record - give the exact formula using fixed_amount and rate.",
+          "Which field is the 'relative fee' and in which unit is it expressed (basis points or percent)?",
+          "When is the intracountry value used instead of the standard rate, in which unit is it, and what should be applied when it is missing?",
+          "Is fixed_amount charged once per transaction or once per period?"
+        ],
+        "target_keys": [
+          "fee_formula",
+          "rate_unit_bps",
+          "intracountry_rule",
+          "fixed_amount_scope"
+        ]
+      },
+      {
+        "doc_id": "dabstep/payments_readme",
+        "questions": [
+          "How are year and day_of_year combined to reconstruct a calendar date (is day_of_year 1-based)?",
+          "What do acquirer_country and issuing_country represent, and are they comparable country codes?",
+          "What is eur_amount and are any rows (refused, disputed, credit) meant to be excluded from volume or fee calculations?"
+        ],
+        "target_keys": [
+          "date_reconstruction",
+          "acquirer_country_meaning",
+          "eur_amount_meaning"
+        ]
+      }
+    ],
+    "analysis_goal": "Quantify the change in the total card-processing fee that merchant Belles_cookbook_store would pay on its January 2023 payments if the relative fee (rate, in basis points) of fee record ID=384 were set to 1, i.e. delta = total fee with rate=1 minus total fee with the original rate.",
+    "analysis_steps": [
+      "Load fees.json and filter ID == 384. Save the whole record and, separately, fixed_amount, rate (relative fee, bps), intracountry and the applicability fields (card_scheme, is_credit, aci, account_type, merchant_category_code, capture_delay, monthly_volume, monthly_fraud_level). Build fee_baseline (as-is) and fee_modified (same record with rate replaced by 1).",
+      "Load merchant_data.json, filter merchant == 'Belles_cookbook_store', save account_type, merchant_category_code, capture_delay and acquirer; log whether these attributes are compatible with fee ID=384's conditions (mismatch reported as a check, not a filter).",
+      "Load payments.csv and filter merchant == 'Belles_cookbook_store' AND year == 2023 AND day_of_year between 1 and 31 (payments.csv has no date column, so year + day_of_year is the only time information; January 2023 = day_of_year 1..31). Save n_transactions_jan2023 and jan_2023_amount_eur = sum(eur_amount).",
+      "For those January 2023 rows build a per-transaction flag domestic = (issuing_country == acquirer_country) and save counts of domestic vs cross-border payments, plus the count of rows with is_refused_by_adyen == True and has_fraudulent_dispute == True as diagnostics only (no rows are removed).",
+      "Scenario A (baseline): apply the manual's formula per transaction with fee record ID=384 - fixed_amount plus (rate_used / bps_factor) * eur_amount, where rate_used = the intracountry value for domestic transactions when the manual says intracountry applies and is not null, otherwise the standard rate. Save total_fee_id384 and a per-card_scheme / per-aci breakdown of eur_amount and fees.",
+      "Scenario B (what-if): identical computation but with the relative fee replaced by 1 (rate = 1) in the fee record, keeping every other field of ID=384 unchanged. Save total_fee_id384_rate1.",
+      "Compute delta = total_fee_id384_rate1 - total_fee_id384 and also its absolute value; cross-check it against the closed form sum(eur_amount * (1 - rate)/bps_factor) over the non-domestic subset (fixed_amount cancels between the two scenarios) and confirm the two agree within 1e-9; additionally store, as a sensitivity only, the variant where the intracountry value is changed the same way.",
+      "Save every intermediate and final number (n_transactions_jan2023, jan_2023_amount_eur, domestic/cross-border counts, total_fee_id384, total_fee_id384_rate1, delta, cross-check value) into a results JSON plus a per-transaction CSV of the January 2023 rows with their computed fees, and print the final delta rounded to 14 decimals."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2023-01-01",
+    "question_period_end": "2023-01-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T093721Z-32d3a2",
+  "audit": {
+    "run_id": "20261208T093721Z-32d3a2",
+    "timestamp_utc": "2026-12-08T09:42:26+00:00",
+    "question": "In January 2023 what delta would Belles_cookbook_store pay if the relative fee of the fee with ID=384 changed to 1?\n\nAnswer format: Answer must be just a number rounded to 14 decimals. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "1871",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 305.4428026000096,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 14.579220399988117,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 11.230931500002043,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 124.11846810000134,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low->high",
+        "retries": 2
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 155.41743830000632,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.0001275000104214996,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 61282,
+    "completion_tokens": 50288,
+    "code_retries": 2,
+    "verifier_loops": 2,
+    "claims_total": 10,
+    "claims_passed": 10,
+    "traceability_rate": 1.0,
+    "external_network_calls": 10,
+    "sources_used": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 10,
+    "api_cost_usd": 0.021781,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document dabstep/manual: rate_unit_bps: no quote given",
+      "document dabstep/manual: intracountry_rule: no quote given",
+      "document dabstep/payments_readme: date_reconstruction: the value 'Not stated — the document defines `year` and `day_of_year` separately but gives no rule for combining them into a calendar date and does not state whether day_of_year is 1-based.' has a number its quote does not state",
+      "document dabstep/payments_readme: day_of_year_meaning: the value 'Day of the year of payment initiation (Numeric); basis/1-based convention not stated' has a number its quote does not state",
+      "audit: Scope error only: fee record 384 is a narrow rule (card_scheme NexPay, is_credit true, aci in [B, C]) but the code applied its rate 14 and its 0.05 EUR fixed amount to all 1201 January 2023 payments of Belles_cookbook_store (113260.42 EUR). The card_scheme / aci / is_credit match counts (359 and 69 rows) were printed and then ignored. Fix by filtering the January slice to the rows the rule actually covers, keeping the identical row set in both the as-is and rate=1 scenarios so the fixed amount cancels, then reporting the delta on that subset. Everything else - entity, units, January 2023 window, EUR/basis-point handling - is correct.",
+      "check gate: claim 'period' shows 'January 2023' but the document states 'Payment initiation year (Numeric)' (a claim holds exactly one number or date)",
+      "check gate: claim 'Month asked about (payment initiation period).' shows 'January 2023' but the document states 'Payment initiation year (Numeric)' (a claim holds exactly one number or date)"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

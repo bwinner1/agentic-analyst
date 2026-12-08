@@ -45,7 +45,8 @@ class RawTable:
 
 
 def file_kind(path: Path) -> str:
-    """'excel' for .xlsx, .xlsm and .xls; anything else is read as delimited text ('csv')."""
+    """'excel' for .xlsx, .xlsm and .xls; anything else is read as delimited text ('csv'), so machine logs
+    such as a semicolon- or tab-delimited `.txt` export import like a CSV (the Profile guesses the separator)."""
     return "excel" if path.suffix.lower() in EXCEL_SUFFIXES else "csv"
 
 

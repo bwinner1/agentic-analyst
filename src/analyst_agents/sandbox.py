@@ -1,0 +1,1008 @@
+"""Run generated analysis offline with defence in depth against model mistakes and prompt injection.
+
+Python guards and a Windows Job Object provide defence in depth. The job blocks child
+processes, caps committed memory, and kills the sandbox on close. Full isolation of
+network access and file reads requires an OS boundary. Production should use a networkless
+container or VM, or an AppContainer with explicit file permissions and no network capabilities.
+"""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import json
+import math
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .schemas import SandboxResult
+
+ALLOWED_MODULES = frozenset({
+    "duckdb", "pandas", "numpy", "matplotlib", "matplotlib.pyplot", "matplotlib.dates", "matplotlib.ticker",
+    "json", "math", "statistics", "datetime", "re", "pathlib", "collections", "itertools", "functools",
+    "calendar", "decimal", "fractions", "heapq", "bisect",
+})
+_FORBIDDEN_NAMES = frozenset({
+    "eval", "exec", "compile", "__import__", "getattr", "setattr", "delattr", "globals", "locals", "vars",
+    "input", "breakpoint", "help", "exit", "quit", "memoryview",
+})
+_FORBIDDEN_ATTRIBUTES = _FORBIDDEN_NAMES | frozenset({
+    "system", "popen", "spawnl", "spawnv", "fork", "execv", "execl", "ctypeslib", "f2py", "distutils",
+    "load_library", "read_clipboard", "to_clipboard", "read_sql", "read_sql_query", "read_sql_table",
+    "to_sql", "read_html", "install_extension", "load_extension", "_ctypes",
+    "os", "sys", "subprocess", "socket", "ctypes", "importlib", "builtins", "modules", "attrgetter",
+    "f_back", "f_builtins", "f_code", "f_globals", "f_locals", "gi_frame", "cr_frame", "ag_frame", "tb_frame",
+    "register_filesystem", "unregister_filesystem", "set_default_connection", "tofile", "memmap",
+    "io", "core", "compat", "get_engine", "read_xml", "to_xml", "style", "Styler", "from_uri",
+})
+
+
+def _forbidden_name(name: str) -> bool:
+    return name in _FORBIDDEN_NAMES or name.startswith("__")
+
+
+def _forbidden_attribute(name: str) -> bool:
+    return name in _FORBIDDEN_ATTRIBUTES or name.startswith("_")
+
+
+def validate_code(code: str) -> list[str]:
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        return [f"syntax error at line {exc.lineno}: {exc.msg}"]
+
+    problems = []
+    allowed = ", ".join(sorted(ALLOWED_MODULES))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            if isinstance(node, ast.ImportFrom) and node.level:
+                problems.append(f"line {node.lineno}: relative imports are not allowed")
+                continue
+            modules = [node.module] if isinstance(node, ast.ImportFrom) else [alias.name for alias in node.names]
+            for module in modules:
+                if module not in ALLOWED_MODULES:
+                    problems.append(f"line {node.lineno}: import of {module!r} is not allowed; allowed modules: {allowed}")
+            for alias in node.names:
+                if isinstance(node, ast.ImportFrom) and (alias.name == "*" or _forbidden_attribute(alias.name)):
+                    problems.append(f"line {node.lineno}: import of name {alias.name!r} is not allowed")
+                if alias.asname and _forbidden_name(alias.asname):
+                    problems.append(f"line {node.lineno}: alias {alias.asname!r} is not allowed")
+        elif isinstance(node, ast.Name) and _forbidden_name(node.id):
+            problems.append(f"line {node.lineno}: name {node.id!r} is not allowed")
+        elif isinstance(node, ast.Attribute) and _forbidden_attribute(node.attr):
+            problems.append(f"line {node.lineno}: attribute {node.attr!r} is not allowed")
+        elif isinstance(node, ast.MatchClass) and any(_forbidden_attribute(name) for name in node.kwd_attrs):
+            problems.append(f"line {node.lineno}: class pattern uses a forbidden attribute")
+        elif isinstance(node, ast.Constant):
+            value = node.value
+            if (isinstance(value, str) and "://" in value) or (isinstance(value, bytes) and b"://" in value):
+                problems.append(f"line {node.lineno}: URLs are not allowed; use a staged local file")
+    return problems
+
+
+def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
+    """Provide a self-contained entry point that can run under Python's isolated mode."""
+    import builtins
+    import json
+    import math
+    import os
+    import re
+    import socket
+    import sys
+    from datetime import date
+    from decimal import Decimal
+    from functools import wraps
+    from importlib import import_module
+    from pathlib import Path
+
+    import duckdb
+    import matplotlib
+    import numpy as np
+    import pandas as pd
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    arrow = {}
+    for suffix in ("", ".fs", ".parquet", ".dataset", ".csv", ".json", ".feather", ".orc", ".ipc"):
+        try:
+            arrow[suffix] = import_module("pyarrow" + suffix)
+        except ImportError:
+            continue
+    try:
+        import jinja2
+    except ImportError:
+        jinja2 = None
+
+    data = Path(os.environ["DATA_DIR"]).resolve()
+    output = Path(os.environ["OUTPUT_DIR"]).resolve()
+    readable = (data, output, *(Path(path).resolve() for path in (
+        sys.prefix, sys.base_prefix, sys.exec_prefix, os.environ["MPLCONFIGDIR"],
+    )))
+    source = (output / "analysis.py").read_text(encoding="utf-8")
+    facts_path = data / "extracted_facts.json"
+
+    def deny_network(*args, **kwargs):
+        raise PermissionError("network access is disabled in the sandbox")
+
+    for name in ("connect", "connect_ex", "sendto", "sendall"):
+        setattr(socket.socket, name, deny_network)
+    for name in ("create_connection", "getaddrinfo", "gethostbyname", "gethostbyname_ex"):
+        setattr(socket, name, deny_network)
+
+    resolve_path = Path.resolve
+
+    def check_path(path, write=False):
+        if isinstance(path, int):
+            raise PermissionError("file descriptors are disabled in the sandbox")
+        raw = str.__str__(os.fsdecode(path))
+        normalized = raw.replace("\\", "/")
+        if "\0" in raw:
+            raise PermissionError("NUL bytes are disabled in sandbox paths")
+        if "://" in normalized or normalized.startswith("//"):
+            raise PermissionError("network paths are disabled in the sandbox")
+        path = Path(raw)
+        remainder = normalized[len(path.drive):]
+        if path.drive.replace("\\", "/").startswith("//") or ":" in remainder:
+            raise PermissionError("device paths and alternate data streams are disabled in the sandbox")
+        if os.name == "nt":
+            is_reserved = getattr(os.path, "isreserved", None)
+            if (is_reserved(remainder) if is_reserved else path.is_reserved()):
+                raise PermissionError("device paths are disabled in the sandbox")
+        resolved = resolve_path(path)
+        if not any(resolved.is_relative_to(root) for root in ((output,) if write else readable)):
+            if write:
+                raise PermissionError(f"write outside OUTPUT_DIR is disabled: {raw}")
+            raise PermissionError(f"read outside the sandbox's readable roots is disabled: {raw}")
+        return resolved
+
+    def guard_open(original):
+        @wraps(original)
+        def guarded(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None,
+                    closefd=True, opener=None):
+            if opener is not None:
+                raise PermissionError("custom file openers are disabled in the sandbox")
+            if not closefd:
+                raise PermissionError("closefd=False is disabled in the sandbox")
+            return original(check_path(file, any(flag in mode for flag in "wax+")), mode,
+                            buffering, encoding, errors, newline, closefd)
+        return guarded
+
+    def guard_path_method(name, write=False, target_name=None, target_write=True):
+        original = getattr(Path, name)
+
+        @wraps(original)
+        def guarded(path, *args, **kwargs):
+            check_path(path, write)
+            if target_name:
+                target = args[0] if args else kwargs[target_name]
+                check_path(target, target_write)
+            return original(path, *args, **kwargs)
+
+        setattr(Path, name, guarded)
+
+    for name in ("write_text", "write_bytes", "unlink", "rmdir", "touch", "mkdir", "chmod", "lchmod"):
+        if hasattr(Path, name):
+            guard_path_method(name, write=True)
+    for name in ("rename", "replace", "symlink_to", "hardlink_to", "link_to", "move", "move_into",
+                 "copy", "copy_into"):
+        if hasattr(Path, name):
+            guard_path_method(name, write=name not in ("copy", "copy_into"),
+                              target_name="target_dir" if name.endswith("_into") else "target")
+    for name in ("iterdir", "glob", "rglob", "walk", "exists", "stat", "lstat", "is_file", "is_dir",
+                 "is_symlink", "is_mount", "is_junction", "resolve", "absolute", "readlink", "owner", "group"):
+        if hasattr(Path, name):
+            guard_path_method(name)
+    guard_path_method("samefile", target_name="other_path", target_write=False)
+
+    def denied_api(message):
+        def denied(*args, **kwargs):
+            raise PermissionError(message)
+        return denied
+
+    deny_home = denied_api("home directory access is disabled in the sandbox")
+    Path.expanduser = deny_home
+    Path.home = classmethod(deny_home)
+
+    # The audit hook also sees Python-mediated I/O reached indirectly through a library.
+    def audit(event, args):
+        if event == "open":
+            path, mode, flags = args
+            write_flags = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+            write_mode = isinstance(mode, str) and any(flag in mode for flag in "wax+")
+            check_path(path, write_mode or bool(flags & write_flags))
+        elif event in {"os.remove", "os.rmdir", "os.mkdir", "os.chmod", "os.chown", "os.utime", "os.truncate",
+                       "os.setxattr", "os.removexattr"}:
+            check_path(args[0], True)
+            if event in {"os.remove", "os.rmdir", "os.mkdir", "os.chmod", "os.chown", "os.utime"}:
+                if args[-1] not in (-1, None):
+                    raise PermissionError("directory file descriptors are disabled in the sandbox")
+        elif event in {"os.rename", "os.link", "os.symlink"}:
+            check_path(args[0], True)
+            check_path(args[1], True)
+            if any(fd not in (-1, None) for fd in args[2:] if type(fd) is int):
+                raise PermissionError("directory file descriptors are disabled in the sandbox")
+        elif event in {"os.listdir", "os.scandir", "os.chdir", "os.walk", "os.fwalk"}:
+            if args[0] is not None:
+                check_path(args[0])
+        elif event.startswith("socket."):
+            deny_network()
+        elif event.startswith(("subprocess.", "ctypes.", "os.exec", "os.spawn", "os.posix_spawn", "os.fork")) or event in {
+            "os.system", "os.startfile", "os.startfile/2", "os.kill", "os.killpg", "os.putenv", "os.unsetenv",
+            "winreg.OpenKey", "pickle.find_class",
+        }:
+            raise PermissionError(f"{event} is disabled in the sandbox")
+
+    missing = object()
+
+    def check_io(target, write, in_memory, canonicalize):
+        if isinstance(target, (list, tuple)):
+            checked = [check_io(item, write, in_memory, canonicalize) for item in target]
+            return tuple(checked) if isinstance(target, tuple) else checked
+        if isinstance(target, (str, bytes, os.PathLike, int)):
+            resolved = check_path(target, write)
+            return str(resolved) if canonicalize else target
+        if not isinstance(target, in_memory) and not (hasattr(target, "read") or hasattr(target, "write")):
+            raise PermissionError(f"unsupported sandbox I/O target: {type(target).__name__}")
+        return target
+
+    def guard_io(original, *, write=False, keywords=(), position=0, allow_none=False, reject_pickle=False,
+                 in_memory=(), canonicalize=False):
+        @wraps(original)
+        def guarded(*args, **kwargs):
+            if reject_pickle or kwargs.get("allow_pickle"):
+                raise PermissionError("pickle loading is disabled in the sandbox")
+            positional = len(args) > position
+            key = next((key for key in keywords if key in kwargs), None) if not positional else None
+            target = args[position] if positional else kwargs.get(key, missing)
+            if target is not missing and not (allow_none and target is None):
+                checked = check_io(target, write, in_memory, canonicalize)
+                if canonicalize:
+                    if positional:
+                        args = (*args[:position], checked, *args[position + 1:])
+                    else:
+                        kwargs[key] = checked
+            return original(*args, **kwargs)
+        return guarded
+
+    pandas_readers = (
+        "read_csv", "read_parquet", "read_excel", "read_json", "read_feather", "read_orc", "read_table",
+        "read_fwf", "read_pickle", "read_stata", "read_sas", "read_spss", "read_hdf",
+    )
+    for name in pandas_readers:
+        setattr(pd, name, guard_io(getattr(pd, name), keywords=("path", "filepath_or_buffer", "io",
+                                                              "path_or_buf", "path_or_buffer"),
+                                    reject_pickle=name == "read_pickle"))
+    pd.ExcelFile.__init__ = guard_io(pd.ExcelFile.__init__, position=1, keywords=("path_or_buffer",))
+    pd.ExcelWriter.__new__ = staticmethod(guard_io(pd.ExcelWriter.__new__, write=True, position=1,
+                                                  keywords=("path",)))
+    pd.HDFStore.__init__ = denied_api("pandas HDFStore is disabled in the sandbox")
+
+    # NumPy accepts allow_pickle positionally, so require it to stay false before loading native data.
+    original_load = np.load
+
+    def load(file, mmap_mode=None, allow_pickle=False, *args, **kwargs):
+        if allow_pickle or mmap_mode not in (None, "r"):
+            raise PermissionError("pickle loading and writable memory maps are disabled in the sandbox")
+        return original_load(file, mmap_mode, False, *args, **kwargs)
+
+    np.load = guard_io(load, keywords=("file",))
+    for name in ("loadtxt", "genfromtxt", "fromfile"):
+        setattr(np, name, guard_io(getattr(np, name), keywords=("fname", "file")))
+    for name in ("save", "savez", "savez_compressed", "savetxt"):
+        setattr(np, name, guard_io(getattr(np, name), write=True, keywords=("file", "fname")))
+
+    pandas_writers = (
+        "to_csv", "to_parquet", "to_excel", "to_json", "to_feather", "to_pickle", "to_html", "to_markdown",
+        "to_hdf", "to_stata", "to_orc", "to_latex", "to_string",
+    )
+
+    for cls in (pd.DataFrame, pd.Series):
+        for name in pandas_writers:
+            if hasattr(cls, name):
+                setattr(cls, name, guard_io(getattr(cls, name), write=True, position=1, allow_none=True,
+                                            keywords=("path", "path_or_buf", "path_or_buffer", "buf", "excel_writer"),
+                                            in_memory=(pd.ExcelWriter,)))
+
+    from pandas.core import common as pandas_common
+    from pandas.core.apply import Apply
+    from pandas.core.groupby.generic import SeriesGroupBy
+    from pandas.core.groupby.groupby import GroupBy
+    from pandas.core.window.rolling import Rolling, RollingAndExpandingMixin
+
+    def check_function_name(func):
+        if isinstance(func, str):
+            name = str.__str__(func)
+            if name.startswith("_") or name in forbidden_attributes:
+                raise PermissionError(f"pandas dispatch to {name!r} is disabled in the sandbox")
+
+    def guard_dispatch(original, position, keyword="func"):
+        @wraps(original)
+        def guarded(*args, **kwargs):
+            check_function_name(args[position] if len(args) > position else kwargs.get(keyword))
+            return original(*args, **kwargs)
+        return guarded
+
+    # Apply.apply_str inspects the attribute before delegating to _apply_str. GroupBy has
+    # additional direct lookups, and pipe also accepts a (callable, data_keyword) pair.
+    original_apply_str = Apply.apply_str
+
+    @wraps(original_apply_str)
+    def apply_str(apply):
+        check_function_name(apply.func)
+        return original_apply_str(apply)
+
+    Apply.apply_str = apply_str
+    Apply._apply_str = guard_dispatch(Apply._apply_str, 2)
+    original_transform = Apply.transform
+
+    def check_transform_functions(func):
+        if isinstance(func, dict):
+            for operation in func.values():
+                check_transform_functions(operation)
+        elif isinstance(func, (list, tuple)):
+            for operation in func:
+                check_transform_functions(operation)
+        else:
+            check_function_name(func)
+
+    @wraps(original_transform)
+    def transform(apply):
+        # pandas catches and translates exceptions from the actual transform dispatch.
+        check_transform_functions(apply.func)
+        return original_transform(apply)
+
+    Apply.transform = transform
+    GroupBy.apply = guard_dispatch(GroupBy.apply, 1)
+    GroupBy._transform = guard_dispatch(GroupBy._transform, 1)
+    SeriesGroupBy.aggregate = SeriesGroupBy.agg = guard_dispatch(SeriesGroupBy.aggregate, 1)
+    for cls in (RollingAndExpandingMixin, Rolling):
+        cls.apply = guard_dispatch(cls.apply, 1)
+    original_pipe = pandas_common.pipe
+
+    @wraps(original_pipe)
+    def pipe(obj, func, *args, **kwargs):
+        check_function_name(func[0] if isinstance(func, tuple) and func else func)
+        return original_pipe(obj, func, *args, **kwargs)
+
+    pandas_common.pipe = pipe
+    deny_eval = denied_api("pandas expression evaluation is disabled (use boolean masks instead)")
+    pd.eval = pd.DataFrame.eval = pd.DataFrame.query = pd.Series.eval = deny_eval
+    pd.DataFrame.style = property(denied_api("pandas styling is disabled in the sandbox"))
+    pd.read_xml = pd.DataFrame.to_xml = denied_api("pandas XML is disabled in the sandbox")
+    if jinja2 is not None:
+        jinja2.Environment.__init__ = denied_api("Jinja environments are disabled in the sandbox")
+
+    def check_backend(backend):
+        if not isinstance(backend, str) or str.lower(backend) != "agg":
+            raise PermissionError("only the Agg matplotlib backend is allowed in the sandbox")
+
+    original_use = matplotlib.use
+    original_switch_backend = plt.switch_backend
+
+    @wraps(original_use)
+    def use_backend(backend, *, force=True):
+        check_backend(backend)
+        return original_use("Agg", force=force)
+
+    @wraps(original_switch_backend)
+    def switch_backend(newbackend):
+        check_backend(newbackend)
+        return original_switch_backend("Agg")
+
+    matplotlib.use = use_backend
+    plt.switch_backend = switch_backend
+    original_set_rc = matplotlib.RcParams.__setitem__
+
+    def set_rc(params, key, value):
+        if key == "backend":
+            check_backend(value)
+            value = "Agg"
+        original_set_rc(params, key, value)
+
+    matplotlib.RcParams.__setitem__ = set_rc
+
+    def update_rc_in_place(params, other):
+        params.update(other)
+        return params
+
+    matplotlib.RcParams.__ior__ = update_rc_in_place
+
+    if ".fs" in arrow:
+        fs = arrow[".fs"]
+        native_fs, native_local, native_python_fs = fs.FileSystem, fs.LocalFileSystem, fs.PyFileSystem
+        deny_filesystem = denied_api("only the guarded local Arrow filesystem is allowed in the sandbox")
+
+        class LocalHandler(fs.FileSystemHandler):
+            def __init__(self, use_mmap):
+                self._local = native_local(use_mmap=use_mmap)
+
+            def get_type_name(self):
+                return "sandbox-local"
+
+            def normalize_path(self, path):
+                return check_path(path).as_posix()
+
+            def get_file_info(self, paths):
+                return self._local.get_file_info([self.normalize_path(path) for path in paths])
+
+            def get_file_info_selector(self, selector):
+                root = check_path(selector.base_dir)
+                pending = [root]
+                infos = []
+                while pending:
+                    directory = pending.pop()
+                    try:
+                        with os.scandir(directory) as entries:
+                            for entry in entries:
+                                path = self.normalize_path(entry.path)
+                                info = self._local.get_file_info(path)
+                                infos.append(info)
+                                if selector.recursive and info.type == fs.FileType.Directory and not (
+                                    entry.is_symlink() or getattr(entry, "is_junction", lambda: False)()
+                                ):
+                                    pending.append(path)
+                    except FileNotFoundError:
+                        if not selector.allow_not_found or directory != root:
+                            raise
+                return infos
+
+            def create_dir(self, path, recursive):
+                self._local.create_dir(check_path(path, True).as_posix(), recursive=recursive)
+
+            def delete_dir(self, path):
+                self._local.delete_dir(check_path(path, True).as_posix())
+
+            def delete_dir_contents(self, path, missing_dir_ok):
+                self._local.delete_dir_contents(check_path(path, True).as_posix(), missing_dir_ok=missing_dir_ok)
+
+            delete_root_dir_contents = deny_filesystem
+
+            def delete_file(self, path):
+                self._local.delete_file(check_path(path, True).as_posix())
+
+            def move(self, src, dest):
+                self._local.move(check_path(src, True).as_posix(), check_path(dest, True).as_posix())
+
+            def copy_file(self, src, dest):
+                self._local.copy_file(self.normalize_path(src), check_path(dest, True).as_posix())
+
+            def open_input_stream(self, path):
+                return self._local.open_input_stream(self.normalize_path(path))
+
+            def open_input_file(self, path):
+                return self._local.open_input_file(self.normalize_path(path))
+
+            def open_output_stream(self, path, metadata):
+                return self._local.open_output_stream(check_path(path, True).as_posix(), metadata=metadata)
+
+            def open_append_stream(self, path, metadata):
+                return self._local.open_append_stream(check_path(path, True).as_posix(), metadata=metadata)
+
+        class FileSystemType(type):
+            def __instancecheck__(cls, value):
+                return isinstance(value, native_fs)
+
+        class FileSystem(native_fs, metaclass=FileSystemType):
+            from_uri = staticmethod(deny_filesystem)
+
+        class LocalType(type):
+            def __instancecheck__(cls, value):
+                return isinstance(value, native_python_fs) and isinstance(value.handler, LocalHandler)
+
+        class LocalFileSystem(native_python_fs, metaclass=LocalType):
+            def __init__(self, *, use_mmap=False):
+                super().__init__(LocalHandler(use_mmap))
+
+            from_uri = staticmethod(deny_filesystem)
+
+        class SubTreeFileSystem(fs.SubTreeFileSystem):
+            # Arrow still uses this name in isinstance checks.
+            __init__ = deny_filesystem
+            from_uri = staticmethod(deny_filesystem)
+
+        def ensure_filesystem(filesystem, *, use_mmap=False):
+            if not isinstance(filesystem, LocalFileSystem):
+                deny_filesystem()
+            return filesystem
+
+        def resolve_filesystem(path, filesystem=None, *, memory_map=False):
+            if not isinstance(path, (str, bytes, os.PathLike)):
+                if filesystem is not None:
+                    raise ValueError("a filesystem requires a path")
+                return None, path
+            local = LocalFileSystem(use_mmap=memory_map) if filesystem is None else ensure_filesystem(filesystem)
+            return local, check_path(path).as_posix()
+
+        fs.FileSystem = FileSystem
+        fs.LocalFileSystem = LocalFileSystem
+        fs.SubTreeFileSystem = SubTreeFileSystem
+        fs._ensure_filesystem = ensure_filesystem
+        fs._resolve_filesystem_and_path = resolve_filesystem
+        for name in ("S3FileSystem", "GcsFileSystem", "HadoopFileSystem", "AzureFileSystem", "PyFileSystem",
+                     "FSSpecHandler", "resolve_s3_region", "copy_files"):
+            setattr(fs, name, deny_filesystem)
+        if ".parquet" in arrow:
+            parquet_core = arrow[".parquet"].core
+            parquet_core.LocalFileSystem = LocalFileSystem
+            parquet_core._ensure_filesystem = ensure_filesystem
+            parquet_core._resolve_filesystem_and_path = resolve_filesystem
+
+    if "" in arrow:
+        pa = arrow[""]
+        arrow_buffers = (pa.Buffer,)
+
+        def guard_arrow_file(original):
+            @wraps(original)
+            def guarded(path, mode="r", *args, **kwargs):
+                mode = str.__str__(mode)
+                checked = check_path(path, any(flag in mode for flag in "wax+"))
+                return original(str(checked), mode, *args, **kwargs)
+            return guarded
+
+        pa.OSFile = pa.lib.OSFile = guard_arrow_file(pa.OSFile)
+        pa.memory_map = pa.lib.memory_map = guard_arrow_file(pa.memory_map)
+
+        def guard_arrow_api(suffix, names, keyword, *, write=False, position=0, in_memory=arrow_buffers):
+            module = arrow.get(suffix)
+            if module is None:
+                return
+            for name in names.split():
+                original = getattr(module, name, None)
+                if original is None:
+                    continue
+                options = dict(keywords=(keyword,), write=write, in_memory=in_memory, canonicalize=True)
+                if isinstance(original, type):
+                    try:
+                        original.__init__ = guard_io(original.__init__, position=position + 1, **options)
+                    except TypeError:
+                        # Cython's native classes cannot be modified in place.
+                        setattr(module, name, guard_io(original, position=position, **options))
+                else:
+                    setattr(module, name, guard_io(original, position=position, **options))
+
+        guard_arrow_api("", "create_memory_map", "path", write=True)
+        guard_arrow_api("", "input_stream", "source")
+        guard_arrow_api("", "output_stream", "source", write=True)
+        for name in ("create_memory_map", "input_stream", "output_stream"):
+            setattr(pa.lib, name, getattr(pa, name))
+        guard_arrow_api(".parquet", "read_table read_pandas ParquetFile", "source")
+        guard_arrow_api(".parquet", "ParquetDataset", "path_or_paths")
+        guard_arrow_api(".parquet", "read_metadata read_schema", "where")
+        guard_arrow_api(".parquet", "write_table write_metadata", "where", write=True, position=1)
+        guard_arrow_api(".parquet", "ParquetWriter", "where", write=True)
+        guard_arrow_api(".parquet", "write_to_dataset", "root_path", write=True, position=1)
+        if ".dataset" in arrow:
+            dataset = arrow[".dataset"]
+            guard_arrow_api(".dataset", "dataset", "source",
+                            in_memory=(dataset.Dataset, pa.Table, pa.RecordBatch, pa.RecordBatchReader))
+        guard_arrow_api(".dataset", "parquet_dataset", "metadata_path")
+        guard_arrow_api(".dataset", "write_dataset", "base_dir", write=True, position=1)
+        guard_arrow_api(".csv", "read_csv open_csv", "input_file")
+        guard_arrow_api(".csv", "write_csv", "output_file", write=True, position=1)
+        guard_arrow_api(".csv", "CSVWriter", "sink", write=True)
+        guard_arrow_api(".json", "read_json open_json", "input_file")
+        guard_arrow_api(".feather", "FeatherDataset", "path_or_paths")
+        guard_arrow_api(".feather", "read_feather read_table", "source")
+        guard_arrow_api(".feather", "_read_table_internal", "source")
+        guard_arrow_api(".feather", "write_feather", "dest", write=True, position=1)
+        guard_arrow_api(".orc", "ORCFile read_table", "source")
+        guard_arrow_api(".orc", "ORCWriter", "where", write=True)
+        guard_arrow_api(".orc", "write_table", "where", write=True, position=1)
+        guard_arrow_api(".ipc", "open_file open_stream RecordBatchFileReader RecordBatchStreamReader", "source")
+        guard_arrow_api(".ipc", "new_file new_stream RecordBatchFileWriter RecordBatchStreamWriter", "sink", write=True)
+
+    original_connect = duckdb.connect
+    setup_execute = duckdb.DuckDBPyConnection.execute
+    original_extract = duckdb.DuckDBPyConnection.extract_statements
+
+    def connect(database=":memory:", read_only=False, config=None):
+        read_only = bool(read_only)
+        if database != ":memory:":
+            database = str(check_path(database, write=not read_only))
+        settings = {}
+        for supplied_key, value in (config or {}).items():
+            key = str.lower(supplied_key) if isinstance(supplied_key, str) else None
+            if key == "threads" and type(value) is int and 1 <= value <= 8:
+                settings[key] = value
+            elif key in ("memory_limit", "max_memory") and isinstance(value, str):
+                settings[key] = value
+            else:
+                raise PermissionError(f"DuckDB config {supplied_key!r} is disabled or has an invalid value")
+        settings.update(autoinstall_known_extensions=False, autoload_known_extensions=False,
+                        allow_unsigned_extensions=False, allow_community_extensions=False,
+                        allow_persistent_secrets=False, allowed_configs=[], temp_directory=str(output / "tmp"),
+                        secret_directory=str(output / "tmp"), home_directory=str(output))
+        connection = original_connect(database, read_only, settings)
+        # DuckDB 1.5 requires directory access to be configured on a live connection, before locking it.
+        setup_execute(connection, "SET allowed_directories = ?", [[str(data), str(output)]])
+        setup_execute(connection, "SET enable_external_access = false")
+        setup_execute(connection, "SET lock_configuration = true")
+        return connection
+
+    default_connection = connect()
+    duckdb.connect = connect
+    duckdb.set_default_connection(default_connection)
+
+    def check_sql(connection, sql):
+        for statement in original_extract(connection, sql):
+            kind = statement.type.name
+            if kind in {"ATTACH", "EXPORT", "IMPORT", "PREPARE", "EXECUTE", "EXPLAIN", "PRAGMA", "CALL", "LOAD"}:
+                raise PermissionError(f"DuckDB {kind} is disabled in the sandbox")
+            if kind != "COPY":
+                continue
+            # DuckDB's directory allowlist applies to both reads and writes. Check COPY destinations separately.
+            tokens = duckdb.tokenize(statement.query)
+            offsets = [offset for offset, _ in tokens] + [len(statement.query)]
+            depth = 0
+            for index, (offset, token_type) in enumerate(tokens):
+                token = statement.query[offset:offsets[index + 1]].strip()
+                if token == "(":
+                    depth += 1
+                elif token == ")":
+                    depth -= 1
+                elif depth == 0 and token_type.name == "keyword" and token.upper() in {"TO", "FROM"}:
+                    match = re.match(r"'((?:[^']|'')*)'", statement.query[offsets[index + 1]:])
+                    if match is None:
+                        raise PermissionError("DuckDB COPY requires a literal local file path")
+                    check_path(match[1].replace("''", "'"), write=token.upper() == "TO")
+                    break
+            else:
+                raise PermissionError("could not verify the DuckDB COPY path")
+
+    def guard_sql(original, query_position=0):
+        @wraps(original)
+        def guarded(instance, *args, **kwargs):
+            sql = args[query_position] if len(args) > query_position else next(
+                (kwargs[key] for key in ("query", "sql", "sql_query") if key in kwargs), None)
+            if isinstance(sql, duckdb.Statement):
+                sql = sql.query
+            if not isinstance(sql, str):
+                raise PermissionError("DuckDB requires SQL text in the sandbox")
+            connection = instance if isinstance(instance, duckdb.DuckDBPyConnection) else default_connection
+            check_sql(connection, sql)
+            return original(instance, *args, **kwargs)
+        return guarded
+
+    connection_cls = duckdb.DuckDBPyConnection
+    relation_cls = duckdb.DuckDBPyRelation
+    for name in ("execute", "executemany", "sql", "query", "from_query"):
+        setattr(connection_cls, name, guard_sql(getattr(connection_cls, name)))
+    relation_cls.query = guard_sql(relation_cls.query, query_position=1)
+
+    def convert_duckdb_result(original):
+        @wraps(original)
+        def convert(*args, **kwargs):
+            # Native DuckDB imports NumPy and Arrow helpers using the calling Python frame.
+            return original(*args, **kwargs)
+        return convert
+
+    for cls in (connection_cls, relation_cls):
+        for name in ("df", "to_df", "fetchdf", "fetch_df", "fetch_df_chunk", "fetchnumpy", "arrow",
+                     "fetch_arrow_reader", "fetch_arrow_table", "fetch_record_batch", "to_arrow_table",
+                     "to_arrow_reader", "pl", "tf", "torch"):
+            if hasattr(cls, name):
+                setattr(cls, name, convert_duckdb_result(getattr(cls, name)))
+
+    for cls, names, write in ((connection_cls, ("read_csv", "read_json", "read_parquet", "from_csv_auto", "from_parquet"), False),
+                              (relation_cls, ("write_csv", "to_csv", "write_parquet", "to_parquet"), True)):
+        for name in names:
+            setattr(cls, name, guard_io(getattr(cls, name), write=write, position=1,
+                                       keywords=("file_glob", "file_name", "path", "file", "path_or_buffer"),
+                                       canonicalize=True))
+    for name in ("execute", "executemany", "sql", "query", "from_query", "read_csv", "read_json", "read_parquet",
+                 "from_csv_auto", "from_parquet"):
+        setattr(duckdb, name, getattr(default_connection, name))
+    duckdb.write_csv = lambda relation, *args, **kwargs: relation.write_csv(*args, **kwargs)
+    duckdb.query_df = lambda frame, alias, query: default_connection.from_df(frame).query(alias, query)
+    for name in ("df", "fetchdf", "fetch_df", "fetch_df_chunk", "fetchnumpy", "arrow", "fetch_arrow_table",
+                 "fetch_record_batch", "to_arrow_table", "to_arrow_reader", "pl", "tf", "torch"):
+        if hasattr(duckdb, name) and hasattr(default_connection, name):
+            setattr(duckdb, name, getattr(default_connection, name))
+
+    def clean(value, allow_dict=False):
+        if value is None or value is pd.NA or value is pd.NaT:
+            return None
+        if isinstance(value, np.datetime64):
+            return None if np.isnat(value) else pd.Timestamp(value).isoformat()
+        if isinstance(value, np.timedelta64):
+            return None if np.isnat(value) else pd.Timedelta(value).isoformat()
+        if isinstance(value, pd.Timedelta):
+            return value.isoformat()
+        if isinstance(value, np.floating):
+            value = float(value)
+        if isinstance(value, np.generic):
+            value = value.item()
+        if isinstance(value, Decimal):
+            value = float(value) if value.is_finite() else None
+            if value is None:
+                return None
+        if isinstance(value, float):
+            return value if math.isfinite(value) else None
+        if isinstance(value, (bool, int, str)):
+            return value
+        if isinstance(value, date):
+            return value.isoformat()
+        if isinstance(value, np.ndarray) and value.ndim == 0:
+            return clean(value[()])
+        if isinstance(value, (list, tuple, np.ndarray, pd.Series, pd.Index)):
+            return [clean(item) for item in value]
+        if allow_dict and isinstance(value, dict) and all(isinstance(key, str) for key in value):
+            return {key: clean(item) for key, item in value.items()}
+        raise TypeError(f"unsupported computed value: {type(value).__name__}")
+
+    def save_values(values):
+        if not isinstance(values, dict) or not all(isinstance(key, str) for key in values):
+            raise TypeError("save_values requires a dict with string keys")
+        cleaned = {key: clean(value, allow_dict=key == "_units") for key, value in values.items()}
+        (output / "computed_values.json").write_text(json.dumps(cleaned, ensure_ascii=False, allow_nan=False),
+                                                      encoding="utf-8")
+
+    def save_chart(fig=None):
+        (plt.gcf() if fig is None else fig).savefig(output / "chart.png", dpi=150, bbox_inches="tight")
+
+    real_import = builtins.__import__
+    # Compiled library code borrows the analysis code's builtins for its own lazy imports (pandas'
+    # Timestamp.strftime runs `import time`) and cannot be told apart from a direct call. These harmless modules
+    # pass at run time only; the static check still refuses them in the analysis code, and the timeout bounds sleep.
+    library_lazy = frozenset({"time"})
+
+    def restricted_import(name, globals=None, locals=None, fromlist=(), level=0):
+        name = str.__str__(name) if isinstance(name, str) else None
+        if type(level) is not int or level != 0 or (name not in allowed_modules and name not in library_lazy):
+            raise PermissionError(f"import of {name!r} is disabled in the sandbox")
+        names = tuple(str.__str__(item) if isinstance(item, str) else "" for item in fromlist or ())
+        if any(not item.isidentifier() or item.startswith("_") or item in forbidden_attributes for item in names):
+            raise PermissionError(f"import from {name!r} uses a forbidden name")
+        return real_import(name, globals, locals, names, level)
+
+    analysis_builtins = {name: value for name, value in vars(builtins).items() if name not in forbidden_names}
+    analysis_builtins["__import__"] = restricted_import
+    analysis_builtins["open"] = guard_open(builtins.open)
+    sys.addaudithook(audit)
+    facts = {fact["key"]: fact for fact in json.loads(facts_path.read_text(encoding="utf-8"))} if facts_path.exists() else {}
+    namespace = {"__name__": "__main__", "__builtins__": analysis_builtins,
+                 "DATA_DIR": data, "OUTPUT_DIR": output, "FACTS": facts,
+                 "save_values": save_values, "save_chart": save_chart,
+                 # allowed modules under their usual names, so a forgotten import does not cost a repair
+                 "pd": pd, "np": np, "plt": plt, "re": re, "math": math, "json": json}
+    exec(compile(source, "analysis.py", "exec"), namespace)
+
+
+def _environment(data_dir: Path, output_dir: Path, cache_dir: Path | None) -> dict[str, str]:
+    temp = output_dir / "tmp"
+    temp.mkdir(exist_ok=True)
+    mpl = cache_dir.resolve() if cache_dir is not None else output_dir / ".mpl"
+    mpl.mkdir(parents=True, exist_ok=True)
+    env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ}
+    env.update(TEMP=str(temp), TMP=str(temp), DATA_DIR=str(data_dir), OUTPUT_DIR=str(output_dir),
+               MPLBACKEND="Agg", MPLCONFIGDIR=str(mpl), PYTHONIOENCODING="utf-8",
+               HTTP_PROXY="", HTTPS_PROXY="", http_proxy="", https_proxy="", NO_PROXY="*")
+    return env
+
+
+def _run_in_windows_job(command, *, timeout, **options) -> int:
+    import ctypes
+    from ctypes import wintypes
+
+    class BasicLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_longlong), ("PerJobUserTimeLimit", ctypes.c_longlong),
+            ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_ulonglong) for name in (
+            "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+            "ReadTransferCount", "WriteTransferCount", "OtherTransferCount",
+        )]
+
+    class ExtendedLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", BasicLimitInformation), ("IoInfo", IoCounters),
+            ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    resume = ctypes.WinDLL("ntdll").NtResumeProcess
+    resume.argtypes = (wintypes.HANDLE,)
+    resume.restype = ctypes.c_long  # NTSTATUS
+    kernel.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+    kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    for api, arguments in (
+        (kernel.SetInformationJobObject, (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)),
+        (kernel.AssignProcessToJobObject, (wintypes.HANDLE, wintypes.HANDLE)),
+        (kernel.TerminateJobObject, (wintypes.HANDLE, wintypes.UINT)),
+        (kernel.CloseHandle, (wintypes.HANDLE,)),
+    ):
+        api.argtypes = arguments
+        api.restype = wintypes.BOOL
+
+    limits = ExtendedLimitInformation()
+    JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x00000008
+    JOB_OBJECT_LIMIT_JOB_MEMORY = 0x00000200
+    JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x00000400
+    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+    limits.BasicLimitInformation.LimitFlags = (
+        JOB_OBJECT_LIMIT_ACTIVE_PROCESS | JOB_OBJECT_LIMIT_JOB_MEMORY
+        | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    )
+    limits.BasicLimitInformation.ActiveProcessLimit = 1
+    limits.JobMemoryLimit = 3 * 1024**3
+    job = kernel.CreateJobObjectW(None, None)
+    if not job:
+        raise ctypes.WinError(ctypes.get_last_error())
+    process = None
+    assigned = False
+    try:
+        job_object_extended_limit_information = 9
+        if not kernel.SetInformationJobObject(job, job_object_extended_limit_information,
+                                              ctypes.byref(limits), ctypes.sizeof(limits)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        create_suspended = 0x00000004
+        process = subprocess.Popen(command, creationflags=create_suspended, **options)
+        handle = int(process._handle)  # CPython's handle to the suspended process.
+        if not kernel.AssignProcessToJobObject(job, handle):
+            raise ctypes.WinError(ctypes.get_last_error())
+        assigned = True
+        status = resume(handle)
+        if status < 0:
+            raise OSError(f"NtResumeProcess failed with NTSTATUS 0x{status & 0xffffffff:08x}")
+        try:
+            return process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            kernel.TerminateJobObject(job, 1)
+            raise
+    finally:
+        kernel.CloseHandle(job)
+        if process is not None and process.returncode is None:
+            if not assigned:
+                process.kill()
+            process.wait()
+
+
+def _run_process(command, *, timeout, **options) -> int:
+    if os.name == "nt":
+        # A Windows venv launcher starts a second process. Run its interpreter directly
+        # and let CPython locate the same venv through its launcher environment variable.
+        if sys.prefix != sys.base_prefix:
+            options["executable"] = sys._base_executable
+            options["env"]["__PYVENV_LAUNCHER__"] = sys.executable
+        return _run_in_windows_job(command, timeout=timeout, **options)
+
+    with subprocess.Popen(command, start_new_session=True, **options) as process:
+        try:
+            return process.wait(timeout=timeout)
+        except BaseException:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            raise
+
+
+def _tail(stream) -> str:
+    # UTF-8 uses up to four bytes per character. Keep enough bytes for 8000 characters
+    # even when the first code point at the seek boundary is incomplete.
+    size = stream.seek(0, os.SEEK_END)
+    stream.seek(max(0, size - (8000 * 4 + 3)))
+    return stream.read(8000 * 4 + 3).decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")[-8000:]
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"invalid JSON number: {value}")
+
+
+def _computed_values(path: Path) -> dict[str, object]:
+    limit = 1024 * 1024
+    with path.open("rb") as stream:
+        if os.fstat(stream.fileno()).st_size > limit:
+            raise ValueError("exceeds the 1 MB size limit")
+        content = stream.read(limit + 1)
+    if len(content) > limit:
+        raise ValueError("exceeds the 1 MB size limit")
+    try:
+        values = json.loads(content.decode("utf-8"), parse_constant=_reject_json_constant)
+    except (RecursionError, ValueError) as exc:
+        raise ValueError(f"is not valid JSON: {exc}") from exc
+    if not isinstance(values, dict):
+        raise ValueError("is not a JSON object")
+    if not values:
+        raise ValueError("is empty")
+
+    def scalar(value):
+        return value is None or type(value) in (bool, int, str) or (type(value) is float and math.isfinite(value))
+
+    for key, value in values.items():
+        if key == "_units":
+            if not isinstance(value, dict) or not all(isinstance(unit, str) for unit in value.values()):
+                raise ValueError("'_units' must be an object mapping strings to strings")
+            continue
+        if key == "_sources" and (not isinstance(value, list) or not all(isinstance(item, str) for item in value)):
+            raise ValueError("'_sources' must be a list of strings")
+        if isinstance(value, list):
+            if len(value) > 1000:
+                raise ValueError(f"{key!r} exceeds the 1000-item list limit")
+            if not all(scalar(item) for item in value):
+                raise ValueError(f"{key!r} must contain only JSON scalars and finite numbers")
+        elif not scalar(value):
+            raise ValueError(f"{key!r} must be a JSON scalar or a flat list of scalars, with finite numbers")
+    return values
+
+
+def execute(code: str, data_dir: Path, output_dir: Path, *, timeout_sec: float = 30.0,
+            cache_dir: Path | None = None) -> SandboxResult:
+    output_dir = output_dir.resolve()
+    data_dir = data_dir.resolve()
+    result = SandboxResult(success=False, code=code, output_dir=str(output_dir))
+    problems = validate_code(code)
+    if problems:
+        result.error = "validation: " + "; ".join(problems)
+        return result
+    if output_dir.is_relative_to(data_dir) or data_dir.is_relative_to(output_dir):
+        result.error = "DATA_DIR and OUTPUT_DIR must be separate directories"
+        return result
+
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        if any(output_dir.iterdir()):
+            result.error = "OUTPUT_DIR must be empty"
+            return result
+        with (output_dir / "analysis.py").open("x", encoding="utf-8") as script:
+            script.write(code)
+        runner = output_dir / "_runner.py"
+        arguments = ", ".join(repr(tuple(sorted(items))) for items in (
+            ALLOWED_MODULES, _FORBIDDEN_NAMES, _FORBIDDEN_ATTRIBUTES,
+        ))
+        runner.write_text(inspect.getsource(_run_analysis) + f"\n_arguments = ({arguments})\n_run_analysis(*_arguments)\n",
+                          encoding="utf-8")
+        env = _environment(data_dir, output_dir, cache_dir)
+    except OSError as exc:
+        result.error = f"sandbox setup failed: {exc}"
+        return result
+
+    start = time.perf_counter()
+    try:
+        with (output_dir / "stdout.txt").open("x+b") as stdout, (output_dir / "stderr.txt").open("x+b") as stderr:
+            try:
+                returncode = _run_process([sys.executable, "-I", "-X", "utf8", str(runner)], cwd=output_dir,
+                                          timeout=timeout_sec, stdin=subprocess.DEVNULL, stdout=stdout,
+                                          stderr=stderr, env=env)
+            finally:
+                result.stdout, result.stderr = _tail(stdout), _tail(stderr)
+    except subprocess.TimeoutExpired:
+        result.error = f"timeout after {timeout_sec:g} s (the script was stopped)"
+        return result
+    except OSError as exc:
+        result.error = f"sandbox failed to start: {exc}"
+        return result
+    finally:
+        result.duration_sec = time.perf_counter() - start
+        chart = output_dir / "chart.png"
+        if chart.is_file() and chart.resolve().is_relative_to(output_dir):
+            result.chart_path = str(chart)
+
+    values_path = output_dir / "computed_values.json"
+    if returncode:
+        details = result.stderr.strip().splitlines()
+        result.error = f"exit code {returncode}" + (f": {details[-1]}" if details else "")
+    elif not values_path.is_file() or not values_path.resolve().is_relative_to(output_dir):
+        result.error = "computed_values.json missing"
+    else:
+        try:
+            result.computed_values = _computed_values(values_path)
+        except OSError as exc:
+            result.error = f"computed_values.json could not be read: {exc}"
+        except ValueError as exc:
+            result.error = f"computed_values.json {exc}"
+        else:
+            result.success = True
+    return result

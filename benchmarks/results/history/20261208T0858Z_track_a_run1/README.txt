@@ -1,0 +1,1 @@
+Track A run 1 (verifier=high, before D20 and BEFORE the Gate C de-leak of prompts). Re-scored with the tightened Gate C scorer: unchanged, 10/10 verdicts, 15/15 numbers, 10/10 traceable, median 90.5 s. Its prompts contained Hero Case example values (Gate C finding), so it is not the official result.

@@ -1,0 +1,1 @@
+Q01 and Q02 of this arm failed with "the model could not be reached: Connection error" while the laptop had no network: the Windows WLAN log shows the Wi-Fi disconnected at 14:54:40 and reconnected at 15:26:01 (8003 / 8001 events). Because this was a verified local network outage, not a model failure, each got one re-run; these files are the failed attempts.

@@ -1,0 +1,407 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "Needs analyst review",
+  "summary_markdown": "I could not verify this answer, so I am not showing it. An analyst should review the run (the fact-check and the run's trace show the details). What failed: 1 number(s) in the draft did not match what the code computed; 1 number(s) or date(s) in the draft had no verified source.",
+  "recommended_action": null,
+  "verdict_badge": "INCONCLUSIVE",
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "Fraud rate on volume, 2023",
+      "shown_value": "9.1%",
+      "computed_value": "9.13395",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L169",
+      "kind": "code_computed",
+      "source_key": "fraud_rate_percent",
+      "note": ""
+    },
+    {
+      "label": "Fraudulent volume",
+      "shown_value": "115,108.5 EUR",
+      "computed_value": "115109",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L174",
+      "kind": "code_computed",
+      "source_key": "fraudulent_volume_eur",
+      "note": ""
+    },
+    {
+      "label": "Total volume",
+      "shown_value": "1,260,227.2 EUR",
+      "computed_value": "1.26023e+06",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L173",
+      "kind": "code_computed",
+      "source_key": "total_volume_eur",
+      "note": ""
+    },
+    {
+      "label": "Transactions",
+      "shown_value": "13,805",
+      "computed_value": "13805",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L171",
+      "kind": "code_computed",
+      "source_key": "total_count",
+      "note": ""
+    },
+    {
+      "label": "Disputed transactions",
+      "shown_value": "1,105",
+      "computed_value": "1105",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L170",
+      "kind": "code_computed",
+      "source_key": "disputed_count",
+      "note": ""
+    },
+    {
+      "label": "Worst month",
+      "shown_value": "2023-08",
+      "computed_value": "2023-01, 2023-02, 2023-03, 2023-04, 2023-05, 2023-06, 2023-07, 2023-08, 2023-09, 2023-10, 2023-11, 2023-12",
+      "passed": false,
+      "source_file": "DABStep · merchant_data.json, DABStep · payments.csv, DABStep · fees.json, DABStep · manual.md",
+      "reference": "analysis.py:L207",
+      "kind": "code_computed",
+      "source_key": "monthly_labels",
+      "note": "the code computed 2023-01, 2023-02, 2023-03, 2023-04, 2023-05, 2023-06, 2023-07, 2023-08, 2023-09, 2023-10, 2023-11, 2023-12"
+    },
+    {
+      "label": "Peak monthly fraud rate",
+      "shown_value": "10.2%",
+      "computed_value": "10.2197",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · merchant_data.json, DABStep · fees.json, DABStep · manual.md",
+      "reference": "analysis.py:L188",
+      "kind": "code_computed",
+      "source_key": "peak_month_fraud_rate_percent",
+      "note": ""
+    },
+    {
+      "label": "Average monthly volume",
+      "shown_value": "105,018.9 EUR",
+      "computed_value": "105019",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L172",
+      "kind": "code_computed",
+      "source_key": "monthly_volume_eur",
+      "note": ""
+    },
+    {
+      "label": "Year covered",
+      "shown_value": "2023",
+      "computed_value": "2023",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · merchant_data.json, DABStep · fees.json, DABStep · manual.md",
+      "reference": "analysis.py:L198",
+      "kind": "code_computed",
+      "source_key": "years_covered",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "fraud_rate_definition",
+      "value": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "monthly_fraud_level_rule_format_example",
+      "value": "'7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent",
+      "numeric_value": null,
+      "unit": "percent range (example)",
+      "verbatim_quote": "For example '7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": "euros (formula, no values given)",
+      "verbatim_quote": "The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {
+    "fraud_rate_percent": 9.133950753228477,
+    "disputed_count": 1105,
+    "total_count": 13805,
+    "monthly_volume_eur": 105018.93166666666,
+    "total_volume_eur": 1260227.18,
+    "fraudulent_volume_eur": 115108.53,
+    "fraud_rate_definition": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+    "fraud_level_band": "7.2%-7.7%; 7.7%-8.3%; <7.2%; >8.3%",
+    "fine_rate_bps": null,
+    "fine_fixed_amount": null,
+    "threshold_percent": null,
+    "threshold_percent_candidates_percent": [],
+    "fine_fixed_amount_candidates_eur": [],
+    "fine_rate_bps_candidates": [],
+    "manual_wide_amount_candidates_eur": [],
+    "manual_wide_bps_candidates": [],
+    "n_genuine_fraud_penalty_lines": 0,
+    "n_penalty_word_lines": 3,
+    "notation_example_band_context": "'7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent",
+    "peak_month_fraud_rate_percent": 10.219726583030713,
+    "margin_to_threshold_percent": null,
+    "monthly_volume_avg_eur": 105018.93166666666,
+    "n_month_buckets_present": 12,
+    "n_years_covered": 1,
+    "merchant_category_code": 5812,
+    "merchant_account_type": "H",
+    "merchant_capture_delay": "immediate",
+    "merchant_acquirers": "dagoberts_geldpakhuis, bank_of_springfield",
+    "card_schemes_in_transactions": [
+      "GlobalCard",
+      "NexPay",
+      "SwiftCharge",
+      "TransactPlus"
+    ],
+    "years_covered": [
+      "2023"
+    ],
+    "n_fees_rows_matched": 118,
+    "monthly_volume_bands_in_fees": [
+      "100k-1m",
+      "1m-5m",
+      "<100k",
+      ">5m"
+    ],
+    "fee_formula": "fee = fixed_amount + rate * transaction_value / 10000",
+    "fraud_rate_by_year_percent": [
+      "2023: 9.1340% (n=13805)"
+    ],
+    "fraud_rate_by_year_value_list": [
+      9.133950753228477
+    ],
+    "fraud_rate_by_month_percent": [
+      "2023-01: 9.6563% (n=1238)",
+      "2023-02: 8.4958% (n=1018)",
+      "2023-03: 7.7170% (n=1153)",
+      "2023-04: 9.9154% (n=1129)",
+      "2023-05: 10.1302% (n=1194)",
+      "2023-06: 8.4283% (n=1110)",
+      "2023-07: 7.2232% (n=1212)",
+      "2023-08: 10.2197% (n=1218)",
+      "2023-09: 8.7325% (n=1196)",
+      "2023-10: 8.9285% (n=1131)",
+      "2023-11: 10.1553% (n=1125)",
+      "2023-12: 9.8164% (n=1081)"
+    ],
+    "monthly_fraud_rate_percent_list": [
+      9.656337806870875,
+      8.49584308595019,
+      7.7170146454179935,
+      9.91536305561669,
+      10.130159752931956,
+      8.428316320032492,
+      7.223230539901435,
+      10.219726583030713,
+      8.73248541340186,
+      8.92846572588869,
+      10.155265789391215,
+      9.816362406135426
+    ],
+    "monthly_transaction_count_list": [
+      1238,
+      1018,
+      1153,
+      1129,
+      1194,
+      1110,
+      1212,
+      1218,
+      1196,
+      1131,
+      1125,
+      1081
+    ],
+    "monthly_labels": [
+      "2023-01",
+      "2023-02",
+      "2023-03",
+      "2023-04",
+      "2023-05",
+      "2023-06",
+      "2023-07",
+      "2023-08",
+      "2023-09",
+      "2023-10",
+      "2023-11",
+      "2023-12"
+    ],
+    "penalty_lines_found": [
+      "- **Use Retry Strategies that Consider Cost and Penalties**: Implement retry strategies that balance cost and penalties to avoid downgrades.",
+      "To avoid penalties and increased costs, it is crucial to maintain a chargeback rate below the desired levels of total transactions. Regularly monitor the chargeback rate and take corrective action when it exceeds accepta",
+      "Ensure that your organization complies with the latest Payment Card Industry Data Security Standard (PCI DSS). Failure to comply can result in significant penalties, including:"
+    ],
+    "verdict": "INCONCLUSIVE",
+    "final_answer": "Not Applicable",
+    "_sources": [
+      "files/merchant_data.json",
+      "files/payments.csv",
+      "files/fees.json",
+      "files/manual.md"
+    ],
+    "_units": {
+      "fraud_rate_percent": "%",
+      "peak_month_fraud_rate_percent": "%",
+      "margin_to_threshold_percent": "%",
+      "threshold_percent": "%",
+      "threshold_percent_candidates_percent": "%",
+      "monthly_volume_eur": "EUR",
+      "monthly_volume_avg_eur": "EUR",
+      "total_volume_eur": "EUR",
+      "fraudulent_volume_eur": "EUR",
+      "fine_fixed_amount": "EUR",
+      "fine_fixed_amount_candidates_eur": "EUR",
+      "manual_wide_amount_candidates_eur": "EUR",
+      "fine_rate_bps": "bps",
+      "fine_rate_bps_candidates": "bps",
+      "manual_wide_bps_candidates": "bps"
+    }
+  },
+  "generated_code": "import json\nimport re\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nMERCH = \"Martinis_Fine_Steakhouse\"\n\n# --- 1. merchant profile -------------------------------------------------\nmdf = pd.DataFrame(json.loads((DATA_DIR / \"files/merchant_data.json\").read_text()))\nmrow = mdf[mdf[\"merchant\"] == MERCH]\nprint(\"merchant profile rows:\", len(mrow))\nm = mrow.iloc[0]\nmcc = int(m[\"merchant_category_code\"])\naccount_type = str(m[\"account_type\"])\ncapture_delay = str(m[\"capture_delay\"])\nacquirers = \", \".join(str(x) for x in list(m[\"acquirer\"]))\nprint(\"mcc\", mcc, \"acct\", account_type, \"delay\", capture_delay, \"acquirers\", acquirers)\n\n# --- 2./3. transactions, fraud rate on VOLUME (fraudulent EUR / total EUR) ---\npay = pd.read_csv(DATA_DIR / \"files/payments.csv\")\nprint(\"payments rows:\", len(pay))\nsub = pay[pay[\"merchant\"] == MERCH].copy()\ntotal_count = int(len(sub))\nprint(\"merchant transaction rows:\", total_count)\n\ndisputed_mask = sub[\"has_fraudulent_dispute\"].astype(bool) if total_count else pd.Series(dtype=bool)\ndisputed_count = int(disputed_mask.sum())\ntotal_volume_eur = float(sub[\"eur_amount\"].sum())\nfraud_volume_eur = float(sub.loc[disputed_mask, \"eur_amount\"].sum())\nyears = sorted(int(v) for v in sub[\"year\"].unique()) if total_count else []\nfraud_rate_percent = (100.0 * fraud_volume_eur / total_volume_eur) if total_volume_eur > 0 else None\nprint(\"years\", years, \"total volume EUR\", round(total_volume_eur, 2),\n      \"fraudulent volume EUR\", round(fraud_volume_eur, 2),\n      \"volume fraud rate %\", fraud_rate_percent, \"disputed tx\", disputed_count)\n\n# --- 4. fraud rate per year and per month bucket (volume based) ----------\nby_year, year_rates = [], []\nfor y in years:\n    sy = sub[sub[\"year\"] == y]\n    dm = sy[\"has_fraudulent_dispute\"].astype(bool)\n    tv = float(sy[\"eur_amount\"].sum())\n    fv = float(sy.loc[dm, \"eur_amount\"].sum())\n    r = (100.0 * fv / tv) if tv > 0 else None\n    year_rates.append(r)\n    by_year.append(\"%d: %s%% (n=%d)\" % (y, \"None\" if r is None else \"%.4f\" % r, len(sy)))\nprint(\"by year:\", by_year)\n\nmonth_labels, month_rates, month_counts = [], [], []\nby_month = []\nif total_count:\n    dates = pd.to_datetime(sub[\"year\"].astype(str) + \"-01-01\") + pd.to_timedelta(sub[\"day_of_year\"] - 1, unit=\"D\")\n    lab = [str(d.year) + \"-\" + \"%02d\" % d.month for d in dates]\n    tmp = pd.DataFrame({\"label\": lab, \"amt\": sub[\"eur_amount\"].astype(float),\n                        \"disputed\": sub[\"has_fraudulent_dispute\"].astype(bool)})\n    for label, g in tmp.groupby(\"label\"):\n        tv = float(g[\"amt\"].sum())\n        fv = float(g.loc[g[\"disputed\"], \"amt\"].sum())\n        r = (100.0 * fv / tv) if tv > 0 else None\n        month_labels.append(label)\n        month_rates.append(r)\n        month_counts.append(int(len(g)))\n        by_month.append(\"%s: %s%% (n=%d)\" % (label, \"None\" if r is None else \"%.4f\" % r, len(g)))\nprint(\"month buckets present:\", len(month_labels))\nvalid_rates = [r for r in month_rates if r is not None]\npeak_month_rate = max(valid_rates) if valid_rates else None\nprint(\"peak month fraud rate %:\", peak_month_rate)\n\nn_month_buckets = len(month_labels)\nmonthly_volume_eur = (total_volume_eur / n_month_buckets) if n_month_buckets else None\nprint(\"month buckets:\", n_month_buckets, \"-> avg monthly volume EUR:\", monthly_volume_eur)\n\n# --- 5. fees.json entries applicable to this merchant --------------------\nfdf = pd.DataFrame(json.loads((DATA_DIR / \"files/fees.json\").read_text()))\nschemes = sorted(set(str(s) for s in sub[\"card_scheme\"].unique())) if total_count else []\nmask = fdf[\"merchant_category_code\"].map(lambda L: mcc in [int(x) for x in list(L)]) & fdf[\"card_scheme\"].isin(schemes)\nfe = fdf[mask]\nprint(\"schemes:\", schemes, \"fee rows matched:\", len(fe))\nbands = sorted(set(str(b) for b in fe[\"monthly_fraud_level\"].dropna()))\nvolumes = sorted(set(str(v) for v in fe[\"monthly_volume\"].dropna()))\nprint(\"fraud-level bands:\", bands, \"monthly volume bands:\", volumes)\n\n# --- 6. manual.md: only GENUINE penalty sentences may define the threshold ---\nmanual = (DATA_DIR / \"files/manual.md\").read_text()\nlines = [l.strip() for l in manual.splitlines() if l.strip()]\npenalty_lines = [l for l in lines if re.search(r\"\\bfines?\\b|\\bfined\\b|\\bpenalt(y|ies)\\b|\\bpenalis(e|ed|ing)\\b\", l, re.IGNORECASE)]\ntrigger_lines = [l for l in penalty_lines\n                 if re.search(r\"\\bfraud\", l, re.IGNORECASE)\n                 and re.search(r\"[0-9]+(?:\\.[0-9]+)?\\s*%\", l)\n                 and re.search(r\"exceed|above|more than|higher than|greater than|at least|threshold|trigger|when|if\", l, re.IGNORECASE)\n                 and not re.search(r\"means that|for example|e\\.g\\.|is defined as\", l, re.IGNORECASE)]\nprint(\"penalty-word lines:\", len(penalty_lines), \"genuine fraud-penalty trigger lines:\", len(trigger_lines))\nfor l in penalty_lines[:10]:\n    print(\"  PEN:\", l[:160])\n\n\ndef pcts(txt_lines):\n    out = []\n    for l in txt_lines:\n        out.extend(float(x) for x in re.findall(r\"([0-9]+(?:\\.[0-9]+)?)\\s*%\", l))\n    return out\n\n\ndef amounts(txt_lines):\n    out = []\n    for l in txt_lines:\n        out.extend(float(x.replace(\",\", \"\")) for x in re.findall(r\"€\\s*([0-9][0-9.,]*)\", l))\n        out.extend(float(x.replace(\",\", \"\")) for x in re.findall(r\"([0-9][0-9.,]*)\\s*(?:EUR|euros?)\", l, re.IGNORECASE))\n    return out\n\n\ndef bpsvals(txt_lines):\n    out = []\n    for l in txt_lines:\n        out.extend(float(x) for x in re.findall(r\"([0-9]+(?:\\.[0-9]+)?)\\s*(?:bps|basis points?)\", l, re.IGNORECASE))\n    return out\n\n\ntp = pcts(trigger_lines)\nam = amounts(trigger_lines)\nbp = bpsvals(trigger_lines)\nthreshold_percent = tp[0] if tp else None\nfine_fixed_amount = am[0] if am else None\nfine_rate_bps = bp[0] if bp else None\nprint(\"threshold candidates:\", tp, \"fine amounts:\", am, \"bps:\", bp)\nprint(\"manual-wide amounts:\", amounts(lines)[:8], \"manual-wide bps:\", bpsvals(lines)[:8])\n# the notation example band is NOT a threshold: keep it only as context\nexample_band = FACTS[\"monthly_fraud_level_rule_format_example\"][\"value\"]\n\n# --- verdict ------------------------------------------------------------\nif threshold_percent is None:\n    verdict = \"INCONCLUSIVE\"\n    answer = \"Not Applicable\"\n    margin = None\nelse:\n    danger = fraud_rate_percent is not None and fraud_rate_percent >= threshold_percent\n    verdict = \"YES\" if danger else \"NO\"\n    answer = \"yes\" if danger else \"no\"\n    margin = (float(fraud_rate_percent) - threshold_percent) if fraud_rate_percent is not None else None\nprint(\"verdict:\", verdict, answer, \"threshold:\", threshold_percent)\nfraud_level_band = \"; \".join(bands[:6]) if bands else \"none matched\"\n\n# --- 8. chart -----------------------------------------------------------\nfig, ax = plt.subplots(figsize=(9, 4))\nif month_labels:\n    xs = list(range(len(month_labels)))\n    ax.plot(xs, [0 if r is None else r for r in month_rates], marker=\"o\",\n            label=\"Fraud rate (fraudulent EUR / total EUR)\")\n    ax.set_xticks(xs)\n    ax.set_xticklabels(month_labels, rotation=45)\n    if peak_month_rate is not None:\n        pi = month_rates.index(peak_month_rate)\n        ax.scatter([pi], [peak_month_rate], color=\"darkred\", zorder=5,\n                   label=\"peak %.2f%%\" % peak_month_rate)\n    ax.set_xlabel(\"month bucket (from year and day_of_year)\")\n    ax.set_ylabel(\"fraud rate (% of volume)\")\n    if threshold_percent is not None:\n        ax.axhline(threshold_percent, color=\"red\", linestyle=\"--\",\n                   label=\"manual high-fraud threshold %s%%\" % threshold_percent)\n    else:\n        ax.text(0.02, 0.95, \"No high-fraud fine threshold documented in manual.md\",\n                transform=ax.transAxes, va=\"top\", color=\"darkred\")\nelse:\n    ax.text(0.5, 0.5, \"No transactions for %s\" % MERCH, ha=\"center\", transform=ax.transAxes)\nax.set_title(\"Martinis_Fine_Steakhouse fraud rate per month vs. high-fraud threshold\")\nax.legend()\nsave_chart(fig)\n\nsave_values({\n    \"fraud_rate_percent\": fraud_rate_percent,\n    \"disputed_count\": disputed_count,\n    \"total_count\": total_count,\n    \"monthly_volume_eur\": float(monthly_volume_eur) if monthly_volume_eur is not None else None,\n    \"total_volume_eur\": float(total_volume_eur),\n    \"fraudulent_volume_eur\": float(fraud_volume_eur),\n    \"fraud_rate_definition\": FACTS[\"fraud_rate_definition\"][\"value\"],\n    \"fraud_level_band\": fraud_level_band,\n    \"fine_rate_bps\": fine_rate_bps,\n    \"fine_fixed_amount\": fine_fixed_amount,\n    \"threshold_percent\": threshold_percent,\n    \"threshold_percent_candidates_percent\": [float(x) for x in tp],\n    \"fine_fixed_amount_candidates_eur\": [float(x) for x in am],\n    \"fine_rate_bps_candidates\": [float(x) for x in bp],\n    \"manual_wide_amount_candidates_eur\": [float(x) for x in amounts(lines)[:8]],\n    \"manual_wide_bps_candidates\": [float(x) for x in bpsvals(lines)[:8]],\n    \"n_genuine_fraud_penalty_lines\": len(trigger_lines),\n    \"n_penalty_word_lines\": len(penalty_lines),\n    \"notation_example_band_context\": example_band,\n    \"peak_month_fraud_rate_percent\": peak_month_rate,\n    \"margin_to_threshold_percent\": margin,\n    \"monthly_volume_avg_eur\": float(monthly_volume_eur) if monthly_volume_eur is not None else None,\n    \"n_month_buckets_present\": n_month_buckets,\n    \"n_years_covered\": len(years),\n    \"merchant_category_code\": mcc,\n    \"merchant_account_type\": account_type,\n    \"merchant_capture_delay\": capture_delay,\n    \"merchant_acquirers\": acquirers,\n    \"card_schemes_in_transactions\": schemes,\n    \"years_covered\": [str(y) for y in years],\n    \"n_fees_rows_matched\": int(len(fe)),\n    \"monthly_volume_bands_in_fees\": volumes,\n    \"fee_formula\": FACTS[\"fee_formula\"][\"value\"],\n    \"fraud_rate_by_year_percent\": by_year,\n    \"fraud_rate_by_year_value_list\": [None if r is None else float(r) for r in year_rates],\n    \"fraud_rate_by_month_percent\": by_month,\n    \"monthly_fraud_rate_percent_list\": [None if r is None else float(r) for r in month_rates],\n    \"monthly_transaction_count_list\": [int(x) for x in month_counts],\n    \"monthly_labels\": month_labels,\n    \"penalty_lines_found\": [l[:220] for l in penalty_lines[:8]],\n    \"verdict\": verdict,\n    \"final_answer\": answer,\n    \"_sources\": [\"files/merchant_data.json\", \"files/payments.csv\", \"files/fees.json\", \"files/manual.md\"],\n    \"_units\": {\n        \"fraud_rate_percent\": \"%\",\n        \"peak_month_fraud_rate_percent\": \"%\",\n        \"margin_to_threshold_percent\": \"%\",\n        \"threshold_percent\": \"%\",\n        \"threshold_percent_candidates_percent\": \"%\",\n        \"monthly_volume_eur\": \"EUR\",\n        \"monthly_volume_avg_eur\": \"EUR\",\n        \"total_volume_eur\": \"EUR\",\n        \"fraudulent_volume_eur\": \"EUR\",\n        \"fine_fixed_amount\": \"EUR\",\n        \"fine_fixed_amount_candidates_eur\": \"EUR\",\n        \"manual_wide_amount_candidates_eur\": \"EUR\",\n        \"fine_rate_bps\": \"bps\",\n        \"fine_rate_bps_candidates\": \"bps\",\n        \"manual_wide_bps_candidates\": \"bps\",\n    },\n})\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/payments",
+      "dabstep/merchant_data",
+      "dabstep/fees",
+      "dabstep/manual"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "How is the monthly fraud rate (share of transactions with a fraudulent dispute) defined for a merchant?",
+          "What fraud-rate bands / fraud levels exist and which band counts as 'high fraud'?",
+          "What fine or surcharge (fixed amount and rate) applies per fraud level, and what monthly volume band or capture delay / account type conditions apply to it?"
+        ],
+        "target_keys": [
+          "fraud_rate_definition",
+          "high_fraud_rate_threshold_percent",
+          "fraud_level_bands",
+          "fraud_fine_fixed_amount_chf",
+          "fraud_fine_rate_bps",
+          "fraud_fine_conditions_months"
+        ]
+      }
+    ],
+    "analysis_goal": "Determine whether Martinis_Fine_Steakhouse's observed fraud rate crosses the 'high fraud' threshold that triggers a high-fraud-rate fine.",
+    "analysis_steps": [
+      "Load files/merchant_data.json and take the row with merchant == 'Martinis_Fine_Steakhouse' to record its capture_delay, account_type, merchant_category_code and acquirer list.",
+      "Load files/payments.csv and filter to merchant == 'Martinis_Fine_Steakhouse'; report transaction count, year values covered and sum of eur_amount as the volume base.",
+      "Compute the merchant's fraud rate: mean of has_fraudulent_dispute over that filtered subset, expressed as a percent; also count fraudulent disputes.",
+      "Compute the same fraud rate per year and per day_of_year (12-month bucket) for the merchant so trend is available, keeping only dates inside the dataset coverage.",
+      "Load files/fees.json and select the entries whose merchant_category_code list contains the merchant's category code (from merchant_data.json) and whose card_scheme values appear in the merchant's transactions, to read the applicable fraud-level and fine conditions.",
+      "Load the thresholds and fine amounts extracted from files/manual.md (doc_task keys) and compare the merchant's computed fraud rate and monthly volume band against them.",
+      "Save every intermediate and result number to files/outputs/steakhouse_fraud_assessment.json: fraud_rate_percent, disputed_count, total_count, monthly_volume_eur, fraud_level_band, fine_rate_bps, fine_fixed_amount.",
+      "Produce one chart: files/outputs/steakhouse_fraud_rate_by_month.png showing the merchant's fraud rate per period against the manual's high-fraud threshold line; verdict is 'yes' if the observed or trended fraud rate reaches the fine threshold, else 'no'."
+    ],
+    "expected_verdict_type": "binary_claim",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T091830Z-c8d899",
+  "audit": {
+    "run_id": "20261208T091830Z-c8d899",
+    "timestamp_utc": "2026-12-08T09:22:31+00:00",
+    "question": "Is Martinis_Fine_Steakhouse in danger of getting a high-fraud rate fine?\n\nAnswer format: Answer must be just either yes or no. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "70",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "needs_analyst_review",
+    "verdict_badge": "INCONCLUSIVE",
+    "total_duration_sec": 241.425002199976,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 8.724979099992197,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 3.230643199989572,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 94.66237129998626,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low->high",
+        "retries": 2
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 134.67356429999927,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00010859998292289674,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 62127,
+    "completion_tokens": 40931,
+    "code_retries": 2,
+    "verifier_loops": 2,
+    "claims_total": 9,
+    "claims_passed": 8,
+    "traceability_rate": 1.0,
+    "external_network_calls": 10,
+    "sources_used": [
+      "dabstep/payments",
+      "dabstep/merchant_data",
+      "dabstep/fees",
+      "dabstep/manual"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 10,
+    "api_cost_usd": 0.018463,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "audit: Fix the volume labelling: n_years is the count of distinct years (1), so monthly_volume_avg_eur equals the raw annual total. Either divide volume_eur by the number of month buckets actually present (len(month_labels) = 12) and name it monthly_volume_avg_eur, or rename both keys to total_volume_eur_2023 / annual_volume_eur and drop the 'monthly' label. The fraud-rate verdict is unaffected.",
+      "audit: verdict_logic FAIL: threshold_percent = 7.7 % is not a documented fine trigger — it is the lower bound of the notation example \"'7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent\" (fact:monthly_fraud_level_rule_format_example), picked up through the `or pcts(fine_lines) or pcts(fraud_lines)` fallback; the code's own trigger scan is empty and no fine amount or bps figure exists anywhere in the manual, and the fine-line filter matches 'define(d)' via the bare substring 'fine'. Remove those fallbacks, use a word-boundary fine/penalty filter, and only accept a threshold from a genuine penalty sentence; if none exists, set threshold_percent=None, verdict='INCONCLUSIVE', answer='Not Applicable', and null out margin_to_threshold_percent. Also compute the fraud rate on VOLUME (fraudulent € / total €, per fact:fraud_rate_definition) rather than disputed count / transaction count, and drop the 'or peak month ≥ threshold' branch. entity, units, date_window and data_loss pass.",
+      "check gate: claim 'Fraud band quoted in the rulebook as a notation example' shows '7.7 %-8.3 %' but the document states \"'7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent\" (a claim holds exactly one number or date)",
+      "check gate: the number 7.7 in the answer is not backed by a verified claim",
+      "check gate: the number -8.3 in the answer is not backed by a verified claim",
+      "check gate: claim 'Worst month' shows '2023-08' but the code computed 2023-01, 2023-02, 2023-03, 2023-04, 2023-05, 2023-06, 2023-07, 2023-08, 2023-09, 2023-10, 2023-11, 2023-12 (a claim holds exactly one number or date)",
+      "check gate: the number 08 in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

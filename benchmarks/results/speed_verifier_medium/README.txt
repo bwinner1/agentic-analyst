@@ -1,0 +1,1 @@
+PARTIAL speed arm (--effort verifier=medium, same code as Track A run 5). Stopped at 4/10 questions by the user decision D35 ("speed is not as important"), not because of its results: Q01 149 s, Q02 49 s, Q03 51 s, Q04 98 s, all four correct. Not a benchmark result; kpi_summary.md here covers only the questions run.

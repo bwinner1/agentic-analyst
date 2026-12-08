@@ -1,0 +1,472 @@
+{
+  "status": "answered",
+  "verdict_title": "NO - Overheating Claim Not Supported",
+  "summary_markdown": "Sensor S-402 peaked at **71.4 °C**, which is **13.6 °C** below the rated operating maximum of **85.0 °C** and **23.6 °C** below the short-term surge limit of **95.0 °C**. There were **0 readings** above either limit in the whole logged period, and the sensor reported no faults. The hall it sits in was at most **28.2 °C**, far too cool to drive the sensor hot. The heat explanation in the supplier's claim of **CHF 18,500** is therefore not supported.",
+  "recommended_action": "Reply declining the thermal-overload claim and ask the supplier to re-examine the failure against the mechanical shock logged on the Line 3 press before any payment is agreed.",
+  "verdict_badge": "CLAIM REJECTED",
+  "final_answer": "No - S-402 peaked at 71.4 degC (p95 65.5 degC) on 1-14 Sep 2026, 13.6 degC below the 85.0 degC rated maximum and 23.6 degC below the 95.0 degC trip limit; 0 readings exceeded either limit, so the claimed thermal overload is not supported.",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "Highest temperature recorded by sensor S-402",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L119",
+      "kind": "code_computed",
+      "source_key": "s402_temp_max_c",
+      "note": ""
+    },
+    {
+      "label": "Margin below the rated continuous operating maximum",
+      "shown_value": "13.6 °C",
+      "computed_value": "13.6",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L127",
+      "kind": "code_computed",
+      "source_key": "margin_below_max_operating_temp_c",
+      "note": ""
+    },
+    {
+      "label": "Rated continuous operating maximum from the datasheet",
+      "shown_value": "85.0 °C",
+      "computed_value": "85",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L120",
+      "kind": "code_computed",
+      "source_key": "max_operating_temp_c",
+      "note": ""
+    },
+    {
+      "label": "Margin below the short-term surge limit",
+      "shown_value": "23.6 °C",
+      "computed_value": "23.6",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L128",
+      "kind": "code_computed",
+      "source_key": "margin_below_peak_trip_temp_c",
+      "note": ""
+    },
+    {
+      "label": "Short-term surge limit from the datasheet",
+      "shown_value": "95.0 °C",
+      "computed_value": "95",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L120",
+      "kind": "code_computed",
+      "source_key": "peak_or_trip_temp_c",
+      "note": ""
+    },
+    {
+      "label": "Number of logged readings above the rated operating maximum",
+      "shown_value": "0",
+      "computed_value": "0",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L121",
+      "kind": "code_computed",
+      "source_key": "readings_above_max_operating_temp",
+      "note": ""
+    },
+    {
+      "label": "Warmest hall air temperature where the sensor is installed",
+      "shown_value": "28.2 °C",
+      "computed_value": "28.2",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, Facilities · hall_climate_bms.csv",
+      "reference": "analysis.py:L145",
+      "kind": "code_computed",
+      "source_key": "hall_3_max_ambient_temp_c",
+      "note": ""
+    },
+    {
+      "label": "Amount in dispute on the supplier claim",
+      "shown_value": "CHF 18,500",
+      "computed_value": "18500",
+      "passed": true,
+      "source_file": "supplier_claim_letter.pdf",
+      "reference": "analysis.py:L164",
+      "kind": "code_computed",
+      "source_key": "disputed_amount_chf",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "max_operating_temp_c",
+      "value": "+85.0 °C",
+      "numeric_value": 85.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "min_operating_temp_c",
+      "value": "-20.0 °C",
+      "numeric_value": -20.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "peak_or_trip_temp_c",
+      "value": "95.0 °C (< 5 min)",
+      "numeric_value": 95.0,
+      "unit": "°C",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "peak_temp_duration_min",
+      "value": "< 5 min",
+      "numeric_value": null,
+      "unit": "min",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "limits_apply_scope",
+      "value": "Limits apply to all models in the series when mounted as specified.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Limits apply to all models in the series when mounted as specified.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "warranty_period_months",
+      "value": "24 months",
+      "numeric_value": 24.0,
+      "unit": "months",
+      "verbatim_quote": "Warranty Period: 24 months",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "claim_number",
+      "value": "Claim #WC-2026-884",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Claim #WC-2026-884",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claim_sensor_id",
+      "value": "S-402",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Sensor: S-402",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claim_equipment",
+      "value": "Line 3 Hydraulic Press",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Equipment: Line 3 Hydraulic Press",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "reported_failure_date",
+      "value": "2026-09-14",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Reported failure date: 2026-09-14",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "supplier_stated_cause",
+      "value": "thermal overload exceeding the rated operating temperature",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The damage is consistent with thermal overload exceeding the rated operating temperature.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "disputed_amount_chf",
+      "value": "CHF 18,500",
+      "numeric_value": 18500.0,
+      "unit": "CHF",
+      "verbatim_quote": "The amount in dispute is CHF 18,500.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "letter_date",
+      "value": "2026-10-07",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "7 October 2026",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {
+    "s402_rows": 1273,
+    "s402_log_start": "2026-09-01 00:00:00",
+    "s402_log_end": "2026-09-14 06:00:00",
+    "s402_temp_min_c": 54.8,
+    "s402_temp_mean_c": 61.145090337784744,
+    "s402_temp_p95_c": 65.5,
+    "s402_temp_max_c": 71.4,
+    "s402_temp_max_time": "2026-09-12 14:15:00",
+    "max_operating_temp_c": 85.0,
+    "peak_or_trip_temp_c": 95.0,
+    "readings_above_max_operating_temp": 0,
+    "minutes_above_max_operating_temp": 0.0,
+    "first_reading_above_max_operating_temp": null,
+    "readings_above_peak_trip_temp": 0,
+    "minutes_above_peak_trip_temp": 0.0,
+    "first_reading_above_peak_trip_temp": null,
+    "margin_below_max_operating_temp_c": 13.599999999999994,
+    "margin_below_peak_trip_temp_c": 23.599999999999994,
+    "last48h_rows": 217,
+    "last48h_max_temp_c": 71.4,
+    "last48h_max_temp_time": "2026-09-12 14:15:00",
+    "last48h_p95_temp_c": 67.25999999999999,
+    "last48h_readings_above_max_operating_temp": 0,
+    "last48h_readings_above_peak_trip_temp": 0,
+    "distinct_status_values": "OK",
+    "non_ok_readings": 0,
+    "non_ok_readings_last48h": 0,
+    "sensor_hall": "Hall_3",
+    "hall_1_max_ambient_temp_c": 24.5,
+    "hall_1_max_ambient_temp_time": "2026-09-04 14:00:00",
+    "hall_1_mean_ambient_temp_c": 21.027380952380952,
+    "hall_1_max_humidity_pct": 61.2,
+    "hall_1_mean_humidity_pct": 50.825825825825824,
+    "corr_s402_vs_hall1_ambient": 0.9281374521553069,
+    "corr_s402_vs_hall1_humidity": -0.8675886090348208,
+    "hall_1_max_ambient_temp_c_last48h": 23.8,
+    "hall_3_max_ambient_temp_c": 28.2,
+    "hall_3_max_ambient_temp_time": "2026-09-05 15:00:00",
+    "hall_3_mean_ambient_temp_c": 22.85982142857143,
+    "hall_3_max_humidity_pct": 56.5,
+    "hall_3_mean_humidity_pct": 47.912797619047616,
+    "corr_s402_vs_hall3_ambient": 0.9121545572674571,
+    "corr_s402_vs_hall3_humidity": -0.8421422778569847,
+    "hall_3_max_ambient_temp_c_last48h": 25.6,
+    "ambient_limit_facts_available": false,
+    "work_orders_in_window": 9,
+    "corrective_inspection_orders_within_7d": 5,
+    "work_order_cost_within_7d_chf": 2225.75,
+    "work_order_downtime_within_7d_min": 395.0,
+    "work_orders_total_cost_chf": 3565.75,
+    "work_orders_total_downtime_min": 570.0,
+    "work_order_lines": [
+      "WO-9025 | 2026-08-28 | Corrective | Replaced worn coupling insert | 640.75 CHF | 85.0 min | within7d_corrective_inspection=False",
+      "WO-9029 | 2026-09-02 | Preventive | Cleaned coils and changed filters | 345.5 CHF | 45.0 min | within7d_corrective_inspection=False",
+      "WO-9030 | 2026-09-03 | Inspection | Checked cylinder pressure and seals | 205.0 CHF | 25.0 min | within7d_corrective_inspection=False",
+      "WO-9032 | 2026-09-05 | Preventive | Verified reference probe offset | 148.75 CHF | 20.0 min | within7d_corrective_inspection=False",
+      "WO-9035 | 2026-09-08 | Inspection | Checked probe lead and connector | 110.0 CHF | 15.0 min | within7d_corrective_inspection=True",
+      "WO-9038 | 2026-09-10 | Inspection | Reviewed high temperature alarm and checked probe seating | 215.75 CHF | 35.0 min | within7d_corrective_inspection=True",
+      "WO-9041 | 2026-09-12 | Corrective | Line 3 press vibration mount recalibration - high mechanical shock noted | 1240.0 CHF | 95.0 min | within7d_corrective_inspection=True",
+      "WO-9044 | 2026-09-13 | Inspection | Hydraulic press seal inspection | 280.0 CHF | 40.0 min | within7d_corrective_inspection=True",
+      "WO-9048 | 2026-09-14 | Corrective | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim | 380.0 CHF | 210.0 min | within7d_corrective_inspection=True"
+    ],
+    "supplier_stated_cause": "thermal overload exceeding the rated operating temperature",
+    "claim_number": "Claim #WC-2026-884",
+    "reported_failure_date": "2026-09-14",
+    "disputed_amount_chf": 18500.0,
+    "warranty_period_months": 24.0,
+    "verdict": "REJECTED",
+    "final_answer": "No - S-402 peaked at 71.4 degC (p95 65.5 degC) on 1-14 Sep 2026, 13.6 degC below the 85.0 degC rated maximum and 23.6 degC below the 95.0 degC trip limit; 0 readings exceeded either limit, so the claimed thermal overload is not supported.",
+    "_sources": [
+      "tables/production_sensor_s402.parquet",
+      "tables/facilities_hall_climate.parquet",
+      "tables/maintenance_pm_orders.parquet",
+      "extracted_facts.json"
+    ],
+    "_units": {
+      "s402_temp_min_c": "degC",
+      "s402_temp_mean_c": "degC",
+      "s402_temp_p95_c": "degC",
+      "s402_temp_max_c": "degC",
+      "max_operating_temp_c": "degC",
+      "peak_or_trip_temp_c": "degC",
+      "margin_below_max_operating_temp_c": "degC",
+      "margin_below_peak_trip_temp_c": "degC",
+      "last48h_max_temp_c": "degC",
+      "last48h_p95_temp_c": "degC",
+      "minutes_above_max_operating_temp": "min",
+      "minutes_above_peak_trip_temp": "min",
+      "hall_1_max_ambient_temp_c": "degC",
+      "hall_3_max_ambient_temp_c": "degC",
+      "hall_1_max_ambient_temp_c_last48h": "degC",
+      "hall_3_max_ambient_temp_c_last48h": "degC",
+      "hall_1_mean_ambient_temp_c": "degC",
+      "hall_3_mean_ambient_temp_c": "degC",
+      "hall_1_max_humidity_pct": "percent",
+      "hall_3_max_humidity_pct": "percent",
+      "hall_1_mean_humidity_pct": "percent",
+      "hall_3_mean_humidity_pct": "percent",
+      "work_order_cost_within_7d_chf": "CHF",
+      "work_orders_total_cost_chf": "CHF",
+      "work_orders_total_downtime_min": "min",
+      "work_order_downtime_within_7d_min": "min",
+      "disputed_amount_chf": "CHF",
+      "warranty_period_months": "months"
+    }
+  },
+  "generated_code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\n# ---------- 1. S-402 temperature log ----------\ns = pd.read_parquet(DATA_DIR / \"tables/production_sensor_s402.parquet\")\nprint(\"s402 rows all:\", len(s))\ns = s[(s[\"record\"] == \"S-402\") & (s[\"time\"] >= \"2026-09-01 00:00\") & (s[\"time\"] <= \"2026-09-14 23:00\")].copy()\ns = s.sort_values(\"time\").reset_index(drop=True)\nprint(\"s402 rows filtered:\", len(s), s[\"time\"].min(), s[\"time\"].max())\n\nt_min = float(s[\"temperature_c\"].min())\nt_mean = float(s[\"temperature_c\"].mean())\nt_p95 = float(s[\"temperature_c\"].quantile(0.95))\nimax = int(s[\"temperature_c\"].idxmax())\nt_max = float(s.loc[imax, \"temperature_c\"])\nt_max_time = str(s.loc[imax, \"time\"])\n\nrated_max = FACTS[\"max_operating_temp_c\"][\"numeric_value\"]\nrated_trip = FACTS[\"peak_or_trip_temp_c\"][\"numeric_value\"]\nprint(\"rated max operating:\", rated_max, \"trip:\", rated_trip, \"peak:\", t_max)\n\nabove_rated = s[s[\"temperature_c\"] > rated_max]\nabove_trip = s[s[\"temperature_c\"] > rated_trip]\n# quarter-hourly cadence -> 15 min per reading above the limit\nmins_above_rated = float(len(above_rated)) * 15.0\nmins_above_trip = float(len(above_trip)) * 15.0\nfirst_rated = str(above_rated[\"time\"].min()) if len(above_rated) else None\nfirst_trip = str(above_trip[\"time\"].min()) if len(above_trip) else None\n\n# ---------- 2. last 48 h before reported failure ----------\nwin = s[s[\"time\"] >= \"2026-09-12 00:00\"]\nprint(\"rows in last 48h window:\", len(win))\nwin_max = float(win[\"temperature_c\"].max()) if len(win) else None\nwin_max_time = str(win.loc[win[\"temperature_c\"].idxmax(), \"time\"]) if len(win) else None\nwin_p95 = float(win[\"temperature_c\"].quantile(0.95)) if len(win) else None\nwin_above_rated = int((win[\"temperature_c\"] > rated_max).sum())\nwin_above_trip = int((win[\"temperature_c\"] > rated_trip).sum())\nstatuses = sorted(set(s[\"status\"].astype(str)))\nnon_ok = int((s[\"status\"].astype(str) != \"OK\").sum())\nnon_ok_win = int((win[\"status\"].astype(str) != \"OK\").sum()) if len(win) else 0\n\n# ---------- 3. hall ambient ----------\nclim = pd.read_parquet(DATA_DIR / \"tables/facilities_hall_climate.parquet\")\nclim = clim[clim[\"record\"].isin([\"Hall_1\", \"Hall_3\"]) & (clim[\"time\"] >= \"2026-09-01 00:00\") & (clim[\"time\"] <= \"2026-09-14 23:00\")]\nprint(\"climate rows:\", len(clim))\ns_hourly = s.set_index(\"time\")[\"temperature_c\"].resample(\"h\").mean().dropna()\n\ncorr = {}\nfor hall in [\"Hall_1\", \"Hall_3\"]:\n    h = clim[clim[\"record\"] == hall].set_index(\"time\").resample(\"h\").mean(numeric_only=True)\n    m = pd.concat([s_hourly.rename(\"s402\"), h], axis=1).dropna()\n    print(hall, \"merged rows:\", len(m))\n    corr[hall] = {\n        \"max_ambient_temp_c\": float(h[\"ambient_temp_c\"].max()),\n        \"max_time\": str(h[\"ambient_temp_c\"].idxmax()),\n        \"mean_ambient_temp_c\": float(h[\"ambient_temp_c\"].mean()),\n        \"max_humidity_pct\": float(h[\"humidity_pct\"].max()),\n        \"mean_humidity_pct\": float(h[\"humidity_pct\"].mean()),\n        \"corr_temp_ambient\": float(m[\"s402\"].corr(m[\"ambient_temp_c\"])) if len(m) > 2 else None,\n        \"corr_temp_humidity\": float(m[\"s402\"].corr(m[\"humidity_pct\"])) if len(m) > 2 else None,\n        \"merged_rows\": len(m),\n    }\n    # ambient window check (last 48 h)\n    hw = h[h.index >= \"2026-09-12 00:00\"]\n    corr[hall][\"max_ambient_temp_c_last48h\"] = float(hw[\"ambient_temp_c\"].max()) if len(hw) else None\n\n# ---------- 4. maintenance work orders ----------\nwo = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\ns402_halls = sorted(set(wo[wo[\"record\"] == \"S-402\"][\"hall\"].astype(str)))\nprint(\"halls for S-402 orders:\", s402_halls)\nsensor_hall = \"Hall_3\" if \"Hall_3\" in s402_halls else (s402_halls[0] if s402_halls else \"Hall_3\")\nwo_f = wo[(wo[\"record\"] == \"S-402\") | (wo[\"hall\"] == sensor_hall)]\nwo_f = wo_f[(wo_f[\"time\"] >= \"2026-08-25\") & (wo_f[\"time\"] <= \"2026-09-14 23:00\")].sort_values(\"time\")\nprint(\"work orders in window:\", len(wo_f), \"hall used:\", sensor_hall)\nwo_lines = []\nflag_recent = 0\nrecent_cost = 0.0\nrecent_downtime = 0.0\nfor _, r in wo_f.iterrows():\n    recent = (r[\"time\"] >= pd.Timestamp(\"2026-09-07\")) and (r[\"time\"] <= pd.Timestamp(\"2026-09-14 23:00\")) and r[\"work_type\"] in (\"Corrective\", \"Inspection\")\n    if recent:\n        flag_recent += 1\n        recent_cost += float(r[\"cost_chf\"])\n        recent_downtime += float(r[\"downtime_min\"])\n    wo_lines.append(\"{} | {} | {} | {} | {} CHF | {} min | within7d_corrective_inspection={}\".format(\n        r[\"order_id\"], r[\"time\"].date(), r[\"work_type\"], r[\"notes\"], float(r[\"cost_chf\"]), float(r[\"downtime_min\"]), recent))\nwo_total_cost = float(wo_f[\"cost_chf\"].sum())\nwo_total_downtime = float(wo_f[\"downtime_min\"].sum())\nprint(\"wo total cost CHF:\", wo_total_cost, \"downtime min:\", wo_total_downtime, \"flagged:\", flag_recent)\n\n# ---------- 5. chart ----------\nfig, ax = plt.subplots(figsize=(9, 4))\nax.plot(s[\"time\"], s[\"temperature_c\"], lw=1.0, color=\"tab:blue\", label=\"S-402 temperature_c\")\nax.axhline(rated_max, linestyle=\"--\", color=\"orange\", label=f\"Rated max operating {rated_max} degC\")\nax.axhline(rated_trip, linestyle=\"--\", color=\"red\", label=f\"Peak / trip {rated_trip} degC\")\nax.axvline(pd.Timestamp(\"2026-09-14\"), linestyle=\":\", color=\"grey\", label=\"Reported failure 2026-09-14\")\nax.plot(pd.Timestamp(t_max_time), [t_max], \"o\", color=\"black\", label=f\"Peak {t_max} degC\")\nax.set_title(\"S-402 sensor temperature vs. datasheet limits, 1-14 September 2026\")\nax.set_xlabel(\"date\"); ax.set_ylabel(\"temperature (degC)\")\nax.legend(loc=\"lower left\", fontsize=8)\nfig.autofmt_xdate()\nsave_chart(fig)\n\n# ---------- 6. verdict ----------\nverdict = \"REJECTED\" if (len(above_trip) == 0 and t_max < rated_max) else \"CONFIRMED\"\nfinal = (f\"No - S-402 peaked at {t_max} degC (p95 {t_p95:.1f} degC) on 1-14 Sep 2026, \"\n         f\"{rated_max - t_max:.1f} degC below the {rated_max} degC rated maximum and \"\n         f\"{rated_trip - t_max:.1f} degC below the {rated_trip} degC trip limit; \"\n         f\"0 readings exceeded either limit, so the claimed thermal overload is not supported.\")\nif len(above_trip) > 0 or t_max >= rated_max:\n    final = (f\"Yes - S-402 reached {t_max} degC, with {len(above_rated)} readings above {rated_max} degC and \"\n             f\"{len(above_trip)} above the {rated_trip} degC trip limit.\")\n\nvalues = {\n    \"s402_rows\": int(len(s)),\n    \"s402_log_start\": str(s[\"time\"].min()), \"s402_log_end\": str(s[\"time\"].max()),\n    \"s402_temp_min_c\": t_min, \"s402_temp_mean_c\": t_mean, \"s402_temp_p95_c\": t_p95,\n    \"s402_temp_max_c\": t_max, \"s402_temp_max_time\": t_max_time,\n    \"max_operating_temp_c\": float(rated_max), \"peak_or_trip_temp_c\": float(rated_trip),\n    \"readings_above_max_operating_temp\": int(len(above_rated)),\n    \"minutes_above_max_operating_temp\": mins_above_rated,\n    \"first_reading_above_max_operating_temp\": first_rated,\n    \"readings_above_peak_trip_temp\": int(len(above_trip)),\n    \"minutes_above_peak_trip_temp\": mins_above_trip,\n    \"first_reading_above_peak_trip_temp\": first_trip,\n    \"margin_below_max_operating_temp_c\": float(rated_max - t_max),\n    \"margin_below_peak_trip_temp_c\": float(rated_trip - t_max),\n    \"last48h_rows\": int(len(win)),\n    \"last48h_max_temp_c\": win_max, \"last48h_max_temp_time\": win_max_time,\n    \"last48h_p95_temp_c\": win_p95,\n    \"last48h_readings_above_max_operating_temp\": win_above_rated,\n    \"last48h_readings_above_peak_trip_temp\": win_above_trip,\n    \"distinct_status_values\": \"; \".join(statuses),\n    \"non_ok_readings\": non_ok, \"non_ok_readings_last48h\": non_ok_win,\n    \"sensor_hall\": sensor_hall,\n    \"hall_1_max_ambient_temp_c\": corr[\"Hall_1\"][\"max_ambient_temp_c\"],\n    \"hall_1_max_ambient_temp_time\": corr[\"Hall_1\"][\"max_time\"],\n    \"hall_1_mean_ambient_temp_c\": corr[\"Hall_1\"][\"mean_ambient_temp_c\"],\n    \"hall_1_max_humidity_pct\": corr[\"Hall_1\"][\"max_humidity_pct\"],\n    \"hall_1_mean_humidity_pct\": corr[\"Hall_1\"][\"mean_humidity_pct\"],\n    \"corr_s402_vs_hall1_ambient\": corr[\"Hall_1\"][\"corr_temp_ambient\"],\n    \"corr_s402_vs_hall1_humidity\": corr[\"Hall_1\"][\"corr_temp_humidity\"],\n    \"hall_1_max_ambient_temp_c_last48h\": corr[\"Hall_1\"][\"max_ambient_temp_c_last48h\"],\n    \"hall_3_max_ambient_temp_c\": corr[\"Hall_3\"][\"max_ambient_temp_c\"],\n    \"hall_3_max_ambient_temp_time\": corr[\"Hall_3\"][\"max_time\"],\n    \"hall_3_mean_ambient_temp_c\": corr[\"Hall_3\"][\"mean_ambient_temp_c\"],\n    \"hall_3_max_humidity_pct\": corr[\"Hall_3\"][\"max_humidity_pct\"],\n    \"hall_3_mean_humidity_pct\": corr[\"Hall_3\"][\"mean_humidity_pct\"],\n    \"corr_s402_vs_hall3_ambient\": corr[\"Hall_3\"][\"corr_temp_ambient\"],\n    \"corr_s402_vs_hall3_humidity\": corr[\"Hall_3\"][\"corr_temp_humidity\"],\n    \"hall_3_max_ambient_temp_c_last48h\": corr[\"Hall_3\"][\"max_ambient_temp_c_last48h\"],\n    \"ambient_limit_facts_available\": False,\n    \"work_orders_in_window\": int(len(wo_f)),\n    \"corrective_inspection_orders_within_7d\": flag_recent,\n    \"work_order_cost_within_7d_chf\": recent_cost,\n    \"work_order_downtime_within_7d_min\": recent_downtime,\n    \"work_orders_total_cost_chf\": wo_total_cost,\n    \"work_orders_total_downtime_min\": wo_total_downtime,\n    \"work_order_lines\": wo_lines,\n    \"supplier_stated_cause\": FACTS[\"supplier_stated_cause\"][\"value\"],\n    \"claim_number\": FACTS[\"claim_number\"][\"value\"],\n    \"reported_failure_date\": FACTS[\"reported_failure_date\"][\"value\"],\n    \"disputed_amount_chf\": FACTS[\"disputed_amount_chf\"][\"numeric_value\"],\n    \"warranty_period_months\": FACTS[\"warranty_period_months\"][\"numeric_value\"],\n    \"verdict\": verdict,\n    \"final_answer\": final,\n    \"_sources\": [\"tables/production_sensor_s402.parquet\", \"tables/facilities_hall_climate.parquet\",\n                 \"tables/maintenance_pm_orders.parquet\", \"extracted_facts.json\"],\n    \"_units\": {\n        \"s402_temp_min_c\": \"degC\", \"s402_temp_mean_c\": \"degC\", \"s402_temp_p95_c\": \"degC\", \"s402_temp_max_c\": \"degC\",\n        \"max_operating_temp_c\": \"degC\", \"peak_or_trip_temp_c\": \"degC\",\n        \"margin_below_max_operating_temp_c\": \"degC\", \"margin_below_peak_trip_temp_c\": \"degC\",\n        \"last48h_max_temp_c\": \"degC\", \"last48h_p95_temp_c\": \"degC\",\n        \"minutes_above_max_operating_temp\": \"min\", \"minutes_above_peak_trip_temp\": \"min\",\n        \"hall_1_max_ambient_temp_c\": \"degC\", \"hall_3_max_ambient_temp_c\": \"degC\",\n        \"hall_1_max_ambient_temp_c_last48h\": \"degC\", \"hall_3_max_ambient_temp_c_last48h\": \"degC\",\n        \"hall_1_mean_ambient_temp_c\": \"degC\", \"hall_3_mean_ambient_temp_c\": \"degC\",\n        \"hall_1_max_humidity_pct\": \"percent\", \"hall_3_max_humidity_pct\": \"percent\",\n        \"hall_1_mean_humidity_pct\": \"percent\", \"hall_3_mean_humidity_pct\": \"percent\",\n        \"work_order_cost_within_7d_chf\": \"CHF\", \"work_orders_total_cost_chf\": \"CHF\",\n        \"work_orders_total_downtime_min\": \"min\", \"work_order_downtime_within_7d_min\": \"min\",\n        \"disputed_amount_chf\": \"CHF\", \"warranty_period_months\": \"months\",\n    },\n}\nsave_values(values)\nprint(\"peak\", t_max, \"above rated\", len(above_rated), \"above trip\", len(above_trip), verdict)\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T115826Z-120722\\attempt_01\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [
+      "quality/supplier_claim_letter_2",
+      "procurement/s402_sensor_datasheet_2"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "procurement/s402_sensor_datasheet_2",
+        "questions": [
+          "What is the maximum continuous operating temperature for the S-402 model?",
+          "Is there a specified trip, alarm or short-term peak temperature limit, and how long may the sensor be above the rated limit?",
+          "What ambient temperature and humidity range is the S-402 housing rated for?",
+          "Does the datasheet state which conditions (e.g. over-temperature, overheating of the monitored equipment) are excluded from warranty or are consistent with thermal damage?"
+        ],
+        "target_keys": [
+          "max_operating_temp_c",
+          "peak_or_trip_temp_c",
+          "rated_ambient_min_c",
+          "rated_ambient_max_c",
+          "rated_humidity_max_pct",
+          "warranty_overtemp_exclusion"
+        ]
+      },
+      {
+        "doc_id": "quality/supplier_claim_letter_2",
+        "questions": [
+          "Which sensor, equipment and line does claim #WC-2026-884 cover, and what is the reported failure date?",
+          "What cause does the supplier state for the damage?",
+          "What measurements, readings or evidence does the supplier cite to support the thermal explanation?",
+          "What does the letter conclude or request (warranty acceptance, rejection, further testing), and what is the letter date?"
+        ],
+        "target_keys": [
+          "claim_number",
+          "claim_sensor_id",
+          "reported_failure_date",
+          "supplier_stated_cause",
+          "supplier_cited_evidence",
+          "letter_conclusion"
+        ]
+      }
+    ],
+    "analysis_goal": "Check whether S-402's logged temperature_c actually reached or exceeded the datasheet's rated/trip temperature before the reported failure on 2026-09-14, and whether any other factor (hall ambient conditions or maintenance work) better explains the claimed thermal failure.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet, filter record == 'S-402' and time between 2026-09-01 00:00 and 2026-09-14 23:00; compute min, mean, p95 and max of temperature_c plus the timestamp of the maximum (save as s402_temp_stats).",
+      "Compare s402 max and p95 temperature_c against the datasheet facts max_operating_temp_c and peak_or_trip_temp_c; count and time-stamp every reading above each limit and total minutes above the limit (save s402_limit_exceedances).",
+      "Isolate the last 48 h before the reported failure date (time >= 2026-09-12 00:00) and report max temperature_c and any limit exceedance in that window; also list distinct status values and count of non-OK readings.",
+      "Load tables/facilities_hall_climate.parquet for record in ('Hall_1','Hall_3') over the same window, resample hourly ambient_temp_c and humidity_pct, and correlate with S-402 temperature_c; test whether rated_ambient_max_c / rated_humidity_max_pct were exceeded in the sensor's hall (save ambient_vs_sensor).",
+      "Load tables/maintenance_pm_orders.parquet, filter record == 'S-402' or the hall the sensor belongs to, time between 2026-08-25 and 2026-09-14; list order_id, work_type, notes, cost_chf, downtime_min and flag Corrective/Inspection orders within 7 days before 2026-09-14 (save s402_work_orders).",
+      "Assemble a verdict table with: supplier_stated_cause, s402 max/p95 temperature_c, datasheet limits, count/minutes above limits, ambient maxima, and the relevant work orders.",
+      "Save every computed number (s402_temp_stats, s402_limit_exceedances, ambient_vs_sensor, s402_work_orders, doc facts) to one results file for checking.",
+      "Draw one chart: S-402 temperature_c over 2026-09-01 to 2026-09-14 with horizontal lines for max_operating_temp_c and peak_or_trip_temp_c and a vertical marker at the reported failure date 2026-09-14."
+    ],
+    "expected_verdict_type": "binary_claim",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-14"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T115826Z-120722",
+  "audit": {
+    "run_id": "20261208T115826Z-120722",
+    "timestamp_utc": "2026-12-08T12:00:20+00:00",
+    "question": "Supplier says the sensor broke because it was too hot. True?",
+    "question_id": "Q01",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "CLAIM REJECTED",
+    "total_duration_sec": 114.28523339997628,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 25.863841700018384,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 5.7447724000085145,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 41.11701809999067,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 41.06667879995075,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00010599999222904444,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 27711,
+    "completion_tokens": 13391,
+    "code_retries": 0,
+    "verifier_loops": 1,
+    "claims_total": 8,
+    "claims_passed": 8,
+    "traceability_rate": 1.0,
+    "external_network_calls": 6,
+    "sources_used": [
+      "hero/production-sensor-s402",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders",
+      "quality/supplier_claim_letter_2",
+      "procurement/s402_sensor_datasheet_2"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 6,
+    "api_cost_usd": 0.006483,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document quality/supplier_claim_letter_2: letter_conclusion: the value 'Warranty coverage declined on the basis of thermal overload; the disputed amount is CHF 18,500; supplier requests the controller export and service records covering the days before the failure and will retain the returned unit pending reply' has a number its quote does not state",
+      "check gate: the number 14 in the answer is not backed by a verified claim",
+      "check gate: the number 8 in the answer is not backed by a verified claim",
+      "check gate: the date '10 September' in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

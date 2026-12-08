@@ -1,0 +1,240 @@
+# Decision log (autonomous choices by Claude) — for the Gemini Neon audit at Review Gate C
+
+Each entry: decision · why · source it rests on (plan section / transcript / measurement) · status.
+The reviewer should flag any entry that rests on a rule Claude invented rather than on the plan, the transcript,
+the code's contracts or a measurement.
+
+## Phase 3 / Gate B
+D1. Check Gate: every number in title/summary/action must equal a verified claim's number (value, sign, percent),
+    or restate a question number with the same unit; dates must match part by part; a claim holds exactly one
+    number or date (also for text claims); the tokenizer fails closed (any visible digit is checked).
+    Why: plan non-negotiable "100% code-computed numbers verified by the Check Gate"; Gate B rounds 1-4.
+D2. OVERRULED REVIEWER: `final_answer` and `verdict` stay allowed claim source keys.
+    Why: they are code-computed values like any other; the real risk (one claim backing several numbers) is
+    closed by D1's one-figure-per-claim rule. Rests on: plan's definition of computed_values / final_answer.
+D3. OVERRULED REVIEWER: a computed YES/NO does not constrain the verdict badge; only CONFIRMED/REJECTED/
+    INCONCLUSIVE do. Why: "Did any sensor exceed?" YES = SPEC EXCEEDED, "Is it within spec?" YES = WITHIN SPEC, so
+    polarity depends on the question; the model audit's verdict_logic check judges it.
+D4. Identifiers (upper-case codes S-402, WO-9041), file names and entity names (record labels like Hall_3, and
+    capitalized 'Word N' names from the question/documents, not led by function or quantity words, not followed by
+    a unit) are not quantities. Why: honest answers name sensors/lines; without this every answer fails Gate 1.
+D5. Code-repair budget (3) is per run, not per audit loop; effort escalates to high from the run's 2nd repair.
+    Rests on: plan "bounded loops (3 code retries, 2 verify loops), effort escalation high from 2nd repair".
+D6. A chart is returned only for an answered run. Why: a chart from a run that failed the gates is unverified
+    evidence shown to a manager.
+D7. A clarifying question whose numbers/dates are not in the question or catalog is replaced by a plain one.
+    Why: non-negotiable "no unchecked numbers" extended to the only other model-written text a manager sees.
+D8. Cloud runs show measured API cost (USD) or "n/a", never the local CHF estimate. Why: honesty of the cost KPI.
+
+## Phase 4
+D9. In the cloud, the analyst agents keep their own default model (qwen/qwen4-35b-a3b) instead of the sidebar's
+    import-agent model, unless the manager types another one; on a local server they use the sidebar model.
+    Why: measured — the sidebar default (a free nemotron model) wrongly declined Q01 as out of coverage in the live
+    UI check; qwen answered correctly in every run.
+D10. Streamlit is bound to 127.0.0.1 via .streamlit/config.toml. Why: measured — it listened on LAN and external
+    addresses; privacy non-negotiable.
+
+## Phase 5
+D11. Heavy background jobs run one at a time after a low-memory kill (Codex worker, then the Ollama run).
+    Why: measured — both were killed at low RAM; user said to decide.
+D12. A reply cut off by the token cap (finish_reason "length") is asked again once per step at a lower effort
+    (high -> medium -> low); the step-down is recorded in the new AuditRecord.model_notes (with format/effort
+    step-downs, which were recorded on the client but never surfaced before). Why: measured — Track A Q09, the
+    verifier at high effort spent all 16,000 tokens reasoning on its 2nd pass and the run failed. Rests on: plan
+    "bounded loops", llm.py's existing step-down-on-rejection pattern; the gates still check whatever comes back.
+D13. Coder prompt states pandas 3 frequency aliases ("h" not "1H") and resample(on="time"). Why: measured — two
+    of Q09's three code attempts failed on exactly these. Environment fact, not question-specific.
+D14. Verifier default effort stays HIGH (plan §4 default). The plan says both "verifier reasoning_effort high" and
+    "target 20-45 s per question; inspect any question > 60 s". A/B Track A on identical code
+    (benchmarks/results/ab_verifier_high|medium): high = median 40.8 s, mean 76.5 s, max 264 s, verdicts 10/10,
+    numbers 15/15, traceable 10/10, USD 0.088; medium = median 41.7 s, mean 46.1 s, max 113 s, verdicts 9/10,
+    numbers 13/15, traceable 10/10, USD 0.042. High meets the median target with the best accuracy, so the plan
+    default holds; medium (--effort verifier=medium) is documented as the speed/cost option.
+    CORRECTED after Neon's review (d14_review.md): my first version said all slow loops "caught real errors, not
+    waste" and quoted examples from other runs — wrong. Classified from the traces of both verifier=high runs:
+    real audit catches = 5 (official Q02 hard-coded peak 66.1 °C instead of computed 71.4 °C; Q06 window closed at
+    bare midnight / 96 h window pulling in the failure-day removal WO-9048 — twice; Q09 climate not filtered to the
+    sensor's hall / post-failure data — twice); wasted = 2 loops where the verifier returned no checks at all
+    (A/B Q01 loop 0, Q09 loop 1); avoidable Gate 1 format failures = 4 (two figures in one claim — A/B Q02, Q06;
+    a signed delta -2.6 written as "2.6 °C" below — official Q05; a made-up fact key — official Q04).
+    The official run (benchmarks/results, after D15) has median 90.5 s, 10/10 verdicts, 15/15 numbers; it is the
+    reported result. Neon: keep HIGH, do NOT re-roll unchanged code for a faster provider day (cherry-picking);
+    re-run only after real code/prompt changes (see D20).
+D15. The planner's "out_of_coverage" label is accepted only when the plan also selected no source; a plan that
+    selects sources and asks questions of them goes on to the analysis. Why: measured — A/B medium arm Q02 (a
+    documents-only question) was declined although the plan selected both documents with extraction tasks.
+    Rests on: plan §6 step (line 277) "If plan.expected_verdict_type == out_of_coverage: verify against catalog date
+    bounds; if truly outside available data, return out_of_coverage" — the old code declined on the label alone.
+    The period rule stays decided by code; the "no source selected" case is Claude's reading of "truly outside
+    available data" when no period is asked about.
+D17. Track B: the DABStep document store and registry had been built inside the Codex sandbox (owner
+    CodexSandboxOffline) and their files were unreadable for the normal user, so the first 3 tasks failed with
+    PermissionError before any analysis ran. Those 3 rows were deleted and rerun on a fresh store (the locked
+    folders were renamed *_codex_sandbox). Why: they measured the environment, not the agent. Every row now in
+    dabstep_results.csv is a real agent attempt; no answered task was ever rerun.
+D18. Track B runs in batches with a new generic --resume/--batch option (finished rows kept, errored rows rerun)
+    after the background run was stopped by Claude Code's low-memory reaper (system-wide pressure: free RAM ~4.5 GB
+    with the user's PowerPoint/Edge; measured runner setup peak 0.74 GB working set). Long tasks run one per
+    invocation in the background so a reaper stop loses at most one task.
+D19. Track B is reported as an untuned baseline: no prompt change was made between DABStep tasks, even after
+    seeing task 49 (fraud ranked by count instead of the manual's volume-based fraud rate).
+D20. DONE after Track B (DABStep final: 7/15, easy 6/8, hard 1/7, median 56 s, all on the pre-D20 engine): remove the two avoidable loop
+    causes found in D14, generically: (a) a verifier reply without all five audit checks is re-asked as a format
+    error inside the LLM call (pydantic validator) instead of costing a verify loop; (b) the coder saves a
+    difference that the answer states with a direction word as a positive magnitude with the direction in the key
+    name (margin_below_limit_c = 13.6), a signed delta only when the sign is the answer. Then archive the current
+    official Track A run under benchmarks/results/history/ and re-run Track A once with verifier=high; report both
+    runs. Rests on: plan Phase 5 step 3 "tighten prompts/schemas", Neon's d14 review ("re-run only if prompts/code
+    are actually changed").
+D21. verify_local_privacy.py gains an independent socket-level observer (Python audit hook on socket.connect in
+    the analyst process); the check passes only if the engine's own counter is 0 AND no connection went to a
+    non-loopback/non-private address AND at least one connection was seen (the local model was really used).
+    The report states its scope (analyst process; the sandboxed analysis subprocess has no network imports; not a
+    packet capture). Why: the engine's counter is URL-based (Worker 1b's own caveat); plan Gate C asks for
+    "truthful privacy reporting".
+D22. Track A run 2 (after D20, verifier=high) is the official result in benchmarks/results; run 1 is archived in
+    benchmarks/results/history/20261208T0858Z_track_a_run1 and reported next to it. Run 2: 10/10 verdicts, 15/15
+    numbers, 100% traceable, median 83.2 s (run 1 90.5 s; A/B high arm 40.8 s), 0 empty-audit loops (was 2 in the
+    A/B). Remaining time sinks, all generic and caught by the bounded loops: writer mis-keyed claims (Q02, Q05,
+    Q06 loop 1), audit catching hard-coded conclusions (Q06, Q09), Q09 three sandbox errors (format-string bug,
+    blocked `import time`, shape mismatch) plus slow generations (coder calls of 97 s and 80 s) -> 407 s.
+    No further re-runs: the 20-45 s median is not met on these runs and is reported as such (Neon d14: no
+    re-rolling unchanged code).
+D23. Real local privacy check (Ollama gemma4:e2b, the only local model installed; Quadro T1000 4 GB, 1.4 GB of
+    the model in VRAM): Q01 timed out at 585 s (planner, extractor, coder ran; verifier unfinished), so Q03 was
+    used: passed — 5 LLM calls, 0 external calls, 3 socket connections all local, 398 s. Its answer was not fully
+    correct (window ended 13 Sep: mean 61.20 vs 61.15; badge CLAIM CONFIRMED instead of ANSWERED) — disclosed in
+    the PRIVACY section; the check measures network behaviour, not local answer quality. Foreground run (no
+    background job) because the model load itself is what creates the memory pressure.
+    CORRECTION (Gate C): "reported next to it" and "reported as such" were intentions, not yet in kpi_summary.md
+    when Neon read it. Now done in the RUN-HISTORY section of kpi_summary.md (D29).
+D24. Gate C BLOCKING 1 — benchmark answers were in model-facing text: the coder's EXAMPLE was a near-complete Q01
+    script (S-402 file, 85 °C limit fact, REJECTED logic); schema descriptions and prompts carried 71.4 °C,
+    85.0, CHF 18,500, S402_sensor_datasheet.pdf, "NO - Supplier Claim Rejected", Q10's October-2026 period,
+    Q05's 12 September date, Q01's question wording. Origin: the plan's own style examples (plan lines 304-305)
+    copied into prompts in Phase 3. Fixed: neutral examples from another domain (pump P-100, bar, EUR, 2025),
+    rules unchanged; the claim-title example now shows both polarities ("YES - Rated Pressure Exceeded" / "NO -
+    Carrier Claim Rejected") so it does not hint at REJECTED. Regression test
+    tests/test_analyst_prompts_no_benchmark_leak.py scans every prompt and the JSON schemas for Hero Case and
+    DABStep names. Rests on: plan Gate C "no hardcoded answers" (overrides the illustrative example text).
+    Consequence: every earlier Track A run (A/B arms, run 1, run 2) was made with leaked examples; all are archived
+    and reported as such; Track A and Track B are re-run on the de-leaked engine (D29).
+D25. Gate C BLOCKING 2 — privacy wording. PRIVACY_HELP (written for the importer) said masked/schema send
+    "no file name" and only shapes; for the analyst, ticked documents are read by the model at masked, and computed
+    results go to the writer model at every level (docs/analyst-agents.md already said so). Fixed the help text,
+    added "Only a local model keeps everything on this machine or your company network" (is_local_url allows the
+    private LAN), Home and server help likewise. Cloud badge: plan line 38 asks for a green badge for both
+    variants; I deviate for the cloud variant (amber, "data goes to the cloud model", the ✓ kept only on
+    "1-click local ready") because the transcript's checkmark means "data stays inside the company" (transcript
+    line 17), which cloud mode does not satisfy. Local badge shows the call count only when the last run was local.
+D26. Gate C IMPORTANT — scoring tightened (benchmarks/run_kpi_eval.py): (1) a verdict question also needs the
+    right status and expected strings; (2) a contradiction anywhere in the structured verdict fields (code verdict,
+    badge) or in the headline's leading YES/NO word fails the verdict — free headline text is not scanned for
+    positive/negative words because correct answers like "Normal Conditions Confirmed" would fail; (3) Q06's
+    reference adds stated = 1 pre-failure order (plan line 340: WO-9041 only), which must appear in the text the
+    manager reads (title/summary/direct answer; any number there must be a verified claim), not in any computed
+    value ("PUMP-L3: 1 orders" would have matched); (4) a decline counts as traceable only when declining was
+    right. Re-scored archived runs (no model calls): run 1 10/10 (unchanged); run 2 9/10 (Q06); A/B high 9/10
+    (Q06); A/B medium 8/10, traceable 9/10 (Q02 false decline). No other question changed, i.e. no false fails.
+D27. Gate C IMPORTANT/MINOR — UI simplicity: Discuss page opens with the sidebar collapsed (Neon said plan §6
+    requires it; it does not — done on the Discuss page only, as a simplicity call; other pages unchanged);
+    sidebar caption names the model that answers questions; Home step 2 links to the question page (was the
+    datasets page); "NotebookLM-style" removed from the button label (plan line 104 names NotebookLM as the
+    design inspiration, not as user-facing text); proof and downloads hidden when a reply has no evidence;
+    model_notes (effort downgrades) shown in the proof; markdown stripped from the banner headline; raw error text
+    moved from the summary into the proof/audit (the summary says plainly what happened).
+D28. Gate C MINOR — DABStep --resume refuses rows made with other settings (dabstep_run.json) and the summary
+    shows the run date range; link-local addresses (169.254.x) no longer count as local in the privacy check;
+    Streamlit floor raised to the tested version 1.68 (the exact minimum was not verified).
+D29. Re-runs after D24-D28 (real engine changes, so not a re-roll — Neon d14): Track A run 3 is the official
+    result; runs 1-2 archived under benchmarks/results/history with re-scores; Track B is re-run in full on the
+    same engine (run 1 archived) so both tracks report the final engine. kpi_summary.md gets a RUN-HISTORY section.
+D30. Track A run 3 (de-leaked engine; resumed in the foreground with a new generic --resume/--batch on
+    run_kpi_eval after the low-memory reaper stopped the background run during Q05 — Q01-Q04 kept, re-scored from
+    their saved responses, settings checked against each saved audit): 9/10 verdicts, 15/15 numbers, 90%
+    traceable, median 97.1 s. Q06 now correct (excluded WO-9048 itself). Q09 needs_analyst_review: repair budget
+    used by (a) `re` used without import (twice), (b) "import of 'time' is disabled" — a SANDBOX BUG: pandas'
+    compiled Timestamp.strftime runs `import time` through the analysis code's builtins, so ordinary pandas code
+    crashed (also hit Q09 in run 2), (c) a TypeError after a correct audit catch. Fixes: the runtime import guard
+    lets `time` through (library lazy import; the caller cannot be identified — pandas passes a nameless globals
+    dict, verified), the static check still refuses `import time` in analysis code; pd, np, plt, re, math, json
+    are pre-bound in the analysis namespace (all already allowed). Regression tests: pandas strftime + re without
+    import succeed; importer('os'/'socket', fake globals) still refused. Gate A covered the sandbox, so this goes
+    to Neon in Gate C round 2. Plan basis: Phase 5 step 3 "inspect any question that fails ... tighten".
+    Order: Gate C round 2 on code + current results first, then the final re-runs (Track A run 4, Track B run 2),
+    so a further engine change does not force a third round of re-runs.
+D31. Gate C round 2 (gateC2_review.md, FAIL on 1 BLOCKING) — all accepted after checking the code:
+    BLOCKING: numbers were credited from internal document facts on a run that showed no number (run 3 Q09,
+    needs_analyst_review). Numbers now count only on an answered run; run 3 re-scored in place from its saved
+    responses: 14/15 (93.3%, below the plan's 95% target), 9/10 verdicts, 90% traceable. D26 and D30's "15/15"
+    for run 3 were wrong. Q06 check (Neon: bare "1" anywhere could false-pass on "page 1" or a list "1.", and
+    false-fail): now the narrative must state the count right before a word for the whole set ("1 work order",
+    "only 1 maintenance job"; repairs/recalibrations do not count); other counts for another scope (2 orders in
+    the month) are allowed. A narrative that never states the count still fails — accepted, disclosed. Re-scoring
+    all archived runs gives the same verdicts as before (run 1 10/10, run 2 9/10, A/B high 9/10, A/B medium 8/10).
+    Also: Q02 phrasing left in a schema example removed; leak test widened (planner clarification texts, AlpenSens,
+    TempPro, 89.2/69.8/28.2, CHF, DABStep file names); the proof section shows for early errors (the summary points
+    there); CONTRADICTS["REJECTED"] adds EXCEEDED; cloud note says "results ... and printed output"; local label
+    "this machine or company network"; run-history cost column labelled as the 10-question total.
+    D27 CORRECTION: plan line 397 does say "Sidebar (Collapsed by default)" — my search was case-sensitive and
+    missed it; Neon was right. Discuss collapsed (done); the other pages stay as they were (Neon agrees).
+D32. Final runs on the final engine (after D31; Neon round 2 agreed with the re-run plan), foreground, a few
+    questions per call because of the low-memory reaper and 2-4 GB free RAM (other applications):
+    Track A run 4 = official: 9/10 verdicts, 14/15 numbers (93.3%), 10/10 traceable, median 86.3 s, 0.0677 USD.
+    Misses: Q06 counted the failure-day removal WO-9048 as pre-failure work (right in 2 of 6 runs overall: the
+    workbook has day-only dates and the removal is dated the failure day), Q09 right verdict without the 5.0 G RMS
+    limit. Track B run 2 = official: 7/15 (easy 6/8, hard 1/7), median 50.7 s (run 1 also 7/15; 1753 and 1871
+    swapped). Rule for the 590 s per-call limit, fixed before any retry: a cut attempt (no answer) gets one retry,
+    then counts as failed; used twice (Track A Q09 -> 432 s, right verdict; Track B 2697 -> 510 s, wrong).
+    Both targets (95% numbers/100% verdicts; 20-45 s median) are reported as NOT met in the RUN-HISTORY section.
+    Real local privacy check not repeated (free RAM 2-3 GB, model ~7 GB); its network path (llm.py 09:33,
+    config.py 03:59) predates the check (11:50 local) — disclosed in the PRIVACY section. Live UI check on the final
+    code passed (Q01 via the real Discuss page: CLAIM REJECTED, 7/7 verified, ⏱ 193 s, downloads, no exception).
+D33. After the goal check flagged the unmet Phase 5 targets (run 4: 9/10 verdicts, 93.3% numbers, median 86 s), three
+    generic changes, each from a measured cause (plan Phase 5 step 3 "inspect ... tighten"):
+    (a) Speed: the verify stage was 630 of run 4's 1,120 s; output speed varied 297 -> 244 -> 162 tok/s between
+    runs because OpenRouter balances 11 providers of this model by price (fp4/fp8/bf16). Every OpenRouter call now
+    asks for provider sort = throughput and excludes 4-bit providers (config.openrouter_routing; env overrides
+    OPENROUTER_PROVIDER_SORT / OPENROUTER_QUANTIZATIONS), and each call records the provider that served it. Live
+    probe, same prompt at high effort: default 5.4-14.7 s (Alibaba, AkashML), throughput 3.6-4.7 s (Venice fp8).
+    Cost per call may rise slightly (still cents per question; approved key).
+    (b) Before-an-event rule (coder + audit date_window): a day-only record on the event's own day, or a record that
+    describes the event or its aftermath, is not "before" it. Cause: Q06 counted the failure-day removal in 4 of 6
+    runs. Generic temporal-granularity rule; no Hero Case value.
+    (c) Root cause (planner + audit verdict_logic): ask specification documents for every rating they state and
+    compare each named cause with its limit. Cause: Q09 named mechanical shock without the documented limit.
+    Rule fixed BEFORE running: Track A run 5 (final code) is the result after these changes whatever it shows;
+    run 4 is archived and reported next to it; no re-roll of unchanged code. Track B and the real privacy check are
+    re-run on the same code if memory allows (privacy needs ~4.5 GB free).
+D34. Track A run 5 (final code, D33): 10/10 verdicts, 15/15 numbers, 10/10 traceable, median 74.7 s. Accuracy
+    targets met; the time target (20-45 s) is not. A clean single pass already costs about plan 11 s + documents
+    5 s + code 18 s + verifier 33 s (high effort, ~7,400 output tokens), so no routing change alone reaches 45 s.
+    Speed arm on the same code: --effort verifier=medium -> benchmarks/results/speed_verifier_medium. Rule fixed
+    before its results were read: medium becomes the default only if that run holds the accuracy targets (10/10
+    verdicts, >= 95% numbers, 10/10 traceable) AND its median is <= 45 s; otherwise high stays the default, run 5 is
+    the official result, and the speed arm is reported next to it as the measured trade-off. One arm, no re-rolls.
+D35. USER DECISION (2026-12-08, mid-run): "since we can measure accuracy speed is not as important, 75s sounds
+    pretty fast". So: high verifier stays the default; Track A run 5 (10/10, 15/15, median 74.7 s) is official; the
+    20-45 s target is reported as not met and accepted by the user. The verifier=medium speed arm was stopped at 4/10
+    questions by this decision, not by its results (Q01 149 s, Q02 49 s, Q03 51 s, Q04 98 s, all correct; no median
+    computed for 4 questions); kept as a partial run. Its Q01/Q02 first attempts failed during a Wi-Fi outage
+    (WLAN log: disconnected 14:54:40, reconnected 15:26:01) and got their one retry (folder
+    failed_attempts_wifi_outage). Remaining: Track B and the real privacy check on the final code, Neon review of
+    D33-D35.
+D36. Gate C round 4 (gateC4_review.md, FAIL: 2 BLOCKING, 2 IMPORTANT, 4 MINOR); all checked and accepted:
+    B1 my RUN-HISTORY claim "run 5 cost more because the faster providers charge more" was wrong: api_cost_usd is
+    tokens x one list price (config.MODEL_PRICES_USD: 0.06 / 0.36 USD per M tokens) whatever the provider; run 5
+    used more tokens. Live price list: providers charge 0.03-0.12 / 0.18-0.72; Venice (fastest, most run-5 calls)
+    0.04 / 0.30, i.e. below the list price. Text corrected; costs labelled as list-price estimates.
+    B2 privacy wording wrong twice: the repeat check never reached verification (3 code repairs failed on the
+    sandbox's "exit is not allowed"), and the first check ran on the D20 engine (before D24), not the Gate C engine.
+    I1/I2 the D33 prompt rules were generic but their examples echoed Q06 ("a removal, a replacement, a claim",
+    "work before it", on_event_day_orders) and Q09 ("operating, environmental and mechanical limits"). Neutralized
+    as Neon proposed. MINOR: quantization values lower-cased; speed-arm cost marked "4 questions"; test renamed and
+    the model_extra path tested; outage README no longer cites the timeout rule.
+    Because the prompts change, run 5 and Track B run 3 are no longer on the final engine. Rule fixed BEFORE running:
+    Track A run 6 and Track B run 4 on the neutral-wording engine are the official results whatever they show (even
+    if below run 5); run 5 and Track B run 3 are archived and reported next to them; no re-roll. The privacy check
+    is repeated on the same engine if memory allows (prompts only changed; the network path did not).
+D16. Seven pytest temp folders the Codex worker left in benchmarks/external (created under the Codex sandbox
+    identity) could not be removed without admin rights; they are git-ignored. Reported to the user.

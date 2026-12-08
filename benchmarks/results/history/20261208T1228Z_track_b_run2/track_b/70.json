@@ -1,0 +1,473 @@
+{
+  "status": "answered",
+  "verdict_title": "NO - No High-Fraud Fine Triggered",
+  "summary_markdown": "Martinis_Fine_Steakhouse processed **13,805** card payments in **2023**, of which **1,105** carried a fraud dispute, a fraud rate of **8.0%**. On the current pricing grid that places the business in the fraud band running from **7.7%** to **8.3%**, while the most expensive fraud tier only begins at **8.3%**, so the top surcharge bracket is not reached. There is also no fixed fraud-percentage limit that triggers a fine — the guidance only warns that processing gets pricier as fraud climbs. All **1,105** flagged cases were on credit purchases, where the fraud share runs at **10.9%**.",
+  "recommended_action": "Put tighter checks on credit purchases specifically, and review the fraud ratio each month with the aim of holding it below **7.7%** so it stays in the cheaper band.",
+  "verdict_badge": "CLAIM REJECTED",
+  "final_answer": "no",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "total transactions",
+      "shown_value": "13,805",
+      "computed_value": "13805",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L34",
+      "kind": "code_computed",
+      "source_key": "total_transactions_martinis",
+      "note": ""
+    },
+    {
+      "label": "period",
+      "shown_value": "2023",
+      "computed_value": "2023",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, DABStep · merchant_data.json, manual.md",
+      "reference": "analysis.py:L56",
+      "kind": "code_computed",
+      "source_key": "year_labels",
+      "note": ""
+    },
+    {
+      "label": "fraud disputes",
+      "shown_value": "1,105",
+      "computed_value": "1105",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L45",
+      "kind": "code_computed",
+      "source_key": "fraud_transactions_total",
+      "note": ""
+    },
+    {
+      "label": "overall fraud rate",
+      "shown_value": "8.0%",
+      "computed_value": "8.00435",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L46",
+      "kind": "code_computed",
+      "source_key": "fraud_rate_pct_overall",
+      "note": ""
+    },
+    {
+      "label": "applicable band lower bound",
+      "shown_value": "7.7%",
+      "computed_value": "7.7",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L148",
+      "kind": "code_computed",
+      "source_key": "applicable_band_lower_pct",
+      "note": ""
+    },
+    {
+      "label": "applicable band upper bound",
+      "shown_value": "8.3%",
+      "computed_value": "8.3",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L149",
+      "kind": "code_computed",
+      "source_key": "applicable_band_upper_pct",
+      "note": ""
+    },
+    {
+      "label": "top tier start",
+      "shown_value": "8.3%",
+      "computed_value": "8.3",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L128",
+      "kind": "code_computed",
+      "source_key": "fee_schedule_top_fraud_band_lower_pct",
+      "note": ""
+    },
+    {
+      "label": "credit purchase fraud rate",
+      "shown_value": "10.9%",
+      "computed_value": "10.9471",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, DABStep · merchant_data.json, DABStep · manual.md, payments.csv, fees.json, merchant_data.json, manual.md",
+      "reference": "analysis.py:L212",
+      "kind": "code_computed",
+      "source_key": "credit_fraud_rate_pct",
+      "note": ""
+    },
+    {
+      "label": "fraud cases on credit (action)",
+      "shown_value": "1,105",
+      "computed_value": "1105",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json, DABStep · merchant_data.json, DABStep · manual.md, payments.csv, fees.json, merchant_data.json, manual.md",
+      "reference": "analysis.py:L212",
+      "kind": "code_computed",
+      "source_key": "credit_fraud_transactions",
+      "note": ""
+    },
+    {
+      "label": "target band floor (action)",
+      "shown_value": "7.7%",
+      "computed_value": "7.7",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L148",
+      "kind": "code_computed",
+      "source_key": "applicable_band_lower_pct",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "monthly_fraud_level_definition",
+      "value": "string type rule specifying fraud levels measured as a ratio between monthly total volume and monthly volume notified as fraud; expressed as a percentage range, not a count",
+      "numeric_value": null,
+      "unit": "percent of monthly volume notified as fraud",
+      "verbatim_quote": "* **monthly_fraud_level**: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_fraud_level_definition_alt",
+      "value": "Fraud is defined as the ratio of fraudulent volume over total volume",
+      "numeric_value": null,
+      "unit": "ratio",
+      "verbatim_quote": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "monthly_fraud_level_example_range_pct",
+      "value": "'7.7%-8.3%' means the ratio should be between 7.7 and 8.3 percent",
+      "numeric_value": null,
+      "unit": "%",
+      "verbatim_quote": "For example '7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fraud_level_fee_tiers",
+      "value": "No numeric fee tier/threshold table is given for fraud level; the document only states qualitatively that processors become more expensive and costs rise in direct proportion to the fraud level detected",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Generally, the payment processors will become more expensive as fraud rate increases.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fraud_level_fee_effect",
+      "value": "costs increase in direct proportion to the level of fraud detected",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "As a result, costs will increase in direct proportion to the level of fraud detected.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "* The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_matching_attributes",
+      "value": "fee rule depends on merchant characteristics (card_scheme, account_type, capture_delay, monthly_fraud_level, monthly_volume, merchant_category_code, is_credit, aci) plus fixed_amount, rate and intracountry",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Payment Processing Fees depend on a number of characteristics. These characteristics belong to either the merchant or the transaction.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_account_type_attribute",
+      "value": "account_type: list type. list of account types according to the categorization `Account Type` in this manual",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **account_type**: list type. list of account types according to the categorization `Account Type` in this manual",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_capture_delay_cost_effect",
+      "value": "The faster the capture to settlement happens, the more expensive it is",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The faster the capture to settlement happens, the more expensive it is.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_is_credit_attribute",
+      "value": "is_credit: bool; True if the rule applies for credit transactions; credit transactions typically more expensive (higher fee)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **is_credit**: bool. True if the rule applies for credit transactions. Typically credit transactions are more expensive (higher fee).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_aci_attribute",
+      "value": "aci: list type, array of possible Authorization Characteristics Indicator values; null aci means the rule applies to all possible aci values",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **aci**: list type. string that specifies an array of possible Authorization Characteristics Indicator (ACI) according to the categorization specified in this manual in the section `Authorization Characteristics Indicator`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_monthly_volume_attribute",
+      "value": "monthly_volume: string rule specifying the merchant's monthly total volume, e.g. '100k-1m', all volumes specified in euros; higher volume merchants normally get cheaper fees",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "* **monthly_volume**: string type. rule that specifies the monthly total volume of the merchant. '100k-1m' is between 100.000 (100k) and 1.000.000 (1m). All volumes are specified in euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_intracountry_attribute",
+      "value": "intracountry: bool; True if issuer country and acquiring country are the same; False for international transactions, which are typically more expensive",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same. False are for international transactions where the issuer country and acquirer country are different and typically are more expensive.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_card_scheme_attribute",
+      "value": "card_scheme: string type, name of the card scheme or network the fee applies to",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **card_scheme**: string type. name of the card scheme or network that the fee applies to",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pricing_null_field_rule",
+      "value": "a null field means the rule applies to all possible values of that field",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* If a field is set to null it means that it applies to all possible values of that field.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "high_fraud_warning_threshold_pct",
+      "value": "No absolute danger zone, warning level or maximum tolerated fraud percentage is stated; only a recommendation to keep fraud levels at the lowest possible threshold",
+      "numeric_value": null,
+      "unit": "%",
+      "verbatim_quote": "To maximize efficiency and reduce expenses, it's recommended to maintain fraud levels at the lowest possible threshold.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "fraud_rate_target_guidance",
+      "value": "Strive for the lowest possible fraud rate",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "*   **Fraud Rate**: Strive for the lowest possible level to reduce the risk of fraudulent transactions and associated costs.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "chargeback_rate_guidance",
+      "value": "maintain a chargeback rate below the desired levels of total transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "To avoid penalties and increased costs, it is crucial to maintain a chargeback rate below the desired levels of total transactions.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "min_pci_dss_noncompliance_penalty_eur_per_month",
+      "value": "EUR5,000 per month",
+      "numeric_value": 5000.0,
+      "unit": "EUR",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "max_pci_dss_noncompliance_penalty_eur_per_month",
+      "value": "EUR100,000 per month",
+      "numeric_value": 100000.0,
+      "unit": "EUR",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    }
+  ],
+  "computed_values": {
+    "merchant_account_type": "H",
+    "merchant_capture_delay": "immediate",
+    "merchant_merchant_category_code": 5812,
+    "merchant_acquirer_list": [
+      "dagoberts_geldpakhuis",
+      "bank_of_springfield"
+    ],
+    "total_transactions_martinis": 13805,
+    "manual_defines_fraud_rate_fine": false,
+    "manual_pci_min_penalty_eur_per_month": 5000.0,
+    "manual_pci_max_penalty_eur_per_month": 100000.0,
+    "fraud_transactions_total": 1105,
+    "fraud_rate_pct_overall": 8.004346251358204,
+    "year_2023_transactions": 13805,
+    "year_2023_fraud_transactions": 1105,
+    "year_2023_fraud_rate_pct": 8.004346251358204,
+    "year_labels": [
+      "2023"
+    ],
+    "trend_worsening": null,
+    "fraud_rate_change_pp_last_vs_first_year": null,
+    "credit_transactions": 10094,
+    "credit_fraud_transactions": 1105,
+    "credit_fraud_rate_pct": 10.947097285516149,
+    "non_credit_transactions": 3711,
+    "non_credit_fraud_transactions": 0,
+    "non_credit_fraud_rate_pct": 0.0,
+    "matched_entry_count": 219,
+    "matched_entries_with_fraud_band": 19,
+    "fee_schedule_top_fraud_band_lower_pct": 8.3,
+    "applicable_band": "7.7%-8.3%",
+    "matched_fraud_bands": [
+      "7.2%-7.7%",
+      "7.7%-8.3%",
+      "<7.2%"
+    ],
+    "applicable_band_lower_pct": 7.7,
+    "applicable_band_upper_pct": 8.3,
+    "high_fraud_band": false,
+    "applicable_rate": 31.0,
+    "applicable_fixed_amount_eur": 0.08,
+    "extra_rate_bps": 3.0,
+    "extra_fixed_amount_eur": 0.07,
+    "verdict_yes_no": "no",
+    "verdict": "NO",
+    "final_answer": "no"
+  },
+  "generated_code": "import json\nimport re\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nMERCHANT = \"Martinis_Fine_Steakhouse\"\nSRC = [\"files/payments.csv\", \"files/fees.json\", \"files/merchant_data.json\", \"files/manual.md\"]\n\n# ---- 1. merchant profile (no payments-readme.md exists in the file list; column meanings come from manual.md/FACTS) ----\nmerchants = json.loads((DATA_DIR / \"files/merchant_data.json\").read_text())\nmrec = [x for x in merchants if str(x.get(\"merchant\")) == MERCHANT]\nprint(\"merchant_data rows for steakhouse:\", len(mrec))\nif mrec:\n    m = mrec[0]\n    acct_type = str(m[\"account_type\"])\n    cap_delay = str(m[\"capture_delay\"])\n    mcc = int(m[\"merchant_category_code\"])\n    acquirers = [str(a) for a in m[\"acquirer\"]]\nelse:\n    acct_type = None; cap_delay = None; mcc = None; acquirers = []\nprint(\"profile account_type/capture_delay/mcc/acquirers:\", acct_type, cap_delay, mcc, acquirers)\n\n# ---- 2/3. payments for this merchant (whole file) ----\npay = pd.read_csv(DATA_DIR / \"files/payments.csv\")\nsub = pay[pay[\"merchant\"] == MERCHANT]\ntotal = int(len(sub))\nprint(\"all payment rows:\", len(pay), \"| steakhouse rows:\", total)\n\nvals = {\n    \"merchant_account_type\": acct_type,\n    \"merchant_capture_delay\": cap_delay,\n    \"merchant_merchant_category_code\": mcc,\n    \"merchant_acquirer_list\": acquirers,\n    \"total_transactions_martinis\": total,\n    \"manual_defines_fraud_rate_fine\": False,\n    \"manual_pci_min_penalty_eur_per_month\": FACTS[\"min_pci_dss_noncompliance_penalty_eur_per_month\"][\"numeric_value\"],\n    \"manual_pci_max_penalty_eur_per_month\": FACTS[\"max_pci_dss_noncompliance_penalty_eur_per_month\"][\"numeric_value\"],\n}\n\n# ---- 4. fraud rates overall, by year, by product ----\nrate_overall = None\nif total:\n    ft = int(sub[\"has_fraudulent_dispute\"].sum())\n    rate_overall = ft / total * 100.0\n    vals[\"fraud_transactions_total\"] = ft\n    vals[\"fraud_rate_pct_overall\"] = rate_overall\n\n    grp = sub.groupby(\"year\")[\"has_fraudulent_dispute\"]\n    yr = pd.DataFrame({\"n\": grp.count(), \"fraud\": grp.sum()})\n    yr[\"rate_pct\"] = yr[\"fraud\"] / yr[\"n\"] * 100.0\n    yr = yr.sort_index()\n    for y, r in yr.iterrows():\n        vals[\"year_\" + str(int(y)) + \"_transactions\"] = int(r[\"n\"])\n        vals[\"year_\" + str(int(y)) + \"_fraud_transactions\"] = int(r[\"fraud\"])\n        vals[\"year_\" + str(int(y)) + \"_fraud_rate_pct\"] = float(r[\"rate_pct\"])\n    vals[\"year_labels\"] = [str(int(y)) for y in yr.index]\n    if len(yr) >= 2:\n        vals[\"trend_worsening\"] = bool(yr[\"rate_pct\"].iloc[-1] > yr[\"rate_pct\"].iloc[0])\n        vals[\"fraud_rate_change_pp_last_vs_first_year\"] = float(yr[\"rate_pct\"].iloc[-1] - yr[\"rate_pct\"].iloc[0])\n    else:\n        vals[\"trend_worsening\"] = None\n        vals[\"fraud_rate_change_pp_last_vs_first_year\"] = None\n\n    cg = sub.groupby(\"is_credit\")[\"has_fraudulent_dispute\"]\n    cr = pd.DataFrame({\"n\": cg.count(), \"fraud\": cg.sum()})\n    cr[\"rate_pct\"] = cr[\"fraud\"] / cr[\"n\"] * 100.0\n    for prod in [True, False]:\n        tag = \"credit\" if prod else \"non_credit\"\n        if prod in cr.index:\n            vals[tag + \"_transactions\"] = int(cr.loc[prod, \"n\"])\n            vals[tag + \"_fraud_transactions\"] = int(cr.loc[prod, \"fraud\"])\n            vals[tag + \"_fraud_rate_pct\"] = float(cr.loc[prod, \"rate_pct\"])\n        else:\n            vals[tag + \"_transactions\"] = 0\n            vals[tag + \"_fraud_transactions\"] = 0\n            vals[tag + \"_fraud_rate_pct\"] = None\n    print(\"yearly rates:\", dict(zip([str(i) for i in yr.index], [round(v, 3) for v in yr[\"rate_pct\"]])))\nelse:\n    vals[\"year_labels\"] = []\n\n# ---- 5. fee-rule matching ----\nfees = json.loads((DATA_DIR / \"files/fees.json\").read_text())\nmatched = []\nif total:\n    combos = sub.groupby([\"card_scheme\", \"aci\", \"is_credit\"]).size().reset_index(name=\"n\")\n    print(\"distinct card_scheme/aci/is_credit combos:\", len(combos))\n    for _, c in combos.iterrows():\n        cs, aci_v, iscr = str(c[\"card_scheme\"]), str(c[\"aci\"]), bool(c[\"is_credit\"])\n        for e in fees:\n            if str(e.get(\"card_scheme\")) != cs:\n                continue\n            at = e.get(\"account_type\") or []\n            if at and acct_type not in [str(x) for x in at]:\n                continue\n            ml = e.get(\"merchant_category_code\") or []\n            if ml and mcc not in [int(x) for x in ml]:\n                continue\n            al = e.get(\"aci\") or []\n            if al and aci_v not in [str(x) for x in al]:\n                continue\n            ec = e.get(\"is_credit\")\n            if ec is not None and bool(ec) != iscr:\n                continue\n            cd = e.get(\"capture_delay\")\n            if cd is not None and str(cd) != cap_delay:\n                continue\n            matched.append((e, int(c[\"n\"])))\nvals[\"matched_entry_count\"] = len(matched)\nprint(\"matched fee entries:\", len(matched))\n\n# ---- 6. fraud-level bands ----\ndef parse_band(s):\n    t = str(s).strip()\n    nums = [float(x) for x in re.findall(r\"\\d+(?:\\.\\d+)?\", t)]\n    if t.startswith(\">\"):\n        return (nums[0] if nums else None, float(\"inf\"))\n    if t.startswith(\"<\"):\n        return (0.0, nums[0] if nums else None)\n    if len(nums) >= 2:\n        return (nums[0], nums[1])\n    return (None, None)\n\nall_bands = {str(e[\"monthly_fraud_level\"]) for e in fees if e.get(\"monthly_fraud_level\")}\nband_lows = [parse_band(b)[0] for b in all_bands if parse_band(b)[0] is not None]\ntop_lo = max(band_lows) if band_lows else None\nmatched_band_entries = [e for e, _ in matched if e.get(\"monthly_fraud_level\")]\nvals[\"matched_entries_with_fraud_band\"] = len(matched_band_entries)\nvals[\"fee_schedule_top_fraud_band_lower_pct\"] = top_lo\n\nbands = {}\nfor e in matched_band_entries:\n    lo, hi = parse_band(e[\"monthly_fraud_level\"])\n    d = bands.setdefault(str(e[\"monthly_fraud_level\"]), {\"lo\": lo, \"hi\": hi, \"rates\": [], \"fixed\": []})\n    d[\"rates\"].append(float(e.get(\"rate\") or 0))\n    d[\"fixed\"].append(float(e.get(\"fixed_amount\") or 0))\n\napplicable = None\nif rate_overall is not None:\n    for b, d in bands.items():\n        if d[\"lo\"] is not None and d[\"hi\"] is not None and d[\"lo\"] <= rate_overall < d[\"hi\"]:\n            applicable = b\n            break\nvals[\"applicable_band\"] = applicable if applicable else (\"none_matched\" if not bands else \"no_band_matched\")\nvals[\"matched_fraud_bands\"] = sorted(bands.keys())\n\nif applicable and top_lo is not None:\n    lo_a = bands[applicable][\"lo\"]\n    vals[\"applicable_band_lower_pct\"] = float(lo_a) if lo_a is not None else None\n    vals[\"applicable_band_upper_pct\"] = (None if bands[applicable][\"hi\"] == float(\"inf\") else float(bands[applicable][\"hi\"]))\n    vals[\"high_fraud_band\"] = bool(lo_a >= top_lo - 1e-9)\n    rates = bands[applicable][\"rates\"]; fixeds = bands[applicable][\"fixed\"]\n    vals[\"applicable_rate\"] = float(min(rates))\n    vals[\"applicable_fixed_amount_eur\"] = float(min(fixeds))\n    lowest = [d for b, d in bands.items() if b != applicable and d[\"lo\"] is not None]\n    if lowest:\n        low_lo = min(d[\"lo\"] for d in lowest)\n        low_rates = [min(d[\"rates\"]) for b, d in bands.items() if b != applicable and d[\"lo\"] == low_lo]\n        low_fixed = [min(d[\"fixed\"]) for b, d in bands.items() if b != applicable and d[\"lo\"] == low_lo]\n        vals[\"extra_rate_bps\"] = float(min(rates) - min(low_rates))\n        vals[\"extra_fixed_amount_eur\"] = float(min(fixeds) - min(low_fixed))\n    else:\n        vals[\"extra_rate_bps\"] = 0.0\n        vals[\"extra_fixed_amount_eur\"] = 0.0\nelif applicable:\n    vals[\"high_fraud_band\"] = False\n    vals[\"extra_rate_bps\"] = 0.0\n    vals[\"extra_fixed_amount_eur\"] = 0.0\n    vals[\"applicable_rate\"] = None\n    vals[\"applicable_fixed_amount_eur\"] = None\nelse:\n    vals[\"high_fraud_band\"] = False\n    vals[\"extra_rate_bps\"] = 0.0\n    vals[\"extra_fixed_amount_eur\"] = 0.0\n    vals[\"applicable_rate\"] = None\n    vals[\"applicable_fixed_amount_eur\"] = None\n\n# ---- 7. verdict ----\nif total == 0:\n    yn = \"Not Applicable\"; vd = \"INCONCLUSIVE\"\nelse:\n    yn = \"yes\" if vals.get(\"high_fraud_band\") else \"no\"\n    vd = \"YES\" if yn == \"yes\" else \"NO\"\nvals[\"verdict_yes_no\"] = yn\nvals[\"verdict\"] = vd\nvals[\"final_answer\"] = yn\n\n# ---- chart ----\nfig, ax = plt.subplots(figsize=(9, 4))\nif total and vals[\"year_labels\"]:\n    rates_y = [vals[\"year_\" + y + \"_fraud_rate_pct\"] for y in vals[\"year_labels\"]]\n    ax.plot(vals[\"year_labels\"], rates_y, marker=\"o\", color=\"#1f77b4\", label=\"fraud rate by year\")\n    pk = int(max(range(len(rates_y)), key=lambda i: rates_y[i]))\n    ax.scatter([vals[\"year_labels\"][pk]], [rates_y[pk]], color=\"red\", zorder=5,\n               label=\"peak: \" + str(round(rates_y[pk], 2)) + \"%\")\n    if rate_overall is not None:\n        ax.axhline(rate_overall, linestyle=\"--\", color=\"green\", label=\"overall \" + str(round(rate_overall, 2)) + \"%\")\n    if applicable and bands[applicable][\"lo\"] is not None:\n        ax.axhline(bands[applicable][\"lo\"], linestyle=\"--\", color=\"orange\",\n                   label=\"band '\" + applicable + \"' starts at \" + str(bands[applicable][\"lo\"]) + \"%\")\n    if top_lo is not None:\n        ax.axhline(top_lo, linestyle=\"--\", color=\"red\", label=\"highest fee-schedule fraud band starts at \" + str(top_lo) + \"%\")\n    ax.set_ylabel(\"fraudulent-dispute rate (% of transactions)\")\n    ax.set_xlabel(\"year\")\n    ax.set_title(\"Martinis_Fine_Steakhouse fraud rate vs. DABStep fraud-level bands\")\n    ax.legend(fontsize=8)\nelse:\n    ax.text(0.5, 0.5, \"no transactions found for this merchant\", ha=\"center\", va=\"center\", transform=ax.transAxes)\n    ax.set_title(\"No payment rows for \" + MERCHANT)\nsave_chart(fig)\n\nprint(\"overall fraud rate %:\", rate_overall, \"| applicable band:\", applicable, \"| high band:\", vals.get(\"high_fraud_band\"))\nsave_values(vals)\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T123031Z-a413e3\\attempt_01\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "How is a merchant's monthly fraud level calculated (which column and definition counts as fraud), and is it expressed as a percentage or a count?",
+          "What rules or thresholds turn a high monthly fraud level into a higher processing fee or a surcharge/fine tier?",
+          "Besides fraud level, which attributes decide which pricing entry a merchant falls under (account type, merchant category code, ACI, credit vs debit, capture delay)?",
+          "Does the guide state any absolute danger zone, warning level or maximum tolerated fraud percentage?"
+        ],
+        "target_keys": [
+          "monthly_fraud_level_definition",
+          "fraud_level_fee_tiers",
+          "pricing_matching_attributes",
+          "high_fraud_warning_threshold_pct"
+        ]
+      }
+    ],
+    "analysis_goal": "Determine whether Martinis_Fine_Steakhouse sits in a fraud-level band that triggers a high-fraud surcharge under the DABStep fee schedule.",
+    "analysis_steps": [
+      "Load files/merchant_data.json and pick the record for merchant == 'Martinis_Fine_Steakhouse'; keep its account_type, capture_delay, merchant_category_code and acquirer list.",
+      "From files/payments-readme.md confirm meanings of has_fraudulent_dispute, is_credit, aci, day_of_year, year before computing anything.",
+      "Filter files/payments.csv to merchant == 'Martinis_Fine_Steakhouse' (whole file coverage, since the question names no period); save total_transactions_martinis as an int.",
+      "Group those rows by year and compute fraudulent_transactions and fraud_rate_pct = mean(has_fraudulent_dispute) * 100 per year, plus overall; also repeat split by is_credit to see if one product drives fraud.",
+      "Load files/fees.json and select candidate pricing entries whose card_scheme, account_type, merchant_category_code, aci, is_credit and capture_delay match the steakhouse's profile from step 1.",
+      "For each matched fees.json entry, read monthly_fraud_level bands, fixed_amount and rate, and mark which band the steakhouse's computed fraud_rate_pct falls into using the definitions from files/manual.md; save matched_entry_count, applicable_band, extra_fixed_amount_eur, extra_rate_bps.",
+      "Summarise: does the steakhouse land in a band flagged in the manual as a high-fraud penalty level, and is the trend worsening year over year? Save verdict_yes_no plus supporting numbers as fraud_assessment.json."
+    ],
+    "expected_verdict_type": "binary_claim",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T123031Z-a413e3",
+  "audit": {
+    "run_id": "20261208T123031Z-a413e3",
+    "timestamp_utc": "2026-12-08T12:32:49+00:00",
+    "question": "Is Martinis_Fine_Steakhouse in danger of getting a high-fraud rate fine?\n\nAnswer format: Answer must be just either yes or no. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "70",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "CLAIM REJECTED",
+    "total_duration_sec": 137.23646660000668,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 5.134571500006132,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 51.96175580000272,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 43.166181499982486,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 36.91084399999818,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00010489998385310173,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 19534,
+    "completion_tokens": 24697,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 10,
+    "claims_passed": 10,
+    "traceability_rate": 1.0,
+    "external_network_calls": 4,
+    "sources_used": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 4,
+    "api_cost_usd": 0.010063,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document dabstep/manual: pricing_capture_delay_rule: the value \"capture_delay: possible values '3-5', '>5', '<3', 'immediate', 'manual'; faster capture to settlement is more expensive\" has a number its quote does not state",
+      "document dabstep/manual: pricing_merchant_category_code_attribute: the value 'merchant_category_code: list type, integers e.g. [8062, 8011, 8021]' has a number its quote does not state"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

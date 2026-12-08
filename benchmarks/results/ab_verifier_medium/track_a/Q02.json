@@ -1,0 +1,125 @@
+{
+  "status": "out_of_coverage",
+  "verdict_title": "Not in the selected sources",
+  "summary_markdown": "The selected sources do not hold data for what the question asks about.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "procurement/s402_sensor_datasheet_2",
+      "quality/supplier_claim_letter_2"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "procurement/s402_sensor_datasheet_2",
+        "questions": [
+          "What is the maximum continuous operating temperature specified for the TempPro S-400 series?",
+          "Does the specification give a separate short-term peak, alarm or trip limit above the continuous rating, and at what values?",
+          "Which models are covered by this datasheet, so we can confirm it applies to sensor S-402?",
+          "Any thermal installation or derating conditions that qualify the continuous temperature rating (mounting surface, ambient limits)?"
+        ],
+        "target_keys": [
+          "max_continuous_operating_temp_c",
+          "peak_or_alarm_temp_c",
+          "covered_models",
+          "ambient_derating_note"
+        ]
+      },
+      {
+        "doc_id": "quality/supplier_claim_letter_2",
+        "questions": [
+          "What is the claim number, the equipment and sensor involved, and the reported failure date?",
+          "How many sensors or units does the claim put at stake, and what is the price per unit given?",
+          "Does the letter state a total warranty amount or credit/exposure figure in CHF, and what exactly is it for (replacement, repair, downtime, credit)?",
+          "What failure cause does the supplier allege, and what evidence or reservation do they mention?"
+        ],
+        "target_keys": [
+          "claim_number",
+          "sensor_id",
+          "reported_failure_date",
+          "affected_units",
+          "unit_price_chf",
+          "stated_warranty_amount_chf",
+          "alleged_cause_text"
+        ]
+      }
+    ],
+    "analysis_goal": "Report two facts side by side: the manufacturer's maximum continuous operating temperature for the AlpenSens TempPro S-400 series, and the CHF amount the supplier claim puts under warranty, each traced to its source document.",
+    "analysis_steps": [
+      "Load the datasheet procurement/s402_sensor_datasheet_2 and pull the continuous operating temperature limit into target_key max_continuous_operating_temp_c, plus any separate peak/alarm limit (peak_or_alarm_temp_c); record page number and verbatim sentence for each.",
+      "From the same datasheet confirm covered_models includes S-402 (family range S-401-S-405) so the single rating applies to the sensor named in the claim; capture ambient/derating conditions as ambient_derating_note.",
+      "Load the claim letter quality/supplier_claim_letter_2 and extract claim_number, sensor_id, reported_failure_date, affected_units, unit_price_chf and any explicitly stated total (stated_warranty_amount_chf), with verbatim quotes.",
+      "If the letter gives only a per-unit price or a scope description instead of a total, have the code compute affected_units * unit_price_chf as warranty_exposure_computed_chf and compare it against stated_warranty_amount_chf, flagging any difference instead of choosing one silently.",
+      "Save every extracted value into one findings table with columns: doc_id, page, target_key, value, unit, verbatim_quote, so the two headline numbers are auditable and none is invented.",
+      "Cross-check consistency between documents: is the claimed cause 'thermal' consistent with S-402 being inside the S-400 series whose max_continuous_operating_temp_c was just read; note in one line whether the letter's own numbers support the alleged cause (state the gap if the letter shows no temperature evidence).",
+      "Write the final answer object holding max_continuous_operating_temp_c with unit degree_Celsius and the warranty amount in CHF (stated and, if applicable, computed), each with its doc_id citation; do not use sensor logs for these two figures.",
+      "No time-series chart is required - this question has no measurements over time - deliver the result as the small two-row fact table (spec limit | claim exposure) plus the supporting findings table."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T084742Z-b6b938",
+  "audit": {
+    "run_id": "20261208T084742Z-b6b938",
+    "timestamp_utc": "2026-12-08T08:47:53+00:00",
+    "question": "What is the maximum continuous operating temperature for the S-400 series sensor, and how much warranty money is at stake in the supplier claim?",
+    "question_id": "Q02",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "out_of_coverage",
+    "verdict_badge": null,
+    "total_duration_sec": 11.199886599992169,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 11.192296699999133,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00024049999774433672,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 2743,
+    "completion_tokens": 1813,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 1,
+    "sources_used": [
+      "procurement/s402_sensor_datasheet_2",
+      "quality/supplier_claim_letter_2"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 1,
+    "api_cost_usd": 0.000817,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@medium"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}
