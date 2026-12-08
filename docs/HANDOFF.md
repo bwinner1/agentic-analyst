@@ -5,8 +5,11 @@ State on 2026-12-08. The implementation plan
 demo replay cache, the screenshots, the GIF and an architecture diagram are built; see `docs/DEMO.md`. Gemini Neon
 High reviewed them at Gates A, B and C, and all three pass. Gate A (sandbox and privacy) passed in round 5. After
 round 3 the analysis code moved into a Windows AppContainer, and after round 4 into a fresh AppContainer for each
-run (decisions D41–D43 in `docs/decision-log.md`). The test suite passes (399 passed, 22 skipped). Every reported
-result comes from the final engine.
+run (decisions D41–D43 in `docs/decision-log.md`). Batu's NotebookLM-style UI (`notebook_lm_ui`) is merged in, and
+the engine runs under it on Windows and Linux (D44; Gate A addendum, round 6, passed). The test suite passes on
+Windows (428 passed, 24 skipped) and on Linux with Python 3.12 (426 passed, 26 skipped). On Linux, set
+`ANALYST_SANDBOX_ISOLATION=external` inside a container (see `app/README.md`). Every reported result comes from the
+final engine.
 
 ## What this branch adds
 

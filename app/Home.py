@@ -333,8 +333,10 @@ def ask(data: LoadedDataset, question: str, earlier: list[dict], cfg: dict) -> d
 
     response = discuss.respond(data, question, earlier, settings=settings, on_status=on_status)
     box.update(label=f"Done in {response.audit.total_duration_sec:.0f} s", state="complete", expanded=False)
+    # "clarification" goes back with the history: the agents ask at most one clarifying question per conversation
     message = {"role": "assistant", "content": discuss.reply_markdown(response),
-               "chart": response.chart_path if response.status == "answered" else None}
+               "chart": response.chart_path if response.status == "answered" else None,
+               "clarification": response.status == "needs_clarification"}
     show_message(message)
     return message
 

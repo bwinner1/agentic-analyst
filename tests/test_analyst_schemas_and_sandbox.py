@@ -742,6 +742,29 @@ def test_the_cache_folder_may_not_overlap_the_data_or_output_folder(data_dir: Pa
     assert sandbox.execute("save_values({'x': 1})", data_dir, output, cache_dir=tmp_path / "mpl").success
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the address-space cap and its thread pins apply outside Windows")
+def test_outside_windows_the_memory_cap_does_not_depend_on_the_number_of_cores(tmp_path: Path) -> None:
+    """RLIMIT_AS counts reserved address space. Allocator arenas and BLAS buffers reserve it per core, so the sandbox
+    pins them; DuckDB gets at most 8 threads. Without this, DuckDB failed to allocate under the cap on 12 cores."""
+    data, out = tmp_path / "data", tmp_path / "out"
+    data.mkdir()
+    out.mkdir()
+    env = sandbox._environment(data, out, None)
+    pins = {key: env[key] for key in ("MALLOC_ARENA_MAX", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")}
+    assert pins == {"MALLOC_ARENA_MAX": "2", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+    code = dedent("""
+        import duckdb
+        save_values({'threads': int(duckdb.sql("SELECT current_setting('threads')").fetchone()[0])})
+    """)
+    result = sandbox.execute(code, data, tmp_path / "run", cache_dir=tmp_path / "mpl")
+    assert result.success, result.error or result.stderr
+    assert 1 <= result.computed_values["threads"] <= 8
+    # the cap still stops a runaway script: 6 GiB at once is more than the 5 GiB of address space
+    runaway = sandbox.execute("block = bytearray(6 * 1024**3)\nsave_values({'x': 1})", data, tmp_path / "runaway",
+                              cache_dir=tmp_path / "mpl")
+    assert not runaway.success and "MemoryError" in runaway.stderr
+
+
 def test_sandbox_isolation_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANALYST_SANDBOX_ISOLATION", raising=False)
     if os.name == "nt":

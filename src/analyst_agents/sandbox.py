@@ -154,10 +154,14 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     os.environ["TEMP"] = os.environ["TMP"] = os.path.join(os.environ["OUTPUT_DIR"], "tmp")
     os.environ.pop("LOCALAPPDATA", None)
     if os.name != "nt":                 # Windows has the Job Object; here the process caps itself before any analysis
+        # RLIMIT_AS counts address space, not memory in use: DuckDB, NumPy and the allocator reserve about 2 GiB they
+        # never touch (measured on Linux with the thread pins set in _environment). 5 GiB leaves about the 3 GiB the
+        # Job Object allows on Windows; at 3 GiB, DuckDB failed to allocate in a script that used 0.2 GB.
         import resource
-        _, hard = resource.getrlimit(resource.RLIMIT_AS)
-        cap = 3 * 1024**3 if hard == resource.RLIM_INFINITY else min(hard, 3 * 1024**3)
-        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))       # a container's lower limit stays
+        # a lower limit the container set, soft or hard, stays
+        cap = min([5 * 1024**3, *(limit for limit in resource.getrlimit(resource.RLIMIT_AS)
+                                  if limit != resource.RLIM_INFINITY)])
+        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     import re
     import socket
@@ -231,9 +235,11 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
         setattr(socket, name, deny_network)
 
     # Not Path.resolve: before Python 3.13 it calls self.stat(), which is guarded below and would call
-    # check_path again, without end. os.path.realpath uses no Path method.
+    # check_path again, without end. os.path.realpath uses no Path method. Bound now, before the analysis runs.
+    realpath = os.path.realpath
+
     def resolve_path(path):
-        return Path(os.path.realpath(path))
+        return Path(realpath(path))
 
     def check_path(path, write=False):
         if isinstance(path, int):
@@ -761,6 +767,8 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
                 settings[key] = str.__str__(value)
             else:
                 raise PermissionError(f"DuckDB config {supplied_key!r} is disabled or has an invalid value")
+        if os.name != "nt":   # DuckDB starts a thread per core, each reserving address space under RLIMIT_AS
+            settings.setdefault("threads", min(os.cpu_count() or 1, 8))
         settings.update(autoinstall_known_extensions=False, autoload_known_extensions=False,
                         allow_unsigned_extensions=False, allow_community_extensions=False,
                         allow_persistent_secrets=False, allowed_configs=[], temp_directory=str(output / "tmp"),
@@ -951,6 +959,11 @@ def _environment(data_dir: Path, output_dir: Path, cache_dir: Path | None) -> di
     env.update(TEMP=str(temp), TMP=str(temp), DATA_DIR=str(data_dir), OUTPUT_DIR=str(output_dir),
                MPLBACKEND="Agg", MPLCONFIGDIR=str(mpl), PYTHONIOENCODING="utf-8",
                HTTP_PROXY="", HTTPS_PROXY="", http_proxy="", https_proxy="", NO_PROXY="*")
+    if os.name != "nt":
+        # The address-space cap (see _run_analysis) must not depend on the number of cores: glibc keeps up to eight
+        # malloc arenas per core and OpenBLAS a buffer per thread, each reserving address space. PyArrow sizes its CPU
+        # pool from OMP_NUM_THREADS too (1 here, measured); its IO pool is a fixed 8 threads. DuckDB: see connect().
+        env.update(MALLOC_ARENA_MAX="2", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
     return env
 
 

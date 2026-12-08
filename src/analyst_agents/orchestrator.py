@@ -102,12 +102,13 @@ def run_question(question: str, workspace: Workspace, *, settings: AnalystSettin
             sandbox.isolation()
         except (OSError, ValueError) as exc:
             # No analysis could run, and the code writer cannot repair a setting: stop before any model is asked.
-            return _finalize(run, _response(
+            response = _response(
                 run, "needs_analyst_review", "The sandbox is not set up on this computer",
                 f"The question was not answered because the analysis code could not run safely here: {exc}. "
                 "An administrator has to fix this setting; no model was asked.", None,
-                error=f"{type(exc).__name__}: {exc}"), question_id)
-        response = _pipeline(run, history, allow_clarification)
+                error=f"{type(exc).__name__}: {exc}")
+        else:
+            response = _pipeline(run, history, allow_clarification)
     except LLMError as exc:
         # LLMError covers an unreachable service, a refused request and a reply cut off or malformed
         response = _response(run, "needs_analyst_review", "The model gave no usable reply",

@@ -295,6 +295,41 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D44. Batu's NotebookLM-style UI (branch notebook_lm_ui) merged into agentic-import, and the engine made to work
+    under it on Windows and Linux. Its chat (app/discuss.py) calls run_question with one dataset, which needed no
+    engine change. Its two sandbox fixes (mimetypes.init before the guards; os.path.realpath instead of Path.resolve,
+    which recursed on Python 3.12) merged cleanly alongside the per-run AppContainer. Checked on Windows (426 passed)
+    and on Linux, WSL Ubuntu 24.04 with Python 3.12 (424 passed, 26 skipped). On Linux a live question through
+    discuss.respond() was answered with 8/8 numbers checked. Changes:
+    - POSIX memory cap 3 GiB -> 5 GiB of address space, with MALLOC_ARENA_MAX=2, BLAS/OpenMP threads 1 and DuckDB
+      at most 8 threads by default. RLIMIT_AS counts reserved address space, not memory in use. On Linux, at 3 GiB,
+      DuckDB failed to allocate in a script that used 0.2 GB: the libraries reserved 2.9 GB (1.7 GB with the pins),
+      and the reservation grows with the number of cores. Without the pins the cap could not be set independently
+      of the machine. 5 GiB leaves about the 3 GiB the Job Object allows on Windows. The container's own memory
+      limit stays the real cap under 'external'. Windows is unchanged.
+    - An unusable isolation setting now stops a question before any model is asked, with a reply that names the
+      setting. Before, the code writer was asked four times (the first try and three repairs), every run failed
+      to start, and Batu's chat showed only "The numbers could not be computed".
+    - The 'external' wording no longer says "networkless container", which cannot work with a cloud model: the
+      container may reach the model service and nothing else.
+    - UI: the home page's chart opens on the first numeric signal (sensor logs list `status` first). Batu's
+      background-import tests polled the page every 50 ms, which starved the import thread on Windows; they now
+      poll every 0.25 s, still faster than the page's own once-a-second refresh. Both tests failed the same way on
+      notebook_lm_ui alone.
+    Review Gate A round 6 (gateA6_review.md, Gemini Neon High, an addendum for these changes): PASS, no BLOCKING.
+    It found each part of D44 justified and consistent with D41-D43. It judged RLIMIT_AS the only portable
+    in-process cap, since RLIMIT_DATA does not cap mmap and RLIMIT_RSS is not enforced. It found that realpath
+    resolves symlinks and junctions as Path.resolve does. Its six MINOR findings were checked against the code:
+    - Fixed: the cap now keeps a lower soft limit, not only a lower hard one.
+    - Fixed: the isolation stop no longer calls _finalize inside the try, so it cannot run twice.
+    - Fixed: Batu's chat now sends back which reply was a clarifying question, and app/discuss.respond passes
+      allow_clarification=False when one was asked before the last six messages, as the Discuss page does.
+      Before, a second clarifying question was possible in the dataset chat.
+    - Fixed: a reply that was not answered no longer ends with "0/0 numbers checked".
+    - Fixed: the POSIX test also checks the MKL pin and that a 6 GiB allocation fails with MemoryError.
+    - Already covered, not changed: PyArrow sizes its CPU pool from OMP_NUM_THREADS, so the pin makes it 1
+      (measured: 12 without, 1 with), and its IO pool is a fixed 8. The comment now says so.
+    Windows 428 passed, 24 skipped; Linux 426 passed, 26 skipped.
 D43. Review Gate A round 5 (gateA5_review.md): PASS, no BLOCKING. Neon confirmed the round-4 BLOCKING finding
     fixed. It checked the Win32 structure layouts, attribute values, SID lifetimes and the capability's lack of
     rights, and agreed with D42, including leaving out the meta_path blocker. All its other findings were checked

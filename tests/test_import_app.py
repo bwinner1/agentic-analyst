@@ -271,3 +271,45 @@ def test_the_chart_opens_on_the_first_numeric_signal(site, tmp_path):
     signal = at.selectbox(key=f"signal_{s402}")
     assert signal.options[0] == "status" and signal.value != "status"
     assert "not numeric" not in " ".join(c.value for c in at.caption)
+
+
+def test_the_chat_keeps_the_agents_to_one_clarifying_question(monkeypatch, tmp_path):
+    """The chat sends back which reply was a clarifying question, and says when one was asked before the last six
+    messages, so the agents never ask a second one in a conversation."""
+    import sys
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(APP))
+    import discuss
+    from analyst_agents import orchestrator, workspace
+
+    calls = []
+    monkeypatch.setattr(workspace, "Workspace", lambda *a, **k: "workspace")
+    monkeypatch.setattr(orchestrator, "run_question",
+                        lambda question, ws, **kw: calls.append((kw["history"], kw["allow_clarification"])))
+    data = SimpleNamespace(info=SimpleNamespace(path=tmp_path / "org" / "name" / "1", dataset_id="local/x"))
+    asked = [{"role": "user", "content": "Peak?"},
+             {"role": "assistant", "content": "Which sensor?", "clarification": True, "chart": None}]
+    later = [{"role": "user", "content": f"q{i}"} if i % 2 == 0 else {"role": "assistant", "content": f"a{i}"}
+             for i in range(6)]
+    discuss.respond(data, "S-402", asked, settings="settings")
+    discuss.respond(data, "And S-403?", asked + later, settings="settings")
+    assert calls[0] == ([{"role": "user", "content": "Peak?"},
+                         {"role": "assistant", "content": "Which sensor?", "clarification": True}], True)
+    assert calls[1] == (later, False)
+
+
+def test_a_reply_without_an_answer_shows_no_count_of_checked_numbers():
+    import sys
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(APP))
+    import discuss
+
+    audit = SimpleNamespace(total_duration_sec=0.4, claims_passed=0, claims_total=0)
+    reply = discuss.reply_markdown(SimpleNamespace(
+        status="needs_analyst_review", verdict_title="The sandbox is not set up on this computer",
+        summary_markdown="Set ANALYST_SANDBOX_ISOLATION=external.", clarification_question=None,
+        recommended_action=None, audit=audit))
+    assert reply.startswith("**Needs analyst review: The sandbox is not set up") and "numbers checked" not in reply
+    assert reply.endswith("_0 s_")

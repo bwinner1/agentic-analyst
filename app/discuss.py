@@ -37,17 +37,23 @@ NOT_ANSWERED = {
 def respond(data: LoadedDataset, question: str, history: list[dict], *, settings: AnalystSettings | None = None,
             on_status: StatusCallback | None = None) -> AnalystResponse:
     """Ask the analyst agents about this dataset. `history` holds the earlier messages as
-    {"role": "user" | "assistant", "content": text}; the last six go along. Never raises for a model problem:
-    the response's status says what happened."""
+    {"role": "user" | "assistant", "content": text, "clarification": True if the agents asked a question back};
+    the last six go along. Never raises for a model problem: the response's status says what happened."""
     from analyst_agents import orchestrator
     from analyst_agents.config import AnalystSettings
     from analyst_agents.workspace import Workspace
 
     registry = data.info.path.parents[2]          # <registry>/<org>/<name>/<version>
     workspace = Workspace([data.info.dataset_id], [], registry=registry)
-    turns = [{"role": m["role"], "content": m["content"]} for m in history[-6:]]
+    turns = []
+    for m in history[-6:]:
+        turns.append({"role": m["role"], "content": m["content"]})
+        if m.get("clarification"):
+            turns[-1]["clarification"] = True
+    # At most one clarifying question per conversation, even when it was asked before the last six messages.
+    asked_before = any(m.get("clarification") for m in history[:-6])
     return orchestrator.run_question(question, workspace, settings=settings or AnalystSettings.from_env(),
-                                     history=turns, on_status=on_status)
+                                     history=turns, on_status=on_status, allow_clarification=not asked_before)
 
 
 def reply_markdown(response: AnalystResponse) -> str:
@@ -62,8 +68,11 @@ def reply_markdown(response: AnalystResponse) -> str:
     parts = [f"**{headline}**", body]
     if response.recommended_action:
         parts.append(f"**Next step:** {response.recommended_action}")
-    parts.append(f"_{audit.total_duration_sec:.0f} s · {audit.claims_passed}/{audit.claims_total} numbers checked "
-                 f"against the computed values_")
+    if response.status == "answered":
+        parts.append(f"_{audit.total_duration_sec:.0f} s · {audit.claims_passed}/{audit.claims_total} numbers "
+                     f"checked against the computed values_")
+    else:                       # nothing shown to check: "0/0 numbers checked" would read like a result
+        parts.append(f"_{audit.total_duration_sec:.0f} s_")
     return "\n\n".join(parts)
 
 
