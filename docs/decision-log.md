@@ -236,5 +236,35 @@ D36. Gate C round 4 (gateC4_review.md, FAIL: 2 BLOCKING, 2 IMPORTANT, 4 MINOR); 
     Track A run 6 and Track B run 4 on the neutral-wording engine are the official results whatever they show (even
     if below run 5); run 5 and Track B run 3 are archived and reported next to them; no re-roll. The privacy check
     is repeated on the same engine if memory allows (prompts only changed; the network path did not).
+D37. Results on the final engine (D36 wording; after the rebase onto the teammate's d795232 "fix import crash",
+    which fixed the same TimeNet regular-axis timestamp bug as this branch: their version kept, mine dropped; both
+    give identical tables on all 5 Hero Case datasets, and DABStep loads no TimeNet dataset, so run 6 stands):
+    Track A run 6 10/10 verdicts, 15/15 numbers, 10/10 traceable, median 81.5 s (official per D36). Track B run 4
+    9/15 (easy 7/8, hard 2/7), median 61.0 s, no cuts (official per D36). Privacy check: first attempt cut at 585 s
+    with 2.2 GB free; model unloaded; its one retry passed: answered, 0 external calls, 5 model calls, 4 local
+    connections; wall 3,905 s includes 42 min of laptop sleep (Kernel-Power 42 at 17:45:38, wake 18:27:45).
+    USER REQUESTS (2026-12-08): "Make the commits and push what you have now with a handoff" -> five commits on
+    agentic-import, rebased onto origin (no force), 358 passed / 22 skipped, pushed; docs/HANDOFF.md written; local
+    paths scrubbed from the committed reviews. "You should make some nice graphs for the presentation" ->
+    benchmarks/make_figures.py renders 5 PNGs from the committed result files (dataviz method: validated palette,
+    status colours with symbols and labels, figure_data.csv as the table view). Chart claims kept honest: the manual
+    2 h is labelled an assumption; the outcomes chart says the checks cannot catch a wrong method (red bars).
+D38. Gate C round 5 (gateC5_review.md, FAIL: 2 BLOCKING, 1 IMPORTANT, 4 MINOR; D36/D37 agreed; all round-4
+    findings confirmed fixed). All checked against the files and accepted:
+    B1 the KPI-tile chart put cloud accuracy (10 questions, qwen/qwen4-35b-a3b on OpenRouter, 54 external calls)
+    next to "0 calls leaving the company" from the separate 1-question local check, naming only the local model:
+    a reader would think 10/10 was reached locally. Subtitle and tile notes now say which run is which (model and
+    call count read from the results); tile 1 renamed "Questions answered right" (lookups and the right decline
+    count, not only claims).
+    B2 the Q08 chart label said "downtime"; Q08 asks for work orders and combined repair cost. Fixed.
+    I1 HANDOFF said the five leaderboard-derived DABStep references are hard tasks; they are easy (1, 2, 3, 4, 6);
+    all 7 hard tasks are dev gold. Fixed.
+    MINOR: _outcomes counts status "declined" with out_of_coverage and needs all numbers for a Track A "correct";
+    "Measured API cost" renamed "Estimated API cost (tokens at list price)" in the runner and the summary; run 6's
+    cost rise attributed to Q06 and Q09 (verified per question); run 6 median written 81.4 s (81.4485 s; was
+    double-rounded to 81.5); HANDOFF says the plan has Phases 1-6 and Phase 6 (demo hardening) is not built -
+    outside the goal's Phases 1-5; D37 copied into docs/decision-log.md.
+D39. Gate C round 6 (gateC6_review.md): PASS, no BLOCKING or IMPORTANT; every round-5 finding confirmed fixed;
+    D38 agreed. Its one MINOR (HANDOFF decision range D1-D37 -> D1-D38) fixed.
 D16. Seven pytest temp folders the Codex worker left in benchmarks/external (created under the Codex sandbox
     identity) could not be removed without admin rights; they are git-ignored. Reported to the user.

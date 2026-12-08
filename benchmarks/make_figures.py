@@ -1,0 +1,328 @@
+"""Presentation charts from the committed benchmark results (no model calls).
+
+    python benchmarks/make_figures.py            # writes benchmarks/results/figures/*.png and figure_data.csv
+
+Reads benchmarks/results/ only: Track A (kpi_results.csv, track_a/*.json), the Track B runs (dabstep_results.csv
+and the archived runs under history/), and privacy_check.json. 16:9 PNGs, white surface, for slides.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import statistics
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
+
+RESULTS = Path(__file__).resolve().parent / "results"
+OUT = RESULTS / "figures"
+
+# Track B runs on the same 15 tasks, oldest first (engines are described in kpi_summary.md, RUN-HISTORY)
+TRACK_B_RUNS = [
+    ("Run 1", RESULTS / "history" / "20261208T0917Z_track_b_run1" / "dabstep_results.csv"),
+    ("Run 2", RESULTS / "history" / "20261208T1228Z_track_b_run2" / "dabstep_results.csv"),
+    ("Run 3", RESULTS / "history" / "20261208T1446Z_track_b_run3" / "dabstep_results.csv"),
+    ("Run 4 (final)", RESULTS / "dabstep_results.csv"),
+]
+SHORT = {
+    "Q01": "Supplier blames heat: true?",
+    "Q02": "Rated max. temperature (datasheet)",
+    "Q03": "Average and peak temperature, S-402",
+    "Q04": "Any sensor above its limit?",
+    "Q05": "Was the hall unusually hot that day?",
+    "Q06": "Maintenance in the 72 h before failure",
+    "Q07": "Hottest day across all sensors",
+    "Q08": "Hall 3 work orders and repair cost",
+    "Q09": "If not heat, what else?",
+    "Q10": "October peak (no data: declines)",
+}
+
+# reference palette (dataviz skill): categorical slots 1-4, status steps, chrome; validated for the light surface
+SURFACE, INK, INK_2, GRID, AXIS = "#ffffff", "#191919", "#666666", "#e7e7e7", "#c2c2c2"
+SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+GOOD, WARNING, SERIOUS, CRITICAL = "#0aac23", "#fbb315", "#f18a59", "#dc3c3d"
+NEUTRAL = "#c2c2c2"
+DPI = 150
+END_PX = 4 * DPI / 96          # 4 px rounded data-end, in device pixels
+GAP_PX = 2 * DPI / 96          # 2 px surface gap between touching segments
+
+plt.rcParams.update({
+    "font.family": ["Segoe UI", "Segoe UI Symbol", "DejaVu Sans"],
+    "font.size": 12, "text.color": INK, "axes.edgecolor": AXIS, "axes.labelcolor": INK_2,
+    "xtick.color": INK_2, "ytick.color": INK_2, "axes.spines.top": False, "axes.spines.right": False,
+    "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+})
+
+
+def _read_csv(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def _figure(title: str, subtitle: str, *, height: float = 6.75):
+    fig = plt.figure(figsize=(12, height), dpi=DPI)
+    fig.text(0.04, 0.95, title, fontsize=22, fontweight="semibold", va="top")
+    fig.text(0.04, 0.885, subtitle, fontsize=12.5, color=INK_2, va="top", linespacing=1.4)
+    return fig
+
+
+def _px_to_data(ax, px: float, axis: str) -> float:
+    fig_px = ax.bbox.width if axis == "x" else ax.bbox.height
+    low, high = ax.get_xlim() if axis == "x" else ax.get_ylim()
+    return px * abs(high - low) / fig_px
+
+
+def _hbar(ax, y: float, left: float, width: float, height: float, color: str, *, round_end: bool) -> None:
+    """One horizontal bar segment: square at the baseline, a 4 px rounded data-end when it is the outer one."""
+    if width <= 0:
+        return
+    if not round_end:
+        ax.add_patch(Rectangle((left, y - height / 2), width, height, facecolor=color, linewidth=0))
+        return
+    radius = min(_px_to_data(ax, END_PX, "x"), width / 2)
+    aspect = _px_to_data(ax, 1, "y") / _px_to_data(ax, 1, "x")
+    ax.add_patch(FancyBboxPatch((left, y - height / 2), width, height, boxstyle=f"round,pad=0,rounding_size={radius}",
+                                mutation_aspect=aspect, facecolor=color, linewidth=0))
+    ax.add_patch(Rectangle((left, y - height / 2), width - radius, height, facecolor=color, linewidth=0))
+
+
+def _vbar(ax, x: float, bottom: float, height: float, width: float, color: str) -> None:
+    """One column with a 4 px rounded top, square at the baseline."""
+    if height <= 0:
+        return
+    aspect = _px_to_data(ax, 1, "y") / _px_to_data(ax, 1, "x")
+    radius = min(_px_to_data(ax, END_PX, "x"), width / 2, height / aspect / 2)   # in x units, as the style uses
+    ax.add_patch(FancyBboxPatch((x - width / 2, bottom), width, height, boxstyle=f"round,pad=0,rounding_size={radius}",
+                                mutation_aspect=aspect, facecolor=color, linewidth=0))
+    ax.add_patch(Rectangle((x - width / 2, bottom), width, height - radius * aspect, facecolor=color, linewidth=0))
+
+
+def _thickness(ax, px: float, axis: str) -> float:
+    return _px_to_data(ax, px * DPI / 96, axis)
+
+
+def _legend(fig, items: list[tuple[str, str]], *, y: float) -> None:
+    handles = [Rectangle((0, 0), 1, 1, facecolor=color, linewidth=0) for color, _ in items]
+    fig.legend(handles, [label for _, label in items], loc="upper left", bbox_to_anchor=(0.035, y), ncol=len(items),
+               frameon=False, fontsize=12, handlelength=1.0, handleheight=1.0, columnspacing=1.6, labelcolor=INK)
+
+
+def _grid(ax, axis: str) -> None:
+    ax.grid(axis=axis, color=GRID, linewidth=1, linestyle="-")
+    ax.set_axisbelow(True)
+
+
+def track_a() -> tuple[list[dict], dict[str, dict]]:
+    rows = _read_csv(RESULTS / "kpi_results.csv")
+    responses = {row["id"]: json.loads((RESULTS / "track_a" / f"{row['id']}.json").read_text(encoding="utf-8"))
+                 for row in rows}
+    return rows, responses
+
+
+def fig_time_vs_manual(rows: list[dict], table: list[list]) -> None:
+    median_s = statistics.median(float(r["agent_sec"]) for r in rows)
+    manual_s = statistics.median(float(r["manual_sec"]) for r in rows)
+    speedup = statistics.median(float(r["speedup_pct"]) for r in rows)
+    fig = _figure(f"Answers in about {median_s:.0f} seconds instead of {manual_s / 3600:.0f} hours",
+                  f"Median over the 10 Sensor Hero Case questions (final run): {speedup:.0f}% faster. The manual time is "
+                  "the business plan's\nassumption of 2 analyst hours per question, not a stopwatch measurement.")
+    ax = fig.add_axes([0.24, 0.15, 0.68, 0.58])
+    bars = [("Manual analyst", manual_s / 60, NEUTRAL, f"{manual_s / 3600:.0f} h"),
+            ("Agentic Analyst", median_s / 60, SERIES[0], f"{median_s:.0f} s")]
+    ax.set_xlim(0, manual_s / 60 * 1.12)
+    ax.set_ylim(-0.6, 1.6)
+    thick = _thickness(ax, 24 * 1.6, "y")
+    for i, (label, minutes, color, text) in enumerate(reversed(bars)):
+        _hbar(ax, i, 0, minutes, thick, color, round_end=True)
+        ax.text(minutes + manual_s / 60 * 0.012, i, text, va="center", fontsize=16, fontweight="semibold")
+    ax.set_yticks(range(len(bars)), [b[0] for b in reversed(bars)], fontsize=14, color=INK)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("Minutes per question")
+    _grid(ax, "x")
+    fig.savefig(OUT / "01_time_vs_manual.png")
+    plt.close(fig)
+    table += [["01_time_vs_manual", "manual analyst (assumption)", "seconds", manual_s],
+              ["01_time_vs_manual", "agentic analyst (median)", "seconds", round(median_s, 1)]]
+
+
+def fig_time_per_question(rows: list[dict], responses: dict[str, dict], table: list[list]) -> None:
+    stages = [("plan", "Plan"), ("documents", "Read documents"), ("analysis", "Analyse (code)"), ("verify", "Verify")]
+    median_s = statistics.median(float(r["agent_sec"]) for r in rows)
+    fig = _figure("Where the time goes, question by question",
+                  "Sensor Hero Case, final run. Most of the time is spent checking: generated code is re-run when "
+                  "it fails,\nand every number is verified before an answer is shown.", height=7.2)
+    _legend(fig, [(SERIES[i], label) for i, (_, label) in enumerate(stages)], y=0.79)
+    ax = fig.add_axes([0.33, 0.1, 0.6, 0.6])
+    longest = max(float(r["agent_sec"]) for r in rows)
+    ax.set_xlim(0, longest * 1.1)
+    ax.set_ylim(len(rows) - 0.4, -0.6)
+    thick = _thickness(ax, 22, "y")
+    gap = _thickness(ax, 2, "x")
+    for i, row in enumerate(rows):
+        timings = {s["stage"]: s["duration_sec"] for s in responses[row["id"]]["audit"]["stage_timings"]}
+        parts = [(label, timings.get(key, 0.0), SERIES[j]) for j, (key, label) in enumerate(stages)]
+        parts = [part for part in parts if part[1] > 0]
+        left = 0.0
+        for k, (label, sec, color) in enumerate(parts):
+            outer = k == len(parts) - 1
+            _hbar(ax, i, left, sec - (0 if outer else gap), thick, color, round_end=outer)
+            left += sec
+            table.append(["02_time_per_question", row["id"], label, round(sec, 1)])
+        ax.text(left + longest * 0.012, i, f"{float(row['agent_sec']):.0f} s", va="center", fontsize=12, zorder=3,
+                bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1.5})
+    ax.axvline(median_s, color=INK_2, linewidth=1, zorder=0.5)
+    ax.text(median_s, -0.75, f"median {median_s:.0f} s", ha="center", va="bottom", fontsize=11, color=INK_2)
+    ax.set_yticks(range(len(rows)), [f"{r['id']}  {SHORT.get(r['id'], '')}" for r in rows], fontsize=12, color=INK)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("Seconds")
+    _grid(ax, "x")
+    fig.savefig(OUT / "02_time_per_question.png")
+    plt.close(fig)
+
+
+def fig_kpi_tiles(rows: list[dict], responses: dict[str, dict], table: list[list]) -> None:
+    privacy = json.loads((RESULTS / "privacy_check.json").read_text(encoding="utf-8"))
+    verdicts = sum(r["verdict_ok"] == "True" for r in rows)
+    numbers = sum(int(r["nums_correct"] or 0) for r in rows), sum(int(r["nums_total"] or 0) for r in rows)
+    traced = sum(r["traceable"] == "True" for r in rows)
+    cloud_calls = sum(int(r["external_calls"] or 0) for r in rows)
+    labels = {label for response in responses.values() for label in response["audit"]["models"].values()}
+    models = sorted({label.split(":", 1)[-1].rsplit("@", 1)[0] for label in labels})
+    model = " and ".join(models)
+    tiles = [("Questions answered right", f"{verdicts}/{len(rows)}", "right answer, or a right\ndecline when data is missing"),
+             ("Numbers correct", f"{numbers[0]}/{numbers[1]}", "each figure checked\nagainst the data"),
+             ("Answers traced to source", f"{traced}/{len(rows)}", "numbers linked to their\nfile, page or code"),
+             ("Calls leaving the company", str(privacy["external_network_calls"]),
+              f"1-question local check;\n{len(privacy['non_local_connections'])} non-local connections")]
+    fig = _figure("Sensor Hero Case: right answers, with proof",
+                  f"Accuracy: 10 questions across 5 departments, final run, on the cloud model {model} "
+                  f"({cloud_calls} calls\nto OpenRouter). Privacy: a separate one-question check of the same engine "
+                  f"with a local model ({privacy['model']}),\nwatched at socket level.", height=5.6)
+    width, gap, left0 = 0.215, 0.02, 0.04
+    for i, (label, value, note) in enumerate(tiles):
+        x = left0 + i * (width + gap)
+        ax = fig.add_axes([x, 0.1, width, 0.62])
+        ax.set_axis_off()
+        ax.add_patch(FancyBboxPatch((0.02, 0.02), 0.96, 0.96, boxstyle="round,pad=0,rounding_size=0.05",
+                                    facecolor=SURFACE, edgecolor="#e2e2e2", linewidth=1, transform=ax.transAxes))
+        ax.text(0.09, 0.8, label, fontsize=13, color=INK_2, transform=ax.transAxes, va="top")
+        ax.text(0.09, 0.47, value, fontsize=40, fontweight="semibold", transform=ax.transAxes, va="center")
+        ax.text(0.09, 0.1, note, fontsize=11, color=INK_2, transform=ax.transAxes, va="bottom", linespacing=1.35)
+        table.append(["03_kpi_tiles", label, "value", value])
+    fig.savefig(OUT / "03_kpi_tiles.png")
+    plt.close(fig)
+
+
+def fig_dabstep(table: list[list]) -> None:
+    runs = [(label, _read_csv(path)) for label, path in TRACK_B_RUNS if path.is_file()]
+    fig = _figure("Public benchmark (DABStep): easy tasks mostly right, hard tasks remain hard",
+                  "15-task sample of the DABStep benchmark (Adyen and Hugging Face): 8 easy, 7 hard, official "
+                  "scorer. The same tasks in\nevery run; the spread between runs is run-to-run variance, not "
+                  "a trend.", height=6.75)
+    _legend(fig, [(SERIES[0], "Easy tasks"), (SERIES[1], "Hard tasks")], y=0.79)
+    ax = fig.add_axes([0.08, 0.1, 0.86, 0.58])
+    ax.set_ylim(0, 100)
+    ax.set_xlim(-0.6, len(runs) - 0.4)
+    width = _thickness(ax, 40, "x")
+    for i, (label, rows) in enumerate(runs):
+        for j, level in enumerate(("easy", "hard")):
+            subset = [r for r in rows if r["difficulty"] == level]
+            passed = sum(r["passed"] == "True" for r in subset)
+            pct = 100 * passed / len(subset)
+            x = i + (j - 0.5) * (width + _thickness(ax, 2, "x"))
+            _vbar(ax, x, 0, pct, width, SERIES[j])
+            ax.text(x, pct + 2, f"{passed}/{len(subset)}", ha="center", va="bottom", fontsize=12)
+            table.append(["04_dabstep_runs", f"{label} {level}", "passed", f"{passed}/{len(subset)}"])
+    ax.set_xticks(range(len(runs)), [label for label, _ in runs], fontsize=13, color=INK)
+    ax.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
+    ax.tick_params(axis="x", length=0)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    _grid(ax, "y")
+    fig.savefig(OUT / "04_dabstep_runs.png")
+    plt.close(fig)
+
+
+def _outcomes(rows: list[dict], *, track_a: bool) -> dict[str, int]:
+    counts = {"correct": 0, "wrong": 0, "withheld": 0, "declined": 0}
+    for row in rows:
+        if track_a:     # right verdict and every reference number shown
+            ok = row["verdict_ok"] == "True" and int(row["nums_correct"] or 0) == int(row["nums_total"] or 0)
+        else:
+            ok = row["passed"] == "True"
+        if ok:
+            counts["correct"] += 1
+        elif row["status"] == "answered":
+            counts["wrong"] += 1
+        elif row["status"] in ("out_of_coverage", "declined"):
+            counts["declined"] += 1
+        else:
+            counts["withheld"] += 1
+    return counts
+
+
+def fig_outcomes(rows_a: list[dict], table: list[list]) -> None:
+    kinds = [("correct", "✓ Correct answer or correct decline", GOOD),
+             ("wrong", "✗ Wrong answer shown", CRITICAL),
+             ("withheld", "⏸ Held back for analyst review", WARNING),
+             ("declined", "– Wrongly declined", SERIOUS)]
+    bars = [("Hero Case, final run", _outcomes(rows_a, track_a=True))]
+    bars += [(f"DABStep {label.lower()}", _outcomes(_read_csv(path), track_a=False))
+             for label, path in TRACK_B_RUNS if path.is_file()]
+    fig = _figure("Outcomes per run: correct, wrong, or held back",
+                  "An answer is shown only when every number in it matches the computed data and the audit passes; "
+                  "otherwise it is\nheld back for an analyst. The checks cannot catch a wrong method, so some wrong "
+                  "answers still get through (red).\nHero Case: 10 questions. DABStep: the same 15 tasks per run.",
+                  height=6.75)
+    _legend(fig, [(color, label) for _, label, color in kinds], y=0.745)
+    ax = fig.add_axes([0.22, 0.09, 0.72, 0.54])
+    ax.set_xlim(0, 15.5)
+    ax.set_ylim(len(bars) - 0.4, -0.6)
+    thick = _thickness(ax, 24, "y")
+    gap = _thickness(ax, 2, "x")
+    for i, (label, counts) in enumerate(bars):
+        parts = [(counts[key], color) for key, _, color in kinds if counts[key]]
+        left = 0.0
+        for k, (n, color) in enumerate(parts):
+            outer = k == len(parts) - 1
+            _hbar(ax, i, left, n - (0 if outer else gap), thick, color, round_end=outer)
+            text_color = "#0b0b0b" if color == WARNING else "#ffffff"
+            ax.text(left + n / 2, i, str(n), ha="center", va="center", fontsize=11.5, color=text_color,
+                    fontweight="semibold")
+            left += n
+        table.extend(["05_answer_outcomes", label, key, counts[key]] for key, _, _ in kinds)
+    ax.set_yticks(range(len(bars)), [label for label, _ in bars], fontsize=12.5, color=INK)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("Questions or tasks")
+    _grid(ax, "x")
+    fig.savefig(OUT / "05_answer_outcomes.png")
+    plt.close(fig)
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    rows, responses = track_a()
+    table: list[list] = []
+    fig_time_vs_manual(rows, table)
+    fig_time_per_question(rows, responses, table)
+    fig_kpi_tiles(rows, responses, table)
+    fig_dabstep(table)
+    fig_outcomes(rows, table)
+    with (OUT / "figure_data.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["figure", "item", "measure", "value"])
+        writer.writerows(table)
+    print(f"wrote {len(list(OUT.glob('*.png')))} charts and figure_data.csv to {OUT}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
