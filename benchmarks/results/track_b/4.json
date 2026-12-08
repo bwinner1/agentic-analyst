@@ -1,123 +1,174 @@
 {
   "status": "answered",
-  "verdict_title": "NL Leads Transaction Count",
-  "summary_markdown": "The busiest IP country is **NL**. It accounts for **29,760** of **138,236** transactions, or **21.5%** of the total. Italy is second with **28,246** transactions, leaving the leader ahead by **1,514** payments. The data contains **8** IP country codes and no missing country values.",
-  "recommended_action": "Prioritize the Netherlands and Italy payment flows for the next fraud and dispute review cycle.",
+  "verdict_title": "NL Has Most Transactions",
+  "summary_markdown": "The payment file covers **138,236** transactions from **8** shopper countries. **NL** leads with **29,760** transactions, ahead of second place **IT** at **28,246**. That is a lead of **1,514** transactions over the runner-up, so the top spot is clear rather than a tie. NL accounts for **21.5%** of all payments.",
+  "recommended_action": "Commission a focused review of the NL payment experience (local payment methods, checkout flow and failure reasons), since it is the single largest source of transactions.",
   "verdict_badge": "ANSWERED",
   "final_answer": "NL",
   "clarification_question": null,
   "claims": [
     {
-      "label": "NL transaction count",
-      "shown_value": "29,760",
-      "computed_value": "29760",
-      "passed": true,
-      "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L63",
-      "kind": "code_computed",
-      "source_key": "top_ip_country_transaction_count",
-      "note": ""
-    },
-    {
-      "label": "total transactions",
+      "label": "n_rows",
       "shown_value": "138,236",
       "computed_value": "138236",
       "passed": true,
       "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L69",
+      "reference": "analysis.py:L74",
       "kind": "code_computed",
-      "source_key": "total_rows",
+      "source_key": "n_rows",
       "note": ""
     },
     {
-      "label": "NL share",
-      "shown_value": "21.5%",
-      "computed_value": "21.5284",
-      "passed": true,
-      "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L65",
-      "kind": "code_computed",
-      "source_key": "top_ip_country_share_pct",
-      "note": ""
-    },
-    {
-      "label": "runner-up transaction count",
-      "shown_value": "28,246",
-      "computed_value": "28246",
-      "passed": true,
-      "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L67",
-      "kind": "code_computed",
-      "source_key": "runner_up_transaction_count",
-      "note": ""
-    },
-    {
-      "label": "lead over runner-up",
-      "shown_value": "1,514",
-      "computed_value": "1514",
-      "passed": true,
-      "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L68",
-      "kind": "code_computed",
-      "source_key": "lead_over_runner_up_transactions",
-      "note": ""
-    },
-    {
-      "label": "distinct IP country codes",
+      "label": "n_distinct_ip_country",
       "shown_value": "8",
       "computed_value": "8",
       "passed": true,
       "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L72",
+      "reference": "analysis.py:L79",
       "kind": "code_computed",
-      "source_key": "distinct_ip_countries",
+      "source_key": "n_distinct_ip_country",
+      "note": ""
+    },
+    {
+      "label": "top_n_transactions",
+      "shown_value": "29,760",
+      "computed_value": "29760",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L44",
+      "kind": "code_computed",
+      "source_key": "top_n_transactions",
+      "note": ""
+    },
+    {
+      "label": "second_n_transactions",
+      "shown_value": "28,246",
+      "computed_value": "28246",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L45",
+      "kind": "code_computed",
+      "source_key": "second_n_transactions",
+      "note": ""
+    },
+    {
+      "label": "gap_to_second_transactions",
+      "shown_value": "1,514",
+      "computed_value": "1514",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L90",
+      "kind": "code_computed",
+      "source_key": "gap_to_second_transactions",
+      "note": ""
+    },
+    {
+      "label": "top_share_of_total_pct",
+      "shown_value": "21.5%",
+      "computed_value": "21.5284",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L87",
+      "kind": "code_computed",
+      "source_key": "top_share_of_total_pct",
       "note": ""
     }
   ],
-  "extracted_facts": [],
+  "extracted_facts": [
+    {
+      "key": "ip_country_definition",
+      "value": "The country the shopper was in at time of transaction (determined by IP address) (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `ip_country`: The country the shopper was in at time of transaction (determined by IP address) (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "ip_country_value_format",
+      "value": "Two-letter country codes as listed: SE, NL, LU, IT, BE, FR, GR, ES (not full country names)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `ip_country`: The country the shopper was in at time of transaction (determined by IP address) (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "psp_reference_is_unique_payment_identifier",
+      "value": "psp_reference is documented as a unique payment identifier (ID)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `psp_reference`: Unique payment identifier (ID).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "row_equals_one_transaction",
+      "value": "Not stated explicitly; the readme only describes the dataset as a dataset of payment transactions and psp_reference as a unique payment identifier (ID) — it does not state that one row equals one payment transaction",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Description**: Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    }
+  ],
   "computed_values": {
-    "final_answer": "NL",
+    "n_rows": 138236,
+    "expected_rows": 138236,
+    "rows_match_expected": true,
+    "has_ip_country_column": true,
+    "has_psp_reference_column": true,
+    "n_distinct_ip_country": 8,
+    "null_ip_country_rows": 0,
+    "blank_ip_country_rows": 0,
+    "n_rows_ranked": 138236,
+    "total_transactions": 138236,
+    "n_distinct_psp_reference": 138236,
     "top_ip_country": "NL",
-    "top_ip_country_transaction_count": 29760,
-    "top_ip_country_share": 0.21528400706038947,
-    "top_ip_country_share_pct": 21.528400706038948,
-    "runner_up_ip_country": "IT",
-    "runner_up_transaction_count": 28246,
-    "lead_over_runner_up_transactions": 1514,
-    "total_rows": 138236,
-    "total_rows_grouped": 138236,
-    "total_unique_psp_reference": 138236,
-    "distinct_ip_countries": 8,
-    "ip_country_missing_count": 0,
-    "top_code_on_unique_psp_reference": "NL",
-    "same_leader_rows_vs_unique": true,
-    "ranking_top_15": [
-      "rank 1: NL = 29760",
-      "rank 2: IT = 28246",
-      "rank 3: BE = 22976",
-      "rank 4: SE = 21664",
-      "rank 5: FR = 14209",
-      "rank 6: LU = 7151",
-      "rank 7: GR = 7123",
-      "rank 8: ES = 7107"
+    "top_n_transactions": 29760,
+    "top_share_of_total_pct": 21.5284,
+    "second_ip_country": "IT",
+    "second_n_transactions": 28246,
+    "gap_to_second_transactions": 1514,
+    "tied_ip_countries": [
+      "NL"
     ],
+    "tie_flag": false,
+    "cross_check_value_counts_idxmax": "NL",
+    "cross_check_crosstab_winner": "NL",
+    "cross_checks_agree": true,
+    "ip_country_counts": [
+      "NL:29760 (21.5284%)",
+      "IT:28246 (20.4332%)",
+      "BE:22976 (16.6209%)",
+      "SE:21664 (15.6717%)",
+      "FR:14209 (10.2788%)",
+      "LU:7151 (5.173%)",
+      "GR:7123 (5.1528%)",
+      "ES:7107 (5.1412%)"
+    ],
+    "final_answer": "NL",
     "_sources": [
       "files/payments.csv",
       "files/payments-readme.md"
     ],
     "_units": {
-      "top_ip_country_transaction_count": "transactions",
-      "runner_up_transaction_count": "transactions",
-      "lead_over_runner_up_transactions": "transactions",
-      "total_rows": "transactions",
-      "total_rows_grouped": "transactions",
-      "total_unique_psp_reference": "payments",
-      "top_ip_country_share": "fraction",
-      "top_ip_country_share_pct": "percent"
+      "n_rows": "rows",
+      "expected_rows": "rows",
+      "n_distinct_ip_country": "codes",
+      "null_ip_country_rows": "rows",
+      "blank_ip_country_rows": "rows",
+      "n_rows_ranked": "rows",
+      "total_transactions": "transactions",
+      "n_distinct_psp_reference": "payments",
+      "top_n_transactions": "transactions",
+      "top_share_of_total_pct": "percent",
+      "second_n_transactions": "transactions",
+      "gap_to_second_transactions": "transactions"
     }
   },
-  "generated_code": "import pandas as pd\nimport matplotlib.pyplot as plt\n\ndf = pd.read_csv(DATA_DIR / \"files/payments.csv\")\ncols_needed = [\"ip_country\", \"psp_reference\", \"has_fraudulent_dispute\"]\nprint(\"rows\", len(df), \"missing cols:\", [c for c in cols_needed if c not in df.columns])\n\nn_rows_total = int(len(df))\nip_raw = df[\"ip_country\"]\nip_null = int(ip_raw.isna().sum())\nip_blank = int((ip_raw.astype(\"string\").str.strip().fillna(\"\") == \"\").sum())\nwork = df[ip_raw.notna() & (ip_raw.astype(\"string\").str.strip() != \"\")].copy()\nwork[\"ip_country\"] = work[\"ip_country\"].astype(\"string\").str.strip()\nprint(\"rows used for grouping\", len(work), \"nulls\", ip_null, \"blanks\", ip_blank)\n\nn_distinct_codes = int(work[\"ip_country\"].nunique())\ncounts = work.groupby(\"ip_country\").size().sort_values(ascending=False)\nuniq = work.drop_duplicates(subset=[\"psp_reference\"]).groupby(\"ip_country\").size()\n\nranking = counts.to_frame(\"transaction_count\")\nranking[\"share_of_total\"] = ranking[\"transaction_count\"] / n_rows_total\nranking[\"unique_psp_reference_count\"] = uniq.reindex(ranking.index).fillna(0)\nranking = ranking.reset_index().rename(columns={\"index\": \"ip_country\"})\nranking[\"ip_country\"] = ranking[\"ip_country\"].astype(\"string\")\nprint(ranking.head(15).to_string())\n\ntop_row = ranking.iloc[0]\ntop_code = str(top_row[\"ip_country\"])\ntop_count = int(top_row[\"transaction_count\"])\ntop_share = float(top_row[\"share_of_total\"])\nrunner_up_code = str(ranking.iloc[1][\"ip_country\"]) if len(ranking) > 1 else \"\"\nrunner_up_count = int(ranking.iloc[1][\"transaction_count\"]) if len(ranking) > 1 else 0\nlead_over_runner_up = top_count - runner_up_count\nn_unique_refs = int(work[\"psp_reference\"].nunique())\nleader_on_unique = \"\"\nif len(uniq) > 0:\n    leader_on_unique = str(uniq.sort_values(ascending=False).index[0])\nsame_leader = bool(leader_on_unique == top_code)\nprint(\"winner\", top_code, top_count, \"runner-up\", runner_up_code, runner_up_count,\n      \"same leader on unique ids:\", same_leader)\n\ntop15 = ranking.head(15)\nrank_list = [\n    \"rank \" + str(i + 1) + \": \" + str(r[\"ip_country\"]) + \" = \" + str(int(r[\"transaction_count\"]))\n    for i, r in top15.iterrows()\n]\n\ntop15_plot = top15.iloc[::-1]\nfig, ax = plt.subplots(figsize=(9, 4))\ncolors = [\"#c0392b\" if c == top_code else \"#4a7fb5\" for c in top15_plot[\"ip_country\"]]\nax.barh(top15_plot[\"ip_country\"], top15_plot[\"transaction_count\"], color=colors)\nfor y, v in enumerate(top15_plot[\"transaction_count\"]):\n    ax.text(v, y, \" \" + format(int(v), \",\"), va=\"center\", ha=\"left\", fontsize=8)\nax.set_title(\"Payment transactions by IP country - top \" + str(len(top15_plot))\n             + \" of \" + str(n_distinct_codes) + \" codes (leader: \" + top_code + \")\")\nax.set_xlabel(\"transactions (count)\")\nax.set_ylabel(\"IP country code\")\nsave_chart(fig)\n\nsave_values({\n    \"final_answer\": top_code,\n    \"top_ip_country\": top_code,\n    \"top_ip_country_transaction_count\": top_count,\n    \"top_ip_country_share\": top_share,\n    \"top_ip_country_share_pct\": top_share * 100.0,\n    \"runner_up_ip_country\": runner_up_code,\n    \"runner_up_transaction_count\": runner_up_count,\n    \"lead_over_runner_up_transactions\": lead_over_runner_up,\n    \"total_rows\": n_rows_total,\n    \"total_rows_grouped\": int(len(work)),\n    \"total_unique_psp_reference\": n_unique_refs,\n    \"distinct_ip_countries\": n_distinct_codes,\n    \"ip_country_missing_count\": ip_null + ip_blank,\n    \"top_code_on_unique_psp_reference\": leader_on_unique,\n    \"same_leader_rows_vs_unique\": same_leader,\n    \"ranking_top_15\": rank_list,\n    \"_sources\": [\"files/payments.csv\", \"files/payments-readme.md\"],\n    \"_units\": {\"top_ip_country_transaction_count\": \"transactions\",\n               \"runner_up_transaction_count\": \"transactions\",\n               \"lead_over_runner_up_transactions\": \"transactions\",\n               \"total_rows\": \"transactions\",\n               \"total_rows_grouped\": \"transactions\",\n               \"total_unique_psp_reference\": \"payments\",\n               \"top_ip_country_share\": \"fraction\",\n               \"top_ip_country_share_pct\": \"percent\"},\n})\n",
-  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T150945Z-6950ba\\attempt_02\\chart.png",
+  "generated_code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport json\n\nCSV = DATA_DIR / \"files/payments.csv\"\ndf = pd.read_csv(CSV)\nprint(\"rows\", len(df), \"columns\", len(df.columns))\n\nhas_ip_country = \"ip_country\" in df.columns\nhas_psp_reference = \"psp_reference\" in df.columns\nn_rows = int(len(df))\nexpected_rows = 138236  # dataset metadata from the file listing\n\ncode = df[\"ip_country\"].fillna(\"\").astype(str).str.strip()\nn_null_country = int(df[\"ip_country\"].isna().sum())\nn_blank_country = int((code == \"\").sum())\nprint(\"null ip_country\", n_null_country, \"blank ip_country\", n_blank_country)\n\nwork = df[code != \"\"].copy()\nwork[\"ip_country\"] = code[code != \"\"]\nn_rows_ranked = int(len(work))\nn_distinct_codes = int(work[\"ip_country\"].nunique())\nprint(\"rows after excluding missing country\", n_rows_ranked, \"distinct codes\", n_distinct_codes)\n\ncounts = work.groupby(\"ip_country\")[\"psp_reference\"].count().sort_values(ascending=False)\ntotal_transactions = int(counts.sum())\nn_distinct_refs = int(work[\"psp_reference\"].nunique())\nprint(\"total ranked transactions\", total_transactions, \"distinct psp_reference\", n_distinct_refs)\n\ntable = counts.reset_index()\ntable.columns = [\"ip_country\", \"n_transactions\"]\ntable[\"share_of_total_pct\"] = (table[\"n_transactions\"] / total_transactions * 100).round(4)\ntable.to_csv(OUTPUT_DIR / \"transactions_by_ip_country.csv\", index=False)\n\ntop_code = str(counts.index[0])\ntop_n = int(counts.iloc[0])\nsecond_code = str(counts.index[1]) if len(counts) > 1 else \"\"\nsecond_n = int(counts.iloc[1]) if len(counts) > 1 else 0\ngap = top_n - second_n\ntied = sorted(str(c) for c in counts.index[counts == counts.max()])\ntie_flag = len(tied) > 1\n\nwith open(OUTPUT_DIR / \"top_ip_country.json\", \"w\") as fh:\n    fh.write(json.dumps({\"top_ip_country\": top_code, \"top_n_transactions\": top_n,\n                         \"second_ip_country\": second_code, \"second_n_transactions\": second_n,\n                         \"total_transactions\": total_transactions, \"tie_flag\": tie_flag,\n                         \"tied_codes\": tied}, indent=2))\n\n# independent cross-checks\nvc = code[code != \"\"].value_counts()\nvc_winner = str(vc.index[0])\nct = pd.crosstab(work[\"ip_country\"], work[\"issuing_country\"])\nct_winner = str(ct.sum(axis=1).sort_values(ascending=False).index[0])\nagree = (vc_winner == top_code) and (ct_winner == top_code)\nprint(\"cross-check value_counts idxmax\", vc_winner, \"| crosstab winner\", ct_winner, \"| agree\", agree)\nwith open(OUTPUT_DIR / \"top_ip_country_check.json\", \"w\") as fh:\n    fh.write(json.dumps({\"groupby_winner\": top_code, \"value_counts_idxmax\": vc_winner,\n                         \"crosstab_vs_issuing_country_winner\": ct_winner,\n                         \"both_agree\": bool(agree)}, indent=2))\n\nplot = table.head(15)\nfig, ax = plt.subplots(figsize=(9, 4))\ncolors = [\"#c0392b\" if c == top_code else \"#4a7fb5\" for c in plot[\"ip_country\"]]\nax.barh(plot[\"ip_country\"], plot[\"n_transactions\"], color=colors)\nax.invert_yaxis()\nax.set_xlabel(\"number of transactions\")\nax.set_ylabel(\"country code\")\nax.set_title(\"Transactions by IP country (all %s rows, missing country excluded)\" % f\"{n_rows:,}\")\nfor y, v in enumerate(plot[\"n_transactions\"]):\n    ax.text(v, y, f\" {v:,}\", va=\"center\", fontsize=8)\nsave_chart(fig)\n\nsave_values({\n    \"n_rows\": n_rows,\n    \"expected_rows\": expected_rows,\n    \"rows_match_expected\": bool(n_rows == expected_rows),\n    \"has_ip_country_column\": bool(has_ip_country),\n    \"has_psp_reference_column\": bool(has_psp_reference),\n    \"n_distinct_ip_country\": n_distinct_codes,\n    \"null_ip_country_rows\": n_null_country,\n    \"blank_ip_country_rows\": n_blank_country,\n    \"n_rows_ranked\": n_rows_ranked,\n    \"total_transactions\": total_transactions,\n    \"n_distinct_psp_reference\": n_distinct_refs,\n    \"top_ip_country\": top_code,\n    \"top_n_transactions\": top_n,\n    \"top_share_of_total_pct\": round(top_n / total_transactions * 100, 4),\n    \"second_ip_country\": second_code,\n    \"second_n_transactions\": second_n,\n    \"gap_to_second_transactions\": gap,\n    \"tied_ip_countries\": tied,\n    \"tie_flag\": bool(tie_flag),\n    \"cross_check_value_counts_idxmax\": vc_winner,\n    \"cross_check_crosstab_winner\": ct_winner,\n    \"cross_checks_agree\": bool(agree),\n    \"ip_country_counts\": [f\"{r.ip_country}:{int(r.n_transactions)} ({r.share_of_total_pct}%)\"\n                          for r in table.itertuples()],\n    \"final_answer\": top_code,\n    \"_sources\": [\"files/payments.csv\", \"files/payments-readme.md\"],\n    \"_units\": {\"n_rows\": \"rows\", \"expected_rows\": \"rows\", \"n_distinct_ip_country\": \"codes\",\n               \"null_ip_country_rows\": \"rows\", \"blank_ip_country_rows\": \"rows\",\n               \"n_rows_ranked\": \"rows\", \"total_transactions\": \"transactions\",\n               \"n_distinct_psp_reference\": \"payments\", \"top_n_transactions\": \"transactions\",\n               \"top_share_of_total_pct\": \"percent\", \"second_n_transactions\": \"transactions\",\n               \"gap_to_second_transactions\": \"transactions\"},\n})\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T161537Z-7ff9d6\\attempt_01\\chart.png",
   "plan": {
     "needs_clarification": false,
     "clarification_question": null,
@@ -126,26 +177,42 @@
       "dabstep/payments",
       "dabstep/payments_readme"
     ],
-    "doc_tasks": [],
-    "analysis_goal": "Determine which ip_country has the largest count of payment transactions in dabstep/payments.csv, and return that single country code.",
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/payments_readme",
+        "questions": [
+          "What exactly does the `ip_country` column describe, and in what format (ISO country code or full name) are its values written?",
+          "Does the readme say anything about how missing or blank `ip_country` values should be treated (empty string, placeholder code, or null)?",
+          "Does the readme state whether one row equals one payment transaction, and what `psp_reference` uniqueness means for counting transactions?",
+          "Does the readme mention any duplicate-row caveat or filter (e.g. refused vs completed payments) that affects counting all transactions?"
+        ],
+        "target_keys": [
+          "ip_country_definition",
+          "ip_country_missing_handling",
+          "row_equals_one_transaction",
+          "counting_caveat"
+        ]
+      }
+    ],
+    "analysis_goal": "Count payment transactions per `ip_country` in payments.csv and report the single country code with the highest transaction count.",
     "analysis_steps": [
-      "Load files/payments.csv with pandas; confirm the columns ip_country, psp_reference, has_fraudulent_dispute exist as listed in the catalog and note the row count (138,236).",
-      "Check data quality of ip_country: count null/empty values and the number of distinct codes, so the top ranking is built on a clean grouping column.",
-      "Group all rows by ip_country and count transactions per code (value_counts of ip_country); keep every code, not just the top one, so the answer can be sanity-checked.",
-      "Sort the counts descending and take the first row as the winner; record its code and count, and also record the runner-up count to confirm the lead is unambiguous.",
-      "Repeat the same grouping on a de-duplicated view keyed by psp_reference (count unique payments) to confirm the same country leads whether counting rows or unique payment ids; flag any difference.",
-      "Save the full ranking (ip_country, transaction_count, share_of_total, unique_psp_reference_count) to files/output_ip_country_counts.csv and save the single winning code plus its count to files/output_top_ip_country.json.",
-      "Draw one bar chart of transaction count by ip_country for the top 15 codes, ordered by count, with the leading code highlighted, and save it to files/output_top_ip_country.png.",
-      "Report the winning ip_country code as the answer (plain country code only), together with its transaction count and share of all transactions."
+      "Load files/payments.csv with pandas; confirm row count (expected 138,236) and that columns `ip_country` and `psp_reference` exist.",
+      "Read the payments_readme answers to fix the counting rule: one row = one transaction, all rows counted regardless of `is_refused_by_adyen` or `has_fraudulent_dispute`.",
+      "Profile `ip_country`: count distinct values, count empty-string/whitespace/null values, and count rows per raw value so missing-country rows can be reported separately and excluded from the ranking (never silently dropped without being counted).",
+      "Aggregate: df.groupby('ip_country')['psp_reference'].count() as `n_transactions`, sorted descending; save the full table to files/transactions_by_ip_country.csv with columns ip_country, n_transactions, share_of_total_pct.",
+      "Take the top row and save the winner and its count plus the runner-up count and the gap to files/top_ip_country.json (keys: top_ip_country, top_n_transactions, second_ip_country, second_n_transactions, total_transactions, tie_flag).",
+      "Tie check: if more than one country shares the maximum count, record all tied codes and re-break using the second-ranked count / alphabetical order, flagging `tie_flag` = true in the saved file.",
+      "Cross-check the winner with an independent method (e.g. ip_country.value_counts().idxmax() and a pandas crosstab against `issuing_country`) and confirm both agree; save the cross-check result to files/top_ip_country_check.json.",
+      "Draw one chart: horizontal bar chart of transaction count by `ip_country` for the top 15 countries (winner highlighted), saved as files/top_ip_country_barchart.png, with axis labels 'country code' and 'number of transactions'."
     ],
     "expected_verdict_type": "metric_lookup",
     "question_period_start": null,
     "question_period_end": null
   },
-  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T150945Z-6950ba",
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T161537Z-7ff9d6",
   "audit": {
-    "run_id": "20261208T150945Z-6950ba",
-    "timestamp_utc": "2026-12-08T15:10:57+00:00",
+    "run_id": "20261208T161537Z-7ff9d6",
+    "timestamp_utc": "2026-12-08T16:16:04+00:00",
     "question": "Which IP country has the highest number of transactions?\n\nAnswer format: Answer must be just the country code. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
     "question_id": "4",
     "backend": "openrouter",
@@ -153,52 +220,59 @@
     "privacy_level": "full",
     "status": "answered",
     "verdict_badge": "ANSWERED",
-    "total_duration_sec": 71.28848519999883,
+    "total_duration_sec": 27.329281799989985,
     "stage_timings": [
       {
         "stage": "plan",
-        "duration_sec": 4.095013399986783,
+        "duration_sec": 4.0266737999918405,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 3.213523200014606,
         "model_used": "qwen/qwen4-35b-a3b",
         "reasoning_effort": "low",
         "retries": 0
       },
       {
         "stage": "analysis",
-        "duration_sec": 19.52935319999233,
+        "duration_sec": 10.649220900028013,
         "model_used": "qwen/qwen4-35b-a3b",
         "reasoning_effort": "low",
-        "retries": 1
+        "retries": 0
       },
       {
         "stage": "verify",
-        "duration_sec": 47.61410279999836,
+        "duration_sec": 9.394100999983493,
         "model_used": "qwen/qwen4-35b-a3b",
         "reasoning_effort": "high",
         "retries": 0
       },
       {
         "stage": "finalize",
-        "duration_sec": 0.00008390002767555416,
+        "duration_sec": 0.00009250000584870577,
         "model_used": "code",
         "reasoning_effort": "-",
         "retries": 0
       }
     ],
-    "prompt_tokens": 16714,
-    "completion_tokens": 8334,
-    "code_retries": 1,
+    "prompt_tokens": 10696,
+    "completion_tokens": 8014,
+    "code_retries": 0,
     "verifier_loops": 0,
     "claims_total": 6,
     "claims_passed": 6,
     "traceability_rate": 1.0,
-    "external_network_calls": 5,
+    "external_network_calls": 4,
     "sources_used": [
       "dabstep/payments",
       "dabstep/payments_readme"
     ],
     "est_local_cost_chf": 3.22,
-    "llm_calls": 5,
-    "api_cost_usd": 0.004003,
+    "llm_calls": 4,
+    "api_cost_usd": 0.003527,
     "models": {
       "planner": "openrouter:qwen/qwen4-35b-a3b@low",
       "extractor": "openrouter:qwen/qwen4-35b-a3b@low",

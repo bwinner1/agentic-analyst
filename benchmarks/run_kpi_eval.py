@@ -271,7 +271,7 @@ def _summary(rows: list[dict], settings: config.AnalystSettings, started: str, s
                   f"- Self-service proxy — {self_service}/{suite_size} answered or correctly declined without clarification.",
                   f"- Traceability — {common.percentage(sum(row['traceable'] for row in rows), count)} of evaluated questions.",
                   f"- External model calls — {external}. Local inference — {'yes' if local else 'no'}.",
-                  f"- Estimated local cost per answer — {estimate}.", f"- Measured API cost per answer — {cost}."])
+                  f"- Estimated local cost per answer — {estimate}.", f"- Estimated API cost per answer (tokens at list price) — {cost}."])
     return "\n".join(lines)
 
 

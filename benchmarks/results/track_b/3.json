@@ -1,104 +1,89 @@
 {
   "status": "answered",
-  "verdict_title": "27647 Transactions Missing IP",
-  "summary_markdown": "We checked every payment record in the payments file. **27647** transactions have no IP address recorded. That is **20.0 percent** of the **138236** transactions in the file. The other **110589** transactions do carry an IP address.",
-  "recommended_action": "Treat the blank IP records as a data-quality gap and ask the payments intake team to make IP capture mandatory at checkout so fraud and location checks can rely on it.",
+  "verdict_title": "27647 Transactions Missing IP Address",
+  "summary_markdown": "We checked the **138236** payment records on file. **27647** of them have no IP address recorded at all. The remaining **110589** do carry an IP address. That leaves **20.0%** of transactions with a gap in this field.",
+  "recommended_action": null,
   "verdict_badge": "ANSWERED",
   "final_answer": "27647",
   "clarification_question": null,
   "claims": [
     {
-      "label": "transactions with no IP address",
+      "label": "transactions missing an IP address",
       "shown_value": "27647",
       "computed_value": "27647",
       "passed": true,
       "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L49",
+      "reference": "analysis.py:L42",
       "kind": "code_computed",
-      "source_key": "missing_ip_count",
+      "source_key": "missing_ip_transactions",
       "note": ""
     },
     {
-      "label": "share of transactions with no IP address",
-      "shown_value": "20.0 percent",
-      "computed_value": "20",
-      "passed": true,
-      "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L51",
-      "kind": "code_computed",
-      "source_key": "share_pct",
-      "note": ""
-    },
-    {
-      "label": "total payment transactions in the file",
+      "label": "payment records reviewed",
       "shown_value": "138236",
       "computed_value": "138236",
       "passed": true,
       "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L48",
+      "reference": "analysis.py:L41",
       "kind": "code_computed",
-      "source_key": "total_rows",
+      "source_key": "total_transactions",
       "note": ""
     },
     {
-      "label": "transactions that do carry an IP address",
+      "label": "transactions with an IP address",
       "shown_value": "110589",
       "computed_value": "110589",
       "passed": true,
       "source_file": "DABStep · payments.csv",
-      "reference": "analysis.py:L50",
+      "reference": "analysis.py:L43",
       "kind": "code_computed",
-      "source_key": "present_ip_count",
+      "source_key": "present_ip_transactions",
+      "note": ""
+    },
+    {
+      "label": "share of transactions missing an IP address",
+      "shown_value": "20.0%",
+      "computed_value": "20",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L44",
+      "kind": "code_computed",
+      "source_key": "missing_ip_share_pct",
       "note": ""
     }
   ],
   "extracted_facts": [],
   "computed_values": {
-    "total_rows": 138236,
-    "missing_ip_count": 27647,
-    "present_ip_count": 110589,
-    "share_pct": 20.0,
-    "catalog_missing_ip_count": 27647,
-    "matches_catalog_metadata": true,
+    "total_transactions": 138236,
+    "missing_ip_transactions": 27647,
+    "present_ip_transactions": 110589,
+    "missing_ip_share_pct": 20.0,
+    "raw_nan_ip_rows": 27647,
+    "empty_or_whitespace_ip_rows": 0,
+    "missing_share_pct_by_year": [
+      "2023: 27647 of 138236"
+    ],
+    "missing_share_pct_values_by_year": [
+      20.0
+    ],
+    "missing_ip_by_shopper_interaction": [
+      "Ecommerce: 25142",
+      "POS: 2505"
+    ],
+    "fraudulent_disputes_missing_ip": 2135,
+    "fraudulent_disputes_with_ip": 8630,
     "final_answer": "27647",
     "_sources": [
       "files/payments.csv"
     ],
     "_units": {
-      "missing_ip_count": "transactions",
-      "total_rows": "transactions",
-      "present_ip_count": "transactions",
-      "share_pct": "percent",
-      "catalog_missing_ip_count": "transactions"
-    },
-    "2023_total_rows": 138236,
-    "2023_missing_ip_rows": 27647,
-    "missing_ip_country_1": "NL",
-    "missing_ip_country_1_rows": 6007,
-    "country_1_total_rows": 29760,
-    "missing_ip_country_2": "IT",
-    "missing_ip_country_2_rows": 5652,
-    "country_2_total_rows": 28246,
-    "missing_ip_country_3": "BE",
-    "missing_ip_country_3_rows": 4490,
-    "country_3_total_rows": 22976,
-    "missing_ip_country_4": "SE",
-    "missing_ip_country_4_rows": 4299,
-    "country_4_total_rows": 21664,
-    "missing_ip_country_5": "FR",
-    "missing_ip_country_5_rows": 2831,
-    "country_5_total_rows": 14209,
-    "missing_ip_country_6": "LU",
-    "missing_ip_country_6_rows": 1506,
-    "country_6_total_rows": 7151,
-    "missing_ip_country_7": "GR",
-    "missing_ip_country_7_rows": 1448,
-    "country_7_total_rows": 7123,
-    "missing_ip_country_8": "ES",
-    "missing_ip_country_8_rows": 1414,
-    "country_8_total_rows": 7107
+      "missing_ip_share_pct": "%",
+      "total_transactions": "transactions",
+      "missing_ip_transactions": "transactions",
+      "present_ip_transactions": "transactions"
+    }
   },
-  "generated_code": "import pandas as pd\n\npath = DATA_DIR / \"files/payments.csv\"\ndf = pd.read_csv(path, dtype={\"ip_address\": \"string\", \"ip_country\": \"string\", \"merchant\": \"string\"})\ntotal_rows = int(len(df))\nprint(\"rows read:\", total_rows)\n\nraw = df[\"ip_address\"]\nblank = raw.isna() | (raw.astype(\"string\").str.strip() == \"\")\nis_missing_ip = blank.fillna(True)\nmissing_ip_count = int(is_missing_ip.sum())\npresent_ip_count = total_rows - missing_ip_count\nshare_pct = missing_ip_count / total_rows * 100 if total_rows else 0.0\nprint(\"missing ip:\", missing_ip_count, \"present:\", present_ip_count, \"share %:\", round(share_pct, 3))\n\ncatalog_missing_ip_count = 27647\nmismatch = bool(missing_ip_count != catalog_missing_ip_count)\nprint(\"catalog missing:\", catalog_missing_ip_count, \"mismatch:\", mismatch)\n\n# breakdown by year\nyear_rows = df.groupby(\"year\").size()\nyear_missing = df[is_missing_ip].groupby(\"year\").size()\nyear_keys = []\nfor y in sorted(set(year_rows.index) | set(year_missing.index)):\n    year_keys.append(f\"{int(y)}_total_rows\")\n    year_keys.append(f\"{int(y)}_missing_ip_rows\")\nyear_vals = {}\nfor y in sorted(set(year_rows.index) | set(year_missing.index)):\n    year_vals[f\"{int(y)}_total_rows\"] = int(year_rows.get(y, 0))\n    year_vals[f\"{int(y)}_missing_ip_rows\"] = int(year_missing.get(y, 0))\nprint(\"years:\", list(year_vals.keys()))\n\n# breakdown by ip_country (top 15 by missing rows, rest grouped is not done - keep top 15)\nctry_missing = df[is_missing_ip].groupby(\"ip_country\").size().sort_values(ascending=False)\nctry_rows = df.groupby(\"ip_country\").size()\ntop = list(ctry_missing.index[:15])\ncountry_vals = {}\ncountry_keys = []\nfor i, c in enumerate(top, start=1):\n    country_keys.append(f\"missing_ip_country_{i}\")\n    country_keys.append(f\"missing_ip_country_{i}_rows\")\n    country_vals[f\"missing_ip_country_{i}\"] = str(c)\n    country_vals[f\"missing_ip_country_{i}_rows\"] = int(ctry_missing.loc[c])\n    country_vals[f\"country_{i}_total_rows\"] = int(ctry_rows.get(c, 0))\nprint(\"top countries:\", top)\n\nout = {\n    \"total_rows\": total_rows,\n    \"missing_ip_count\": missing_ip_count,\n    \"present_ip_count\": present_ip_count,\n    \"share_pct\": round(share_pct, 3),\n    \"catalog_missing_ip_count\": catalog_missing_ip_count,\n    \"matches_catalog_metadata\": not mismatch,\n    \"final_answer\": str(missing_ip_count),\n    \"_sources\": [\"files/payments.csv\"],\n    \"_units\": {\"missing_ip_count\": \"transactions\", \"total_rows\": \"transactions\",\n               \"present_ip_count\": \"transactions\", \"share_pct\": \"percent\",\n               \"catalog_missing_ip_count\": \"transactions\"},\n}\nout.update(year_vals)\nout.update(country_vals)\nsave_values(out)\n",
+  "generated_code": "import pandas as pd\n\ndf = pd.read_csv(DATA_DIR / \"files/payments.csv\")\ntotal_transactions = int(len(df))\nprint(\"rows loaded:\", total_transactions, \"| columns:\", list(df.columns)[:6], \"...\")\n\n# --- inspect the ip_address column -------------------------------------------\nprint(\"ip_address dtype:\", df[\"ip_address\"].dtype)\nraw_null = int(df[\"ip_address\"].isna().sum())\n\nstripped = df[\"ip_address\"].astype(\"string\").str.strip()\nblank_mask = stripped.fillna(\"\") == \"\"\nempty_or_ws = int((~stripped.isna() & blank_mask).sum())\nprint(\"raw NaN:\", raw_null, \"| empty/whitespace-only strings:\", empty_or_ws)\n\nmissing_mask = stripped.isna() | blank_mask\nmissing_ip_transactions = int(missing_mask.sum())\npresent_ip_transactions = total_transactions - missing_ip_transactions\nmissing_ip_share_pct = 100.0 * missing_ip_transactions / total_transactions\nprint(\"missing_ip_transactions:\", missing_ip_transactions,\n      \"| present:\", present_ip_transactions, \"| share %:\", round(missing_ip_share_pct, 2))\n\n# --- context only: are the missing values spread across the file? ------------\nby_year = df[missing_mask].groupby(\"year\")[\"psp_reference\"].count().sort_index()\nby_interaction = df[missing_mask].groupby(\"shopper_interaction\")[\"psp_reference\"].count().sort_values(ascending=False)\ntotal_by_year = df.groupby(\"year\")[\"psp_reference\"].count().sort_index()\nmissing_year_strings = [f\"{int(y)}: {int(by_year.get(y, 0))} of {int(total_by_year.get(y, 0))}\" for y in total_by_year.index]\nmissing_interaction_strings = [f\"{str(k)}: {int(v)}\" for k, v in by_interaction.items()]\nprint(\"missing by year:\", missing_year_strings)\nprint(\"missing by shopper_interaction:\", missing_interaction_strings)\n\n# per-slice missing share, to show it is not one artifact slice\nshare_by_year = [round(100.0 * int(by_year.get(y, 0)) / int(total_by_year.get(y, 0)), 2) for y in total_by_year.index]\nprint(\"missing share % by year:\", share_by_year)\n\n# --- context: fraudulent disputes among the missing-IP group ----------------\nmissing_fraud = int(df.loc[missing_mask, \"has_fraudulent_dispute\"].sum())\npresent_fraud = int(df.loc[~missing_mask, \"has_fraudulent_dispute\"].sum())\n\nsave_values({\n    \"total_transactions\": total_transactions,\n    \"missing_ip_transactions\": missing_ip_transactions,\n    \"present_ip_transactions\": present_ip_transactions,\n    \"missing_ip_share_pct\": round(missing_ip_share_pct, 2),\n    \"raw_nan_ip_rows\": raw_null,\n    \"empty_or_whitespace_ip_rows\": empty_or_ws,\n    \"missing_share_pct_by_year\": missing_year_strings,\n    \"missing_share_pct_values_by_year\": share_by_year,\n    \"missing_ip_by_shopper_interaction\": missing_interaction_strings,\n    \"fraudulent_disputes_missing_ip\": missing_fraud,\n    \"fraudulent_disputes_with_ip\": present_fraud,\n    \"final_answer\": str(missing_ip_transactions),\n    \"_sources\": [\"files/payments.csv\"],\n    \"_units\": {\"missing_ip_share_pct\": \"%\", \"total_transactions\": \"transactions\",\n               \"missing_ip_transactions\": \"transactions\", \"present_ip_transactions\": \"transactions\"},\n})\n",
   "chart_path": null,
   "plan": {
     "needs_clarification": false,
@@ -108,25 +93,24 @@
       "dabstep/payments"
     ],
     "doc_tasks": [],
-    "analysis_goal": "Count the payment transactions in dabstep/payments that carry no IP address, i.e. where the ip_address field is empty/null.",
+    "analysis_goal": "Count how many payment transactions in the payments table have no IP address recorded.",
     "analysis_steps": [
-      "Load files/payments.csv (dabstep/payments) with all columns kept as text-safe types so blank values are not turned into numbers.",
-      "Record total_rows = number of rows in the file (expected 138,236) as the denominator/context figure.",
-      "Define 'missing' as ip_address being null, NaN, or an empty/whitespace-only string; produce an is_missing_ip boolean column.",
-      "Compute missing_ip_count = number of rows where is_missing_ip is True; compute present_ip_count = total_rows - missing_ip_count.",
-      "Cross-check with the catalog metadata that ip_address has 27,647 missing values and flag any mismatch instead of silently overriding it.",
-      "For transparency, break missing_ip_count down by year and by ip_country/is_credit-free grouping counts (rows per group and missing-ip rows per group) so the headline number can be sanity-checked.",
-      "Save the headline number and its check figures (total_rows, missing_ip_count, share_pct = missing_ip_count / total_rows * 100) to a results file such as results/missing_ip_summary.json.",
-      "No chart is required (the question asks for a single count, not a measurement over time); report the integer count as the answer."
+      "Load files/payments.csv (doc_id dabstep/payments) with pandas; record total_transactions = number of rows (catalog expects 138,236) and save it.",
+      "Inspect the ip_address column: dtype, value counts of nulls, and whether any values are empty strings or whitespace-only strings; treat NaN, empty and whitespace-only strings as 'missing'.",
+      "missing_ip_transactions = number of rows where the normalized ip_address is missing; present_ip_transactions = total_transactions - missing_ip_transactions.",
+      "Sanity-check the result against the catalog profile figure of 27,647 missing ip_address values and note any difference.",
+      "Optional breakdown for context only (not part of the answer): group the missing count by year and by shopper_interaction to confirm the missing values are spread across the file and not an artifact of one slice.",
+      "Save every number the answer needs to files/missing_ip_counts.csv with columns: total_transactions, missing_ip_transactions, present_ip_transactions, missing_ip_share_pct.",
+      "Return the single number missing_ip_transactions as the answer (no chart needed - the question is a single count, not a measurement over time)."
     ],
-    "expected_verdict_type": "metric_lookup",
+    "expected_verdict_type": "comparison",
     "question_period_start": null,
     "question_period_end": null
   },
-  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T150906Z-6ff75f",
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T161522Z-cefb57",
   "audit": {
-    "run_id": "20261208T150906Z-6ff75f",
-    "timestamp_utc": "2026-12-08T15:09:45+00:00",
+    "run_id": "20261208T161522Z-cefb57",
+    "timestamp_utc": "2026-12-08T16:15:37+00:00",
     "question": "How many transactions have missing IP addresses?\n\nAnswer format: Answer must be just a number. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
     "question_id": "3",
     "backend": "openrouter",
@@ -134,61 +118,58 @@
     "privacy_level": "full",
     "status": "answered",
     "verdict_badge": "ANSWERED",
-    "total_duration_sec": 39.427065500000026,
+    "total_duration_sec": 14.706549800001085,
     "stage_timings": [
       {
         "stage": "plan",
-        "duration_sec": 6.872144399996614,
+        "duration_sec": 2.96626750001451,
         "model_used": "qwen/qwen4-35b-a3b",
         "reasoning_effort": "low",
         "retries": 0
       },
       {
         "stage": "analysis",
-        "duration_sec": 5.178048000001581,
+        "duration_sec": 7.089908400026616,
         "model_used": "qwen/qwen4-35b-a3b",
         "reasoning_effort": "low",
         "retries": 0
       },
       {
         "stage": "verify",
-        "duration_sec": 27.332652800017968,
+        "duration_sec": 4.600240200001281,
         "model_used": "qwen/qwen4-35b-a3b",
         "reasoning_effort": "high",
-        "retries": 1
+        "retries": 0
       },
       {
         "stage": "finalize",
-        "duration_sec": 0.00014210000517778099,
+        "duration_sec": 0.00008739999611862004,
         "model_used": "code",
         "reasoning_effort": "-",
         "retries": 0
       }
     ],
-    "prompt_tokens": 10520,
-    "completion_tokens": 5415,
+    "prompt_tokens": 7812,
+    "completion_tokens": 3762,
     "code_retries": 0,
-    "verifier_loops": 1,
+    "verifier_loops": 0,
     "claims_total": 4,
     "claims_passed": 4,
     "traceability_rate": 1.0,
-    "external_network_calls": 4,
+    "external_network_calls": 3,
     "sources_used": [
       "dabstep/payments"
     ],
     "est_local_cost_chf": 3.22,
-    "llm_calls": 4,
-    "api_cost_usd": 0.002581,
+    "llm_calls": 3,
+    "api_cost_usd": 0.001823,
     "models": {
       "planner": "openrouter:qwen/qwen4-35b-a3b@low",
       "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
       "coder": "openrouter:qwen/qwen4-35b-a3b@low",
       "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
     },
-    "gate_notes": [
-      "check gate: claim 'period covered by the file' shows '2023' but the code computed 138236 (a claim holds exactly one number or date)",
-      "check gate: the number 2023 in the answer is not backed by a verified claim"
-    ],
+    "gate_notes": [],
     "model_notes": [],
     "error": null
   }
