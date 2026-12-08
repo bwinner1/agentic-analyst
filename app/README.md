@@ -19,9 +19,21 @@ It opens at http://localhost:8501. Settings come from `.env` (copy `.env.example
 
 Uploaded files go to `uploads/`, run logs to `import_logs/`, datasets to `local_registry/`, and how each dataset was imported to `local_registry_imports/`. All four are git-ignored. Set `TIMENET_IMPORT_REGISTRY` to keep datasets somewhere else.
 
-## Building the Discuss page
+## How the Discuss page works
 
-The page already lets you pick a dataset, shows what the agents will get, and has a chat. Its `answer(data, question, history)` function returns a placeholder; replace it with the agents. Everything about the data comes from `timenet_import.catalog`:
+The page collects the selected sources (imported datasets and documents) into a `Workspace` and hands the question
+to `analyst_agents.orchestrator.run_question`, which runs the four agents, the offline sandbox and the Check Gate,
+and returns an `AnalystResponse`: the verdict, the summary, the next step, the chart, each checked number with its
+source, the generated code and the audit record (times, model calls, cost). `docs/analyst-agents.md` describes the
+engine and `docs/DEMO.md` the demo.
+
+Settings come from the sidebar and `.env`, through `common.analyst_settings`. The backend (OpenRouter or a local
+model; the analyst agents do not run on Claude) and the privacy level apply to every agent. Each agent's model and
+effort can be overridden under **Per-Agent Models (Advanced)**. Below `full` privacy, the models see shapes, summaries and aliases
+instead of values and file names (`timenet_import.privacy`). The **Demo replay (offline)** toggle answers the first
+hero question from `demo/replay_q01` (see `analyst_agents.replay`), labelled as a replay.
+
+The data of an imported dataset comes from `timenet_import.catalog`:
 
 ```python
 from timenet_import.catalog import list_datasets, load
@@ -35,12 +47,8 @@ data.record_metadata                   # per record: entity, frequency, time zon
 data.info.imported                     # intent, privacy level, model, plan, findings, reasoning of the import
 ```
 
-Two things to keep in mind:
-- **Privacy.** The Import page lets the user choose what a model may see. The discussion agents should respect the same choice. A dataset's privacy level at import is in `data.info.imported["privacy"]`. Anything sent to a cloud model at `masked` or `schema` should be summaries, not values. `timenet_import.privacy` has the helpers.
-- **Models.** `timenet_import.backends.make_backend("openrouter" | "local" | "claude")` gives the same model choice as the Import page. Its `propose()` is specific to Import plans, but `backend.client` is the underlying OpenAI or Anthropic client.
-
 To add another page, put a file in `pages/`; its number sets its place in the menu. Shared helpers (page setup, the model and privacy sidebar, chart thinning) are in `common.py`.
 
 ## Tests
 
-`tests/test_import_app.py` renders every page with Streamlit's test harness, without a model or network, and tests the catalog. Run it with `.venv/bin/pytest tests/test_import_app.py`.
+`tests/test_import_app.py` and `tests/test_discuss_page.py` render the pages with Streamlit's test harness, without a model or network (the Discuss tests replace the engine with stand-ins and fail if a model is asked). Run them with `.venv/bin/pytest tests/test_import_app.py tests/test_discuss_page.py`.
