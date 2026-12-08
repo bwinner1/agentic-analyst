@@ -1139,7 +1139,7 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
     granted = [(Path(env["DATA_DIR"]), "(RX)"), (Path(env["OUTPUT_DIR"]), "(M)")]
     cache = Path(env["MPLCONFIGDIR"])
     if not cache.is_relative_to(Path(env["OUTPUT_DIR"])):
-        _icacls(cache, "/grant", f"*{sid_text}:(OI)(CI)(M)", "/Q")     # a shared font cache stays granted
+        granted.append((cache, "(M)"))          # the run's font cache, shared by its attempts
     kernel_job, job = _create_windows_job()
     null = open(os.devnull, "rb")
     process = ProcessInformation()
