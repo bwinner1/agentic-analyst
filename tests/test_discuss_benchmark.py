@@ -71,8 +71,8 @@ def test_dates_are_cut_to_the_question(text, granularity, value):
     assert parse_date(text, granularity) == value
 
 
-def _q(answer_type, answer, **kw) -> Question:
-    return Question(id="x", dataset="shop", dataset_id="local/shop", template="t", level="easy", text="?",
+def _q(answer_type, answer, dataset="shop", **kw) -> Question:
+    return Question(id="x", dataset=dataset, dataset_id=f"local/{dataset}", template="t", level="easy", text="?",
                     answer_type=answer_type, answer=answer, **kw)
 
 
@@ -147,3 +147,89 @@ def test_questions_file_matches_a_fresh_build(tmp_path):
     fresh = benchmark.write_questions(tmp_path / "registry", tmp_path / "questions.jsonl")
     committed = [json.loads(line) for line in (BENCH / "questions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert [q.to_json() for q in fresh] == committed
+
+
+# --- version 2: harder questions on planted hourly data ------------------------------------------------------
+
+HOURLY = specs.BenchDataset(
+    key="plant", case="-", dataset_id="local/plant", title="Plant", step="hour", version=2,
+    signals={"load": specs.SignalWords("the load", additive=True), "x1": specs.SignalWords("the first sensor", additive=False),
+             "x2": specs.SignalWords("the second sensor", additive=False)},
+    correlate={"load": ["x1", "x2"]}, categories={"mode": {"A": "morning", "B": "afternoon"}},
+    conditions=[("load", "mode")], time_note="UTC")
+STREAK = pd.date_range("2025-01-10", periods=6, freq="D")       # daily factor 1.1 ... 1.6: six rises in a row
+HIGH_WEEK = pd.date_range("2025-01-20", periods=7, freq="D")    # daily factor 3: the highest seven days
+GAPS = {"2025-02-03 05:00", "2025-02-04 06:00", "2025-02-05 07:00"}   # load missing; plus 2 hours with no row
+
+
+def _plant() -> LoadedDataset:
+    hours = pd.date_range("2025-01-01", "2025-02-28 23:00", freq="h")
+    profile = 10.0 + 5.0 * np.exp(-((hours.hour - 18) ** 2) / 4.0)          # peaks at 18:00 every day
+    factor = pd.Series(1.0, index=hours)
+    for i, day in enumerate(STREAK, start=1):
+        factor[hours.normalize() == day] = 1 + i / 10
+    factor[hours.normalize().isin(HIGH_WEEK)] = 3.0
+    load = pd.Series(profile * factor.to_numpy(), index=hours)
+    frame = pd.DataFrame({"load": load, "x1": load * 0.5 + np.sin(np.arange(len(hours))) * 0.01,
+                          "x2": np.cos(np.arange(len(hours)) * 0.37), "mode": np.where(hours.hour < 12, "A", "B")},
+                         index=hours)
+    frame.loc[pd.to_datetime(sorted(GAPS)), "load"] = np.nan
+    frame = frame.drop(pd.to_datetime(["2025-02-10 01:00", "2025-02-10 02:00"]))
+    frame.index.name = "time"
+    info = DatasetInfo("local/plant", "0.1.0", "Plant", "Hourly load of a plant.", "NONE", Path("."), None)
+    return LoadedDataset(info, records={"Plant": frame}, units={"load": "kW", "x1": None, "x2": None, "mode": None})
+
+
+@pytest.fixture
+def plant(monkeypatch):
+    monkeypatch.setitem(specs.BY_KEY, "plant", HOURLY)
+    return _plant()
+
+
+def test_harder_questions_on_planted_hourly_data(plant):
+    questions = make_questions(HOURLY, plant, per_template=4)
+    assert questions and all(q.version == 2 for q in questions)          # an hourly dataset gets only version 2
+    by = {}
+    for q in questions:
+        by.setdefault(q.template, []).append(q)
+    assert by["rolling_peak"] and all(q.answer == f"{HIGH_WEEK[-1]:%Y-%m-%d}" for q in by["rolling_peak"])
+    rises = [q for q in by["rise_streak"] if "first sensor rise" in q.text]   # x1 follows the load
+    assert rises and all(q.answer == 6 for q in rises)
+    assert [q.answer for q in by["hour_profile"] if "the load" in q.text and "highest" in q.text] == [18]
+    assert all(q.answer == "x1" for q in by["correlation_rank"])
+    assert [q.answer for q in by["missing_count"] if "February 2025" in q.text] == [len(GAPS) + 2]
+    frame = plant.records["Plant"]
+    for q in by["conditional_mean"]:                                     # no complete year: the whole data
+        code = "A" if "was A" in q.text else "B"
+        assert q.answer == pytest.approx(frame.loc[frame["mode"] == code, "load"].mean(), rel=1e-6)
+    assert all("UTC" in q.text for q in by["hour_profile"] + by.get("daily_extreme", []))
+
+
+def test_the_oracle_answers_every_harder_question(plant):
+    questions = make_questions(HOURLY, plant, per_template=3)
+    assert all(score(q, Oracle().answer(q, plant).text).correct for q in questions)
+
+
+def test_the_llm_gets_hourly_rows_of_the_question_span_only(plant):
+    q = _q("number", 1.0, dataset="plant", records=["Plant"], signals=["load"], start="2025-02-01 00:00",
+           end="2025-02-01 23:00")
+    table = data_table(plant, q).splitlines()
+    assert table[0] == "time,load" and table[1].startswith("2025-02-01 00:00,") and len(table) == 25
+
+
+def test_a_request_the_model_refuses_counts_as_no_answer(monkeypatch):
+    from discuss_bench.systems import PlainLLM
+
+    class TooLong(Exception):
+        status_code = 400
+
+    class Completions:
+        def create(self, **kwargs):
+            raise TooLong("This model's maximum context length is 1000000 tokens")
+
+    llm = PlainLLM.__new__(PlainLLM)
+    llm.kind, llm.max_tokens = "openrouter", 100
+    llm.backend = type("B", (), {"model": "m", "client": type("C", (), {"chat": type("Ch", (), {"completions": Completions()})()})()})()
+    monkeypatch.setattr("discuss_bench.systems.context", lambda data, q: "table")
+    reply = llm.answer(_q("number", 1.0), None)
+    assert reply.error is None and "not answered" in reply.text and not score(_q("number", 1.0), reply.text).correct

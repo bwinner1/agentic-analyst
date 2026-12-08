@@ -114,7 +114,8 @@ def score_runs(questions: list[Question], runs: Path = RUNS) -> dict:
             detail.append({"id": qid, "correct": s.correct, "parsed": s.parsed, "truth": q.answer,
                            "format_ok": s.format_ok, "cut_off": not s.format_ok and cut_off(row),
                            "seconds": row.get("seconds")})
-            for key in ("all", f"level:{q.level}", f"dataset:{q.dataset}", f"template:{q.template}"):
+            for key in ("all", f"version:{q.version}", f"level:{q.level}", f"dataset:{q.dataset}",
+                        f"template:{q.template}"):
                 groups[key][0] += s.correct
                 groups[key][1] += 1
         if not detail:
@@ -137,11 +138,15 @@ def results_markdown(results: dict, questions: list[Question]) -> str:
              "(evaluation/discuss/questions.jsonl). A run answers each question once.", "",
              "No answer: the reply has no readable `ANSWER:` line; in brackets, how many of those stopped at the "
              "token budget before answering.", "",
-             "| Run | Answered | Right | No answer | Easy | Medium | Hard |", "| --- | --- | --- | --- | --- | --- | --- |"]
+             "Version 1 asks for one value, extreme or total; version 2 (harder) needs several steps over many values, "
+             "and adds four hourly datasets.", "",
+             "| Run | Answered | Right | No answer | Version 1 | Version 2 | Easy | Medium | Hard |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for name in names:
         r, g = results[name], results[name]["groups"]
         missing = f"{r['format_failures']}" + (f" ({r['cut_off']} cut off)" if r.get("cut_off") else "")
         lines.append(f"| {name} | {r['answered']}/{r['of']} | {pct(g.get('all'))} | {missing} | "
+                     f"{pct(g.get('version:1'))} | {pct(g.get('version:2'))} | "
                      f"{pct(g.get('level:easy'))} | {pct(g.get('level:medium'))} | {pct(g.get('level:hard'))} |")
     for kind, title in (("dataset", "Per dataset"), ("template", "Per kind of question")):
         keys = sorted({k for r in results.values() for k in r["groups"] if k.startswith(kind + ":")})
@@ -158,10 +163,12 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--per-template", type=int, default=2)
     r = sub.add_parser("run", help="ask a system every question")
     r.add_argument("--system", choices=list(SYSTEMS), required=True)
-    r.add_argument("--backend", default="openrouter", help="for --system llm: openrouter, local or claude")
+    r.add_argument("--backend", default="openrouter", help="openrouter or local (llm also: claude)")
     r.add_argument("--model")
     r.add_argument("--base-url")
+    r.add_argument("--privacy", help="for --system agent: full, masked or schema (default: ANALYST_PRIVACY or masked)")
     r.add_argument("--only", nargs="*", help="dataset keys: " + " ".join(BY_KEY))
+    r.add_argument("--version", type=int, choices=[1, 2], help="ask only the questions of this version")
     r.add_argument("--limit", type=int, help="ask at most this many questions")
     r.add_argument("--workers", type=int, default=4)
     sub.add_parser("score", help="score every run, write results.md and results.json")
@@ -179,12 +186,15 @@ def main(argv: list[str] | None = None) -> int:
         load_env()
         if args.system == "llm":
             system = SYSTEMS["llm"](args.backend, model=args.model, base_url=args.base_url)
+        elif args.system == "agent":
+            system = SYSTEMS["agent"](args.backend, model=args.model, base_url=args.base_url, privacy=args.privacy)
         else:
             system = SYSTEMS[args.system]()
-        chosen = [q for q in questions if not args.only or q.dataset in args.only][: args.limit]
+        chosen = [q for q in questions if (not args.only or q.dataset in args.only)
+                  and (not args.version or q.version == args.version)][: args.limit]
         out = RUNS / run_label(system.describe()) / "answers.jsonl"
         print(f"{len(chosen)} questions, answers in {out.relative_to(HERE.parents[1])}")
-        counts = run(system, chosen, REGISTRY, out, workers=args.workers if args.system == "llm" else 1)
+        counts = run(system, chosen, REGISTRY, out, workers=args.workers if args.system in ("llm", "agent") else 1)
         print(counts)
         return 0
     results = score_runs(questions)

@@ -44,9 +44,12 @@ class Question:
     records: list[str] | None = None # the records the question is about (None: all)
     signals: list[str] | None = None # the signals it is about
     how: str = ""
+    version: int = 1                 # 1: basic questions; 2: harder ones (discuss_bench/harder.py)
+    start: str | None = None         # the span the question is about ("2012-01-01 00:00"), if not the whole history;
+    end: str | None = None           # the plain LLM gets the table of this span only
 
     def to_json(self) -> dict:
-        return {k: v for k, v in asdict(self).items() if v is not None}
+        return {k: v for k, v in asdict(self).items() if v is not None and (k, v) != ("version", 1)}
 
     @classmethod
     def from_json(cls, row: dict) -> "Question":
@@ -407,19 +410,27 @@ TEMPLATES = {"lookup": lookup, "extreme_time": extreme_time, "period_stat": peri
 
 
 def make_questions(spec: BenchDataset, data: LoadedDataset, per_template: int = 2, seed: int = 20261208) -> list[Question]:
-    """Questions for one dataset: at most `per_template` of each template, without duplicates."""
+    """Questions for one dataset, without duplicates: version 1 (daily and monthly datasets), at most
+    `per_template` of each template; version 2 (harder), at most `per_template` of each template on the hourly
+    datasets and one on the others."""
+    from .harder import TEMPLATES as HARDER
+
     out: list[Question] = []
-    for name, template in TEMPLATES.items():
+    plan = [] if spec.step == "hour" else [(name, t, per_template, 1) for name, t in TEMPLATES.items()]
+    plan += [(name, t, per_template if spec.version == 2 else 1, 2) for name, t in HARDER.items()]
+    for name, template, wanted, version in plan:
         rng = random.Random(f"{seed}/{spec.key}/{name}")
         seen, kept = set(), []
-        for q in template(spec, data, rng, per_template):
+        for q in template(spec, data, rng, wanted):
             if q["text"] in seen:
                 continue
             seen.add(q["text"])
             kept.append(q)
-            if len(kept) == per_template:
+            if len(kept) == wanted:
                 break
         for i, q in enumerate(kept, start=1):
+            if version == 2:
+                q = {"version": 2, **q}
             out.append(Question(id=f"{spec.key}-{name}-{i}", dataset=spec.key, dataset_id=spec.dataset_id,
                                 template=name, **q))
     return out

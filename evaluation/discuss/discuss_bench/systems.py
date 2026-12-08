@@ -36,8 +36,11 @@ class Reply:
     prompt_chars: int = 0
 
 
+TIME_FORMATS = {"hour": "%Y-%m-%d %H:%M", "day": "%Y-%m-%d", "month": "%Y-%m"}
+
+
 def data_table(data: LoadedDataset, q: Question) -> str:
-    """The columns the question is about, as CSV with one row per time."""
+    """The columns the question is about, as CSV with one row per time; only the question's span if it has one."""
     spec = BY_KEY[q.dataset]
     records = q.records or list(data.records)
     signals = q.signals or list(dict.fromkeys(c for f in data.records.values() for c in f.columns))
@@ -50,14 +53,18 @@ def data_table(data: LoadedDataset, q: Question) -> str:
                     signal if len(records) == 1 or not spec.entity else f"{record} | {signal}")
             columns[name] = data.records[record][signal]
     frame = pd.DataFrame(columns).sort_index()
-    frame.index = frame.index.strftime("%Y-%m-%d" if spec.step == "day" else "%Y-%m")
+    if q.start or q.end:
+        start, end = pd.Timestamp(q.start or frame.index.min()), pd.Timestamp(q.end or frame.index.max())
+        frame = frame[(frame.index >= start) & (frame.index <= end)]
+    frame.index = frame.index.strftime(TIME_FORMATS[spec.step])
     frame.index.name = "time"
     return frame.to_csv(float_format="%.10g")
 
 
 def context(data: LoadedDataset, q: Question) -> str:
     spec = BY_KEY[q.dataset]
-    units = {s: data.units.get(s) for s in (q.signals or data.units)}
+    units = {s: data.units.get(s) or (spec.signals[s].unit if s in spec.signals else None)
+             for s in (q.signals or data.units)}
     stated = "; ".join(f"{s}: {u}" for s, u in units.items() if u) or "none stated"
     return (f"Dataset: {spec.title}. {data.info.description}\nUnits: {stated}. Empty cells are missing values.\n\n"
             f"<data>\n{data_table(data, q)}</data>")
@@ -74,26 +81,46 @@ class Oracle:
 
 
 class Agent:
-    """The website's discussion agents: whatever app/discuss.py `answer` does now."""
+    """The website's discussion agents: app/discuss.py `respond`, which asks the analyst agents
+    (src/analyst_agents) about the question's dataset. The reply is what the chat shows, ending with the
+    agents' code-computed final answer as the ANSWER line (the field Dmitry's DABStep runner scores too)."""
 
     name = "agent"
 
-    def __init__(self):
+    def __init__(self, kind: str | None = None, model: str | None = None, base_url: str | None = None,
+                 privacy: str | None = None):
         sys.path.insert(0, str(APP))
-        from discuss import answer       # noqa: PLC0415 - the app folder is not a package
+        import discuss                   # noqa: PLC0415 - the app folder is not a package
+        from analyst_agents.config import AnalystSettings
 
-        self._answer = answer
+        self.discuss = discuss
+        self.settings = AnalystSettings.from_env(backend=kind, model=model, base_url=base_url, privacy=privacy)
 
     def describe(self) -> dict:
-        return {"system": "agent", "module": "app/discuss.py"}
+        agents = self.settings.agents.values()
+        return {"system": "agent", "module": "app/discuss.py", "backend": self.settings.backend,
+                "model": "+".join(sorted({a.model for a in agents})),
+                "efforts": {a.role: a.effort for a in agents}, "privacy": self.settings.privacy}
 
     def answer(self, q: Question, data: LoadedDataset) -> Reply:
         start = time.monotonic()
         try:
-            text = self._answer(data, prompt(q), [])
+            response = self.discuss.respond(data, prompt(q), [], settings=self.settings)
         except Exception as exc:          # a crash of the agent is its own failure, scored as a wrong answer
-            text = f"(the agent raised {type(exc).__name__}: {exc})"
-        return Reply(text, time.monotonic() - start)
+            return Reply(f"(the agent raised {type(exc).__name__}: {exc})", time.monotonic() - start)
+        audit = response.audit
+        text = self.discuss.reply_markdown(response)
+        if response.final_answer:
+            text += f"\n\nANSWER: {response.final_answer}"
+        usage = {"status": response.status, "final_answer": response.final_answer,
+                 "prompt_tokens": audit.prompt_tokens, "completion_tokens": audit.completion_tokens,
+                 "cost_usd": audit.api_cost_usd, "model_calls": audit.llm_calls,
+                 "code_retries": audit.code_retries, "verifier_loops": audit.verifier_loops,
+                 "run_dir": response.run_dir}
+        error = None
+        if audit.error and ("could not be reached" in audit.error or "API key was refused" in audit.error):
+            error = audit.error           # the model was not asked (network, rate limit): not scored, asked again later
+        return Reply(text, time.monotonic() - start, usage, error)
 
 
 class PlainLLM:
@@ -132,7 +159,13 @@ class PlainLLM:
                 usage = {"input_tokens": response.usage.prompt_tokens, "output_tokens": response.usage.completion_tokens,
                          "finish_reason": response.choices[0].finish_reason}
         except Exception as exc:
-            return Reply(None, time.monotonic() - start, error=f"{type(exc).__name__}: {exc}"[:300], prompt_chars=len(user))
+            message = f"{type(exc).__name__}: {exc}"[:300]
+            if getattr(exc, "status_code", None) in (400, 413):
+                # the request itself was refused, usually because the table is longer than the model takes: the
+                # system cannot answer this question, which is scored as no answer (not asked again)
+                return Reply(f"(not answered: {message})", time.monotonic() - start, {"refused": message},
+                             prompt_chars=len(user))
+            return Reply(None, time.monotonic() - start, error=message, prompt_chars=len(user))
         return Reply(text, time.monotonic() - start, usage, prompt_chars=len(user))
 
 
