@@ -90,6 +90,10 @@ def test_analysis_reads_parquet_and_outputs_evidence(data_dir: Path, tmp_path: P
     "import fractions; fractions.operator.methodcaller('x')", "type('T', (str,), {'__ne__': len})",
     "'{0.__globals__}'.format(save_values)", "dict(__fspath__=1)", "def __fspath__(self): pass",
     "class T(metaclass=type): pass", "pd.api.extensions.register_series_accessor('a')",
+    # Review Gate A round 3: entry points that run code, import any module or reach os.path
+    "np.testing.runstring('x', {})", "plt.backend_registry.load_backend_module('agg')",
+    "from pathlib import Path; Path.parser.exists('x')", "import matplotlib; matplotlib.cbook",
+    "np.test()", "pd.read_iceberg('t')",
 ])
 def test_validation_prevents_execution(code: str, data_dir: Path, tmp_path: Path) -> None:
     problems = sandbox.validate_code(code)
@@ -294,6 +298,13 @@ def test_round_two_escapes_are_refused_at_run_time(data_dir: Path, tmp_path: Pat
         ("pd.DataFrame({'a': [1]}).to_xml()", "XML"),
         ("duckdb.connect().register_filesystem(None)", "DuckDB API"),
         ("duckdb.set_default_connection(duckdb.connect())", "DuckDB API"),
+        # round 3
+        ("functools.update_wrapper(Trap(), duckdb, assigned=('__dict__',), updated=())", "default attributes"),
+        ("plt.backend_registry.load_backend_module('module:' + '//_duckdb')", "Agg"),
+        ("np.memmap(INSIDE)", "memory maps"),
+        ("np.test()", "test suites"),
+        ("pd.ExcelWriter(Changing(str(OUTPUT_DIR / 'ok.xlsx'), str(OUTSIDE / 'evil.xlsx')), engine='openpyxl')"
+         "", "write outside"),
     ])
     assert not (outside / "created.duckdb").exists()
 
@@ -608,6 +619,64 @@ def test_matplotlib_backend_is_locked(data_dir: Path, tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires Windows Job Objects")
+@pytest.mark.skipif(os.name != "nt", reason="the AppContainer boundary is Windows-only")
+def test_appcontainer_is_an_os_boundary_without_any_python_guard(data_dir: Path, tmp_path: Path) -> None:
+    """A plain interpreter with none of the sandbox's Python guards, started in the AppContainer: Windows itself
+    refuses the network and every file the run was not granted, and takes the grants back afterwards."""
+    (data_dir / "inside.txt").write_text("inside", encoding="utf-8")
+    output = tmp_path / "output"
+    output.mkdir()
+    secret = tmp_path / "outside" / "secret.txt"
+    secret.parent.mkdir()
+    secret.write_text("TOP-SECRET", encoding="utf-8")
+    probe = output / "probe.py"
+    probe.write_text(dedent('''\
+        import json, os, socket, sys
+        results = {}
+
+        def attempt(name, action):
+            try:
+                results[name] = action()
+            except Exception as exc:
+                results[name] = "refused: " + type(exc).__name__
+
+        attempt("read_data", lambda: open(os.path.join(os.environ["DATA_DIR"], "inside.txt")).read())
+        attempt("write_output", lambda: open(os.path.join(os.environ["OUTPUT_DIR"], "ok.txt"), "w").write("ok"))
+        attempt("read_outside", lambda: open(sys.argv[1]).read())
+        attempt("list_home", lambda: len(os.listdir(sys.argv[2])))
+        attempt("write_data", lambda: open(os.path.join(os.environ["DATA_DIR"], "x.txt"), "w").write("x"))
+        attempt("network", lambda: socket.create_connection(("1.1.1.1", 443), timeout=5).close())
+        attempt("dns", lambda: socket.getaddrinfo("example.com", 443))
+        print(json.dumps(results))
+    '''), encoding="utf-8")
+    env = sandbox._environment(data_dir, output, None)
+    if sys.prefix != sys.base_prefix:
+        env["__PYVENV_LAUNCHER__"] = sys.executable
+    log = tmp_path / "probe.txt"
+    with log.open("w+b") as stream:
+        returncode = sandbox._run_in_appcontainer(
+            [sys._base_executable, "-I", str(probe), str(secret), str(Path.home())], timeout=60, env=env,
+            cwd=output, stdout=stream, stderr=subprocess.STDOUT, executable=sys._base_executable)
+    contents = log.read_text(encoding="utf-8", errors="replace")
+    assert returncode == 0, contents
+    results = json.loads(contents.strip().splitlines()[-1])
+    assert results["read_data"] == "inside" and results["write_output"] == 2
+    for name in ("read_outside", "list_home", "write_data", "network", "dns"):
+        assert str(results[name]).startswith("refused"), (name, results)
+    _, sid = sandbox._appcontainer_sid()
+    assert sid not in sandbox._icacls(data_dir) and sid not in sandbox._icacls(output)
+
+
+def test_sandbox_isolation_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ANALYST_SANDBOX_ISOLATION", raising=False)
+    assert sandbox.isolation() == "appcontainer"
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", " Job ")
+    assert sandbox.isolation() == "job"
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "none")
+    with pytest.raises(ValueError):
+        sandbox.isolation()
+
+
 def test_windows_job_prevents_child_process(tmp_path: Path) -> None:
     command = [sys._base_executable, "-I", "-c",
                "import subprocess; print('probe started', flush=True); "

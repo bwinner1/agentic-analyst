@@ -113,7 +113,8 @@ FACT_CLAIM = {"key": "claim_amount_chf", "value": "CHF 18,500", "numeric_value":
 def extractor_q01(request) -> dict:
     prompt = request["messages"][-1]["content"]
     prompt = prompt if isinstance(prompt, str) else prompt[0]["text"]
-    return {"facts": [FACT_LIMIT]} if "datasheet" in prompt.lower() else {"facts": [FACT_CLAIM]}
+    # by the keys asked for: below 'full' the prompt names the document by its alias, not its file name
+    return {"facts": [FACT_CLAIM]} if "TARGET KEYS: claim_amount_chf" in prompt else {"facts": [FACT_LIMIT]}
 
 
 CODE_Q01 = '''```python

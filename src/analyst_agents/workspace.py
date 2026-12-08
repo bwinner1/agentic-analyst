@@ -300,9 +300,28 @@ class Workspace:
                                       description=doc.json_summary or doc.preview[:200],
                                       table=doc.tables[0] if len(doc.tables) == 1 else None))
         manifest = DataManifest(data_dir=str(data_dir), tables=staged)
+        # The script may read and print manifest.json, and what it prints reaches the verifier model: below 'full'
+        # the saved copy says no more than the models are shown. The returned manifest keeps the real names.
+        saved = manifest if privacy == "full" else _manifest_at(manifest, privacy, self.doc_aliases(privacy))
         _write_read_only(data_dir / "manifest.json",
-                         lambda p: p.write_text(manifest.model_dump_json(indent=1), encoding="utf-8"))
+                         lambda p: p.write_text(saved.model_dump_json(indent=1), encoding="utf-8"))
         return manifest
+
+
+def _manifest_at(manifest: DataManifest, privacy: Privacy, aliases: dict[str, str]) -> DataManifest:
+    tables = []
+    for t in manifest.tables:
+        department, _, filename = t.source_label.partition(" · ")
+        table = t.table
+        if table is not None:
+            table = table.model_copy(update={"columns": [c.model_copy(update={"examples": _masked(c.examples, privacy)})
+                                                         for c in table.columns]})
+        tables.append(t.model_copy(update={
+            "source_id": aliases.get(t.source_id, t.source_id),
+            "source_label": f"{department} · {file_label(filename, privacy)}" if filename else t.source_label,
+            "description": "", "table": table,
+            "record_labels": [] if privacy == "schema" else t.record_labels}))
+    return manifest.model_copy(update={"tables": tables})
 
 
 def _write_read_only(path: Path, write) -> None:

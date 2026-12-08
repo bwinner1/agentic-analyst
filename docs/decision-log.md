@@ -295,5 +295,28 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D41. Review Gate A round 3 (gateA3_review.md, FAIL: 4 BLOCKING, 3 IMPORTANT, 3 MINOR; B3 and M3 confirmed fixed,
+    M1 and M2 reasons accepted). Three new Python-level escapes (np.testing.runstring runs code with the real
+    builtins; matplotlib's backend_registry.load_backend_module("module://...") imports any module, e.g. raw
+    _duckdb; Path.parser is ntpath, unguarded), plus file names still reaching Agents 2-4 at 'masked'.
+    DECISION: stop chasing Python escapes one by one and add the OS boundary the sandbox docstring already named as
+    the real fix. With numpy, pandas and matplotlib in the process, every round finds another library function that
+    reaches unguarded code; an AppContainer makes Windows enforce the rules instead. On Windows the sandbox child now
+    runs in an AppContainer with no capabilities (no network at all) inside the existing Job Object; it may read the
+    Python installation, the venv and DATA_DIR and write OUTPUT_DIR, granted per run and taken back afterwards.
+    Set-up failure stops the run (no silent fallback); ANALYST_SANDBOX_ISOLATION=job turns it off explicitly.
+    Measured: a plain interpreter with no Python guards, started in the container, cannot read a file outside its
+    folders or the user's home, cannot write DATA_DIR, and has no network or DNS (test); 218 past attempts replayed
+    inside it: 210 identical, 2 differ only in an output-folder path, 1 in the order of tied options (set order
+    follows Python's per-process hash seed), 5 fail as before. One full replay first failed at start with a bare
+    "file not found" for every attempt and did not recur in three later runs; icacls is now called by its full
+    path and start-up errors name the failing step.
+    Also fixed (defence in depth): those entry points and cbook/prepare_class/rcsetup/ft2font/test/read_iceberg as
+    forbidden names, backend loading limited to Agg at run time, update_wrapper checks assigned and updated
+    separately, ExcelWriter.__init__ passes on the checked path, np.memmap and the test runners denied; "signal"
+    and "unwrap" removed from the forbidden names (false positives: df.signal, np.unwrap). Privacy: below 'full' the
+    extractor prompt, the facts the code writer and verifier see, extracted_facts.json and manifest.json name
+    documents by alias; the manager's answer keeps real names. strict_json_schema(DocExtractionResult) now tested.
+    384 passed, 22 skipped.
 D16. Seven pytest temp folders the Codex worker left in benchmarks/external (created under the Codex sandbox
     identity) could not be removed without admin rights; they are git-ignored. Reported to the user.

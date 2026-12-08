@@ -101,6 +101,15 @@ prompt-injected document cannot reach the network, the user's files or the API k
   input breakpoint`; no dunder attributes; no string literal containing `://`.
 - the child is `python -I`, with an environment built from scratch (no API keys, proxies emptied), cwd =
   `output_dir`, killed after `timeout_sec`.
+- on Windows the child runs in an AppContainer with no capabilities inside a Job Object (one process, 3 GiB,
+  killed on close): Windows refuses the network and every file not granted to the run (the Python installation
+  and venv read-only, `data_dir` read-only, `output_dir` read-write; the run's grants are removed afterwards).
+  This holds even if a script gets past the Python guards below. `ANALYST_SANDBOX_ISOLATION=job` turns the
+  container off (Job Object and Python guards only); a container that cannot be set up stops the run instead of
+  falling back. Elsewhere use a networkless container or VM.
+- the static check also refuses dunder names anywhere (attributes, method and class names, keyword arguments,
+  text such as `"__closure__"`), class keywords (`metaclass=`), and attribute names that lead to dangerous modules
+  through allowed ones (`matplotlib.inspect`, `np.testing`, `Path.parser`, ...). `type()` takes one argument.
 - writes only inside `output_dir`; reads only inside `data_dir`, `output_dir` and the Python installation;
   sockets refuse to connect; DuckDB connections have external access off, only `data_dir` and `output_dir`
   allowed, configuration locked.
@@ -168,6 +177,9 @@ that honour the response format. Each `CallRecord` keeps the provider that serve
 - Gate 2 (model audit) passes only if all five checks are present and passed (the model's own flag is ignored).
   A failed check with a critique goes back to Agent 3 (code fixed and re-run); a Check Gate failure goes back to
   the writer only.
+- Documents and names: below `full`, documents reach every model as `doc1`, `doc2`, ... (staged as
+  `files/doc1.csv`, extractor prompt `DOCUMENT: doc1.pdf`, facts' source `doc1.pdf`, and `manifest.json` in
+  `data_dir` likewise); the orchestrator maps the planner's ids back, and the manager's answer keeps real names.
 - Documents and privacy: at `full` and `masked` the selected documents' pages are sent to the extractor model; at
   `schema` they are read only if the extractor is local (else skipped, with a gate note). Aggregated results and
   document facts go to the verifier model at every level: for nothing to leave the machine, use local models.

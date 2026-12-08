@@ -1,10 +1,12 @@
 """Run generated analysis offline with defence in depth against model mistakes and prompt injection.
 
-Python guards and a Windows Job Object provide defence in depth. The job blocks child
-processes, caps committed memory, and kills the sandbox on close. Full isolation of
-network access and file reads requires an OS boundary. Production should use a networkless
-container or VM, or an AppContainer with explicit file permissions and no network capabilities.
-The job does not cap disk use: a script can fill OUTPUT_DIR, stdout.txt or stderr.txt until its timeout.
+Three layers. (1) A static check of the script (validate_code). (2) Python guards in the child process (paths,
+imports, DuckDB, Arrow, pandas). (3) An OS boundary: on Windows the child runs in an AppContainer with no
+capabilities, inside a Job Object (`isolation()`). Windows itself then refuses the network and every file the run
+was not granted (it may read the Python installation and DATA_DIR, and write OUTPUT_DIR), whatever Python trick the
+script finds past layers 1 and 2; the job allows one process, caps memory at 3 GiB and kills the process on close.
+On other systems only layers 1 and 2 and a process group apply: run it in a networkless container or VM there.
+Nothing caps disk use: a script can fill OUTPUT_DIR, stdout.txt or stderr.txt until its timeout.
 """
 
 from __future__ import annotations
@@ -44,9 +46,13 @@ _FORBIDDEN_ATTRIBUTES = _FORBIDDEN_NAMES | frozenset({
     # matplotlib.cbook.types, fractions.operator, ...), and the members that walk closures, frames or attributes.
     "inspect", "gc", "string", "operator", "pickle", "marshal", "weakref", "traceback", "threading",
     "multiprocessing", "shutil", "tempfile", "codecs", "zipfile", "tarfile", "urllib", "http", "ssl", "asyncio",
-    "concurrent", "signal", "platform", "sysconfig", "enum", "typing", "dataclasses", "copyreg", "gzip", "shlex",
-    "logging", "linecache", "tokenize", "dis", "atexit", "uuid", "extbuild",
-    "update_wrapper", "wraps", "WRAPPER_ASSIGNMENTS", "WRAPPER_UPDATES", "getclosurevars", "unwrap", "getmembers",
+    "concurrent", "platform", "sysconfig", "enum", "typing", "dataclasses", "copyreg", "gzip", "shlex",
+    "logging", "linecache", "tokenize", "dis", "atexit", "uuid", "extbuild", "winreg", "ntpath", "posixpath",
+    "genericpath", "parser", "cbook", "rcsetup", "ft2font",
+    # library entry points that run code, import modules or open files natively (Gate A round 3)
+    "testing", "test", "runstring", "rundocs", "backend_registry", "load_backend_module", "resolve_backend",
+    "resolve_gui_or_backend", "prepare_class", "resolve_bases", "read_iceberg",
+    "update_wrapper", "wraps", "WRAPPER_ASSIGNMENTS", "WRAPPER_UPDATES", "getclosurevars", "getmembers",
     "getmembers_static", "getattr_static", "currentframe", "getouterframes", "getinnerframes", "get_referents",
     "get_referrers", "get_objects", "walk_stack", "walk_tb", "Formatter", "get_field", "vformat", "methodcaller",
     "CodeType", "FunctionType", "LambdaType", "MethodType", "new_class", "ModuleType", "gi_code", "cr_code",
@@ -134,6 +140,11 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     import json
     import math
     import os
+
+    # An AppContainer points TEMP at its own folder and needs LOCALAPPDATA (the user's) to start: temporary files
+    # go to OUTPUT_DIR/tmp, where the guards allow writing, and the user's folder is not left for the analysis.
+    os.environ["TEMP"] = os.environ["TMP"] = os.path.join(os.environ["OUTPUT_DIR"], "tmp")
+    os.environ.pop("LOCALAPPDATA", None)
     import re
     import socket
     import sys
@@ -175,11 +186,12 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     # functools.update_wrapper reads and writes any attribute names it is given, dunders included, so it could
     # walk a guard's closure to the unguarded original. Library decorators use only the default names.
     original_update_wrapper = functools.update_wrapper
-    wrapper_names = frozenset(functools.WRAPPER_ASSIGNMENTS) | frozenset(functools.WRAPPER_UPDATES)
+    default_assigned, default_updated = frozenset(functools.WRAPPER_ASSIGNMENTS), frozenset(functools.WRAPPER_UPDATES)
 
     def update_wrapper(wrapper, wrapped, assigned=functools.WRAPPER_ASSIGNMENTS, updated=functools.WRAPPER_UPDATES):
         assigned, updated = tuple(assigned), tuple(updated)
-        if not all(type(name) is str and name in wrapper_names for name in assigned + updated):
+        if not (all(type(name) is str and name in default_assigned for name in assigned)
+                and all(type(name) is str and name in default_updated for name in updated)):
             raise PermissionError("functools.update_wrapper copies only its default attributes in the sandbox")
         return original_update_wrapper(wrapper, wrapped, assigned, updated)
 
@@ -362,6 +374,12 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     pd.ExcelWriter.__new__ = staticmethod(guard_io(pd.ExcelWriter.__new__, write=True, position=1,
                                                   keywords=("path",)))
     pd.HDFStore.__init__ = denied_api("pandas HDFStore is disabled in the sandbox")
+    # ExcelWriter.__new__ picks the engine and drops its argument; __init__ opens the file: check (and pass on) the
+    # path there too, so a path-like cannot answer differently the second time.
+    pd.ExcelWriter.__init__ = guard_io(pd.ExcelWriter.__init__, write=True, position=1, keywords=("path",),
+                                       in_memory=(pd.ExcelWriter,))
+    np.memmap = denied_api("numpy memory maps are disabled in the sandbox")
+    pd.test = np.test = denied_api("running test suites is disabled in the sandbox")
 
     # NumPy accepts allow_pickle positionally, so require it to stay false before loading native data.
     original_load = np.load
@@ -477,6 +495,14 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
 
     matplotlib.use = use_backend
     plt.switch_backend = switch_backend
+    from matplotlib.backends import backend_registry
+    original_load_backend = backend_registry.load_backend_module
+
+    def load_backend_module(backend):
+        check_backend(backend)          # "module://..." would import any module
+        return original_load_backend("agg")
+
+    backend_registry.load_backend_module = load_backend_module
     original_set_rc = matplotlib.RcParams.__setitem__
 
     def set_rc(params, key, value):
@@ -890,7 +916,8 @@ def _environment(data_dir: Path, output_dir: Path, cache_dir: Path | None) -> di
     return env
 
 
-def _run_in_windows_job(command, *, timeout, **options) -> int:
+def _create_windows_job():
+    """A Job Object that allows one process, caps memory at 3 GiB and kills the process when it is closed."""
     import ctypes
     from ctypes import wintypes
 
@@ -917,9 +944,6 @@ def _run_in_windows_job(command, *, timeout, **options) -> int:
         ]
 
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    resume = ctypes.WinDLL("ntdll").NtResumeProcess
-    resume.argtypes = (wintypes.HANDLE,)
-    resume.restype = ctypes.c_long  # NTSTATUS
     kernel.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
     kernel.CreateJobObjectW.restype = wintypes.HANDLE
     for api, arguments in (
@@ -945,13 +969,26 @@ def _run_in_windows_job(command, *, timeout, **options) -> int:
     job = kernel.CreateJobObjectW(None, None)
     if not job:
         raise ctypes.WinError(ctypes.get_last_error())
+    job_object_extended_limit_information = 9
+    if not kernel.SetInformationJobObject(job, job_object_extended_limit_information,
+                                          ctypes.byref(limits), ctypes.sizeof(limits)):
+        error = ctypes.WinError(ctypes.get_last_error())
+        kernel.CloseHandle(job)
+        raise error
+    return kernel, job
+
+
+def _run_in_windows_job(command, *, timeout, **options) -> int:
+    import ctypes
+    from ctypes import wintypes
+
+    kernel, job = _create_windows_job()
+    resume = ctypes.WinDLL("ntdll").NtResumeProcess
+    resume.argtypes = (wintypes.HANDLE,)
+    resume.restype = ctypes.c_long  # NTSTATUS
     process = None
     assigned = False
     try:
-        job_object_extended_limit_information = 9
-        if not kernel.SetInformationJobObject(job, job_object_extended_limit_information,
-                                              ctypes.byref(limits), ctypes.sizeof(limits)):
-            raise ctypes.WinError(ctypes.get_last_error())
         create_suspended = 0x00000004
         process = subprocess.Popen(command, creationflags=create_suspended, **options)
         handle = int(process._handle)  # CPython's handle to the suspended process.
@@ -974,6 +1011,205 @@ def _run_in_windows_job(command, *, timeout, **options) -> int:
             process.wait()
 
 
+APPCONTAINER_NAME = "agentic-analyst-sandbox"
+_appcontainer: tuple[object, str] | None = None     # (SID pointer, SID text), made once per process
+_prepared_roots: set[str] = set()                    # Python installation folders the container may read
+
+
+def isolation() -> str:
+    """The OS boundary around the sandbox on Windows (ANALYST_SANDBOX_ISOLATION):
+    'appcontainer' (default): an AppContainer with no capabilities, so Windows itself refuses network access and
+        every file that is not granted to it (the Python installation, DATA_DIR read-only, OUTPUT_DIR), inside the
+        Job Object. A failure to set it up stops the run; it never falls back silently.
+    'job': the Job Object and the Python guards only."""
+    value = os.environ.get("ANALYST_SANDBOX_ISOLATION", "").strip().lower() or "appcontainer"
+    if value not in ("appcontainer", "job"):
+        raise ValueError(f"ANALYST_SANDBOX_ISOLATION must be 'appcontainer' or 'job', not {value!r}")
+    return value
+
+
+def _icacls(path, *arguments) -> str:
+    # by its full path: a bare "icacls" depends on the caller's PATH
+    icacls = Path(os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows") / "System32" / "icacls.exe"
+    done = subprocess.run([str(icacls), str(path), *arguments], capture_output=True, text=True, errors="replace",
+                          creationflags=0x08000000)    # CREATE_NO_WINDOW
+    if done.returncode:
+        raise OSError(f"icacls {path} {' '.join(arguments)} failed: {(done.stdout + done.stderr).strip()[-300:]}")
+    return done.stdout
+
+
+def _appcontainer_sid() -> tuple[object, str]:
+    global _appcontainer
+    if _appcontainer is None:
+        import ctypes
+        from ctypes import wintypes
+
+        userenv = ctypes.WinDLL("userenv")
+        advapi = ctypes.WinDLL("advapi32", use_last_error=True)
+        kernel = ctypes.WinDLL("kernel32")
+        userenv.CreateAppContainerProfile.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR,
+                                                      ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p))
+        userenv.CreateAppContainerProfile.restype = ctypes.c_long
+        userenv.DeriveAppContainerSidFromAppContainerName.argtypes = (wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p))
+        userenv.DeriveAppContainerSidFromAppContainerName.restype = ctypes.c_long
+        advapi.ConvertSidToStringSidW.argtypes = (ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR))
+        advapi.ConvertSidToStringSidW.restype = wintypes.BOOL
+        kernel.LocalFree.argtypes = (ctypes.c_void_p,)
+        sid = ctypes.c_void_p()
+        result = userenv.CreateAppContainerProfile(APPCONTAINER_NAME, APPCONTAINER_NAME,
+                                                   "Agentic Analyst offline analysis sandbox", None, 0,
+                                                   ctypes.byref(sid))
+        if result == -2147024713:    # HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS): the profile is reused
+            result = userenv.DeriveAppContainerSidFromAppContainerName(APPCONTAINER_NAME, ctypes.byref(sid))
+        if result != 0:
+            raise OSError(f"could not create the sandbox AppContainer (HRESULT 0x{result & 0xffffffff:08x})")
+        text = wintypes.LPWSTR()
+        if not advapi.ConvertSidToStringSidW(sid, ctypes.byref(text)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        _appcontainer = (sid, text.value)
+        kernel.LocalFree(text)
+    return _appcontainer
+
+
+def _prepare_installation(sid_text: str) -> None:
+    """Let the container read the Python installation and the venv (once; a venv grant takes a few seconds)."""
+    for root in dict.fromkeys((sys.base_prefix, sys.prefix)):
+        if root in _prepared_roots:
+            continue
+        listing = _icacls(root)
+        if sid_text not in listing and "ALL APPLICATION PACKAGES" not in listing:
+            _icacls(root, "/grant", f"*{sid_text}:(OI)(CI)(RX)", "/Q")
+        _prepared_roots.add(root)
+
+
+def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=None, executable=None) -> int:
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    class StartupInfo(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("lpReserved", wintypes.LPWSTR), ("lpDesktop", wintypes.LPWSTR),
+                    ("lpTitle", wintypes.LPWSTR), ("dwX", wintypes.DWORD), ("dwY", wintypes.DWORD),
+                    ("dwXSize", wintypes.DWORD), ("dwYSize", wintypes.DWORD), ("dwXCountChars", wintypes.DWORD),
+                    ("dwYCountChars", wintypes.DWORD), ("dwFillAttribute", wintypes.DWORD),
+                    ("dwFlags", wintypes.DWORD), ("wShowWindow", wintypes.WORD), ("cbReserved2", wintypes.WORD),
+                    ("lpReserved2", ctypes.c_void_p), ("hStdInput", wintypes.HANDLE),
+                    ("hStdOutput", wintypes.HANDLE), ("hStdError", wintypes.HANDLE)]
+
+    class StartupInfoEx(ctypes.Structure):
+        _fields_ = [("StartupInfo", StartupInfo), ("lpAttributeList", ctypes.c_void_p)]
+
+    class ProcessInformation(ctypes.Structure):
+        _fields_ = [("hProcess", wintypes.HANDLE), ("hThread", wintypes.HANDLE),
+                    ("dwProcessId", wintypes.DWORD), ("dwThreadId", wintypes.DWORD)]
+
+    class SecurityCapabilities(ctypes.Structure):
+        _fields_ = [("AppContainerSid", ctypes.c_void_p), ("Capabilities", ctypes.c_void_p),
+                    ("CapabilityCount", wintypes.DWORD), ("Reserved", wintypes.DWORD)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.InitializeProcThreadAttributeList.argtypes = (ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+                                                         ctypes.POINTER(ctypes.c_size_t))
+    kernel.InitializeProcThreadAttributeList.restype = wintypes.BOOL
+    kernel.UpdateProcThreadAttribute.argtypes = (ctypes.c_void_p, wintypes.DWORD, ctypes.c_size_t, ctypes.c_void_p,
+                                                 ctypes.c_size_t, ctypes.c_void_p, ctypes.c_void_p)
+    kernel.UpdateProcThreadAttribute.restype = wintypes.BOOL
+    kernel.DeleteProcThreadAttributeList.argtypes = (ctypes.c_void_p,)
+    kernel.CreateProcessW.argtypes = (wintypes.LPCWSTR, wintypes.LPWSTR, ctypes.c_void_p, ctypes.c_void_p,
+                                      wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR,
+                                      ctypes.POINTER(StartupInfoEx), ctypes.POINTER(ProcessInformation))
+    kernel.CreateProcessW.restype = wintypes.BOOL
+    kernel.ResumeThread.argtypes = (wintypes.HANDLE,)
+    kernel.ResumeThread.restype = wintypes.DWORD
+    kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel.WaitForSingleObject.restype = wintypes.DWORD
+    kernel.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+
+    try:
+        sid, sid_text = _appcontainer_sid()
+        _prepare_installation(sid_text)
+    except OSError as exc:
+        raise OSError(f"AppContainer setup failed ({exc})") from exc
+    env = dict(env)
+    if "LOCALAPPDATA" in os.environ:     # Windows needs it to place the container's own TEMP (the runner drops it)
+        env["LOCALAPPDATA"] = os.environ["LOCALAPPDATA"]
+    granted = [(Path(env["DATA_DIR"]), "(RX)"), (Path(env["OUTPUT_DIR"]), "(M)")]
+    cache = Path(env["MPLCONFIGDIR"])
+    if not cache.is_relative_to(Path(env["OUTPUT_DIR"])):
+        _icacls(cache, "/grant", f"*{sid_text}:(OI)(CI)(M)", "/Q")     # a shared font cache stays granted
+    kernel_job, job = _create_windows_job()
+    null = open(os.devnull, "rb")
+    process = ProcessInformation()
+    started = False
+    step = "granting the run's folders"
+    try:
+        for path, rights in granted:
+            _icacls(path, "/grant", f"*{sid_text}:(OI)(CI){rights}", "/Q")
+        step = "starting the AppContainer process"
+        error_stream = stdout if stderr == subprocess.STDOUT else stderr
+        handles = []
+        for stream in (null, stdout, error_stream):
+            handle = msvcrt.get_osfhandle(stream.fileno())
+            os.set_handle_inheritable(handle, True)
+            handles.append(handle)
+        size = ctypes.c_size_t()
+        kernel.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(size))
+        attributes = ctypes.create_string_buffer(size.value)
+        if not kernel.InitializeProcThreadAttributeList(attributes, 2, 0, ctypes.byref(size)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            capabilities = SecurityCapabilities(sid, None, 0, 0)       # no capabilities: no network at all
+            handle_list = (wintypes.HANDLE * len(set(handles)))(*dict.fromkeys(handles))
+            for attribute, value, size_of in ((0x00020009, ctypes.byref(capabilities), ctypes.sizeof(capabilities)),
+                                              (0x00020002, handle_list, ctypes.sizeof(handle_list))):
+                if not kernel.UpdateProcThreadAttribute(attributes, 0, attribute, value, size_of, None, None):
+                    raise ctypes.WinError(ctypes.get_last_error())
+            info = StartupInfoEx()
+            info.StartupInfo.cb = ctypes.sizeof(StartupInfoEx)
+            info.StartupInfo.dwFlags = 0x00000100                       # STARTF_USESTDHANDLES
+            info.StartupInfo.hStdInput, info.StartupInfo.hStdOutput, info.StartupInfo.hStdError = handles
+            info.lpAttributeList = ctypes.cast(attributes, ctypes.c_void_p)
+            block = "".join(f"{key}={value}\0" for key, value in sorted(env.items())) + "\0"
+            environment = ctypes.create_unicode_buffer(block, len(block))
+            line = ctypes.create_unicode_buffer(subprocess.list2cmdline(command))
+            # EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW
+            flags = 0x00080000 | 0x00000004 | 0x00000400 | 0x08000000
+            if not kernel.CreateProcessW(executable or command[0], line, None, None, True, flags, environment,
+                                         str(cwd), ctypes.byref(info), ctypes.byref(process)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            started = True
+        finally:
+            kernel.DeleteProcThreadAttributeList(attributes)
+        step = "running the AppContainer process"
+        if not kernel_job.AssignProcessToJobObject(job, process.hProcess):
+            kernel.TerminateProcess(process.hProcess, 1)
+            raise ctypes.WinError(ctypes.get_last_error())
+        kernel.ResumeThread(process.hThread)
+        if kernel.WaitForSingleObject(process.hProcess, max(1, int(timeout * 1000))) == 0x00000102:  # WAIT_TIMEOUT
+            kernel_job.TerminateJobObject(job, 1)
+            kernel.WaitForSingleObject(process.hProcess, 5000)
+            raise subprocess.TimeoutExpired(command, timeout)
+        code = wintypes.DWORD()
+        kernel.GetExitCodeProcess(process.hProcess, ctypes.byref(code))
+        return ctypes.c_int32(code.value).value
+    except OSError as exc:
+        raise OSError(f"{step}: {exc}") from exc
+    finally:
+        kernel_job.CloseHandle(job)          # KILL_ON_JOB_CLOSE ends anything still running
+        if started:
+            kernel.CloseHandle(process.hThread)
+            kernel.CloseHandle(process.hProcess)
+        null.close()
+        for path, _ in granted:              # a later run's container must not read this run's folders
+            try:
+                _icacls(path, "/remove:g", f"*{sid_text}", "/Q")
+            except OSError:
+                pass
+
+
 def _run_process(command, *, timeout, **options) -> int:
     if os.name == "nt":
         # A Windows venv launcher starts a second process. Run its interpreter directly
@@ -981,6 +1217,8 @@ def _run_process(command, *, timeout, **options) -> int:
         if sys.prefix != sys.base_prefix:
             options["executable"] = sys._base_executable
             options["env"]["__PYVENV_LAUNCHER__"] = sys.executable
+        if isolation() == "appcontainer":
+            return _run_in_appcontainer(command, timeout=timeout, **options)
         return _run_in_windows_job(command, timeout=timeout, **options)
 
     with subprocess.Popen(command, start_new_session=True, **options) as process:

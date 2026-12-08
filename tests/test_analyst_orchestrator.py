@@ -188,6 +188,14 @@ def test_below_full_documents_go_out_as_aliases_and_come_back_as_their_ids(hero,
     assert len(script.servers["extractor"].requests) == 2       # both documents were read under their real ids
     catalog = script.servers["planner"].prompts()[0].split("QUESTION:")[0]
     assert f"doc_id: {alias[DATASHEET]}" in catalog and DATASHEET not in catalog and "S402_sensor_datasheet" not in catalog
+    # no agent is told a document's file name: the extractor, the code writer and the verifier see the alias
+    for agent in ("extractor", "coder", "verifier"):
+        for prompt in script.servers[agent].prompts():
+            assert "S402_sensor_datasheet" not in prompt and "supplier_claim_letter" not in prompt, agent
+    assert any(f"DOCUMENT: {alias[DATASHEET]}.pdf" in p for p in script.servers["extractor"].prompts())
+    # the manager's answer still names the real files
+    limit = next(f for f in response.extracted_facts if f.key == "max_operating_temp_c")
+    assert limit.source_file == "S402_sensor_datasheet.pdf"
 
 
 def test_a_model_failure_is_reported_not_raised(hero, tmp_path):

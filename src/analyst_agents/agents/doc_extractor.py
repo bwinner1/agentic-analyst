@@ -83,8 +83,9 @@ def _check_fact(fact: ExtractedFact, doc: DocumentRecord, image_pages: set[int])
 
 
 def run(client: LLMClient, task: DocExtractionTask, store: DocumentStore, *,
-        vision: str = "auto") -> tuple[list[ExtractedFact], list[str]]:
-    """The checked facts of one document, and notes on any fact that was dropped."""
+        vision: str = "auto", shown_name: str | None = None) -> tuple[list[ExtractedFact], list[str]]:
+    """The checked facts of one document, and notes on any fact that was dropped. `shown_name`: the name the model
+    is told (below the 'full' privacy level its alias, e.g. doc1.pdf); facts keep the real file name."""
     doc = store.get(task.doc_id)
     pages = _pages_for_prompt(doc, task.questions)
     image_pages: set[int] = set()
@@ -94,7 +95,7 @@ def run(client: LLMClient, task: DocExtractionTask, store: DocumentStore, *,
     body = "\n\n".join(f"=== page {n} ===\n{doc.pages[n - 1].strip() or '(no text layer: see the page image)'}"
                        for n in pages)
     asked = "\n".join(f"- {q}" for q in task.questions)
-    prompt = (f"DOCUMENT: {doc.filename} ({doc.kind}, {doc.page_count} page(s))\n\n{body}\n\n"
+    prompt = (f"DOCUMENT: {shown_name or doc.filename} ({doc.kind}, {doc.page_count} page(s))\n\n{body}\n\n"
               f"QUESTIONS:\n{asked}\n\nTARGET KEYS: {', '.join(task.target_keys) or '(choose)'}\n\n"
               "Return every fact asked for that the document states.")
     images = store.render_pages_b64(doc.doc_id, sorted(image_pages)) if image_pages else []

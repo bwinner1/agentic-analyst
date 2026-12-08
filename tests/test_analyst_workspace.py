@@ -92,6 +92,13 @@ def test_documents_are_staged_and_listed_under_aliases_below_full(ws, tmp_path):
     text = manifest_text(manifest, "schema", ws.doc_aliases("schema"))
     assert 'DATA_DIR / "files/doc2.csv"' in text and "(source id doc2)" in text and "Maintenance · a .csv file" in text
     assert "orders" not in text and table not in text
+    # the script can print manifest.json, so the saved copy says no more than the models see
+    saved = (data_dir / "manifest.json").read_text(encoding="utf-8")
+    assert "orders" not in saved and table not in saved and "Zeta Corp" not in saved and "A-1" not in saved
+    assert '"source_id": "doc2"' in saved.replace('":"', '": "') and "S-402" not in saved
+    full = ws.stage(tmp_path / "full", privacy="full")
+    assert "orders.csv" in (tmp_path / "full" / "manifest.json").read_text(encoding="utf-8")
+    assert full.tables[-1].source_label == "Maintenance · orders.csv"      # the returned manifest keeps the names
 
 
 def test_source_cards(ws):
@@ -105,13 +112,13 @@ def test_strict_json_schema_is_flat_and_closed():
 
     from pydantic import Field
 
-    from analyst_agents.schemas import InvestigationPlan, Strict, VerifierOutput, strict_json_schema
+    from analyst_agents.schemas import DocExtractionResult, InvestigationPlan, Strict, VerifierOutput, strict_json_schema
 
     class Titled(Strict):
         title: str | None = Field(description="a field literally named title")
 
     assert strict_json_schema(Titled)["properties"]["title"]["type"] == ["string", "null"]
-    for model in (InvestigationPlan, VerifierOutput):
+    for model in (InvestigationPlan, DocExtractionResult, VerifierOutput):
         schema = strict_json_schema(model)
         text = json.dumps(schema)
         assert "$ref" not in text and "$defs" not in text and "anyOf" not in text

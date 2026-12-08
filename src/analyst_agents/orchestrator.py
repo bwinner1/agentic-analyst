@@ -151,7 +151,10 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
     data_dir = run.run_dir / "data"
     manifest = ws.stage(data_dir, plan.selected_datasets, plan.selected_documents, privacy=settings.privacy)
     facts = _read_documents(run, plan)
-    _write_facts(data_dir, facts)
+    # What the models see of the facts: below 'full' a document is named by its alias, not its file name. The real
+    # name stays on `facts`, which only the local Check Gate and the manager's answer use.
+    model_facts = _facts_for_models(facts, ws, plan, settings.privacy)
+    _write_facts(data_dir, model_facts)
     files = manifest_text(manifest, settings.privacy, ws.doc_aliases(settings.privacy))
     # Agent 3 and the auditor see exactly the staged sources: a file that is not staged cannot be read.
     catalog = ws.describe_catalog(settings.privacy, plan.selected_datasets, plan.selected_documents)
@@ -175,7 +178,8 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
     gate: verifier.GateResult | None = None
     while True:
         if result is None or critique:
-            code, result, attempt = _analysis(run, plan, catalog, files, facts, data_dir, code, critique, attempt)
+            code, result, attempt = _analysis(run, plan, catalog, files, model_facts, data_dir, code, critique,
+                                              attempt)
             critique = None
             if not result.success:
                 return _response(run, "needs_analyst_review", "The numbers could not be computed",
@@ -185,7 +189,7 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
                                  result=result, error=result.error)
         run.status("verify", "running")
         t0 = time.perf_counter()
-        output = verifier.synthesize(run.clients["verifier"], question=run.question, plan=plan, facts=facts,
+        output = verifier.synthesize(run.clients["verifier"], question=run.question, plan=plan, facts=model_facts,
                                      code=code, computed_values=result.computed_values, stdout=result.stdout,
                                      notes=writer_notes)
         audit_ok, audit_critique = verifier.audit_result(output)
@@ -308,7 +312,8 @@ def _read_documents(run: _Run, plan: InvestigationPlan) -> list[ExtractedFact]:
     t0 = time.perf_counter()
     store = run.workspace.store
     with ThreadPoolExecutor(max_workers=max(1, run.settings.max_doc_workers)) as pool:
-        futures = [pool.submit(doc_extractor.run, run.clients["extractor"], task, store, vision=cfg.vision)
+        futures = [pool.submit(doc_extractor.run, run.clients["extractor"], task, store, vision=cfg.vision,
+                               shown_name=_shown_doc_name(run.workspace, task.doc_id, run.settings.privacy))
                    for task in tasks]
         results = [future.result() for future in futures]
     facts: list[ExtractedFact] = []
@@ -339,6 +344,24 @@ def _merge_tasks(tasks: list[DocExtractionTask]) -> list[DocExtractionTask]:
         else:
             merged[t.doc_id] = t
     return list(merged.values())
+
+
+def _shown_doc_name(ws: Workspace, doc_id: str, privacy: str) -> str | None:
+    """The name a model is told for a document: None (its file name) at 'full', else its alias with the suffix."""
+    if privacy == "full":
+        return None
+    return ws.doc_alias(doc_id, privacy) + Path(ws.docs[doc_id].filename).suffix.lower()
+
+
+def _facts_for_models(facts: list[ExtractedFact], ws: Workspace, plan: InvestigationPlan,
+                      privacy: str) -> list[ExtractedFact]:
+    if privacy == "full":
+        return facts
+    names: dict[str, str] = {}
+    for doc_id in plan.selected_documents:
+        if doc_id in ws.docs:
+            names.setdefault(ws.docs[doc_id].filename, _shown_doc_name(ws, doc_id, privacy))
+    return [f.model_copy(update={"source_file": names.get(f.source_file, "a document")}) for f in facts]
 
 
 def _write_facts(data_dir: Path, facts: list[ExtractedFact]) -> None:
