@@ -280,3 +280,32 @@ def test_the_cloud_analyst_keeps_its_own_model_unless_the_manager_types_one():
     assert common.analyst_model(cloud) is None
     assert common.analyst_model({**cloud, "model": "qwen/other"}) == "qwen/other"
     assert common.analyst_model({**cloud, "backend": "local", "model": "gemma4:e2b"}) == "gemma4:e2b"
+
+
+def test_demo_replay_answers_the_saved_question_without_a_model(discuss):
+    from analyst_agents import replay
+
+    saved = replay.load()
+    assert saved is not None, "demo/replay_q01 is missing: python -m analyst_agents.replay save <run_dir>"
+    discuss.sidebar.toggle(key="demo_replay").set_value(True).run()
+    submit(discuss, saved.question.upper())         # the fixture fails the test if a model is asked
+    answer = discuss.chat_message[-1]
+    assert "Replay of a real, verified run recorded on 08 Dec 2026" in answer.info[0].value
+    assert plain(saved.response.verdict_title) in answer.markdown[0].value
+    assert any(item.value.startswith("✓ Computing the numbers offline") and "1 repair)" in item.value
+               for item in answer.text)
+    assert {item.proto.label for item in answer.get("download_button")} >= {"⬇ Evidence Pack (PDF)"}
+    assert discuss.session_state["analyst_history"][-1]["replay"].startswith("2026-12-08")
+
+    # another question runs live; with no sources selected that is the usual reply
+    submit(discuss, "How many work orders were logged in September?")
+    assert discuss.chat_message[-1].markdown[0].value == "The analyst is not connected yet to any source: tick a " \
+        "source on the left or load the Sensor Hero Case."
+    # the replayed answer keeps its label when the page is drawn again
+    assert any("Replay of a real, verified run" in item.value for item in discuss.info)
+
+
+def plain(title):
+    """The verdict title as the banner shows it: without markdown emphasis, HTML-escaped."""
+    from html import escape
+    return escape(title.replace("**", "").replace("__", ""))

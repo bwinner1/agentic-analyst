@@ -1,5 +1,10 @@
 # Agentic Analyst
 
+> **Agentic Analyst for industry** (branch `agentic-import`): a manager asks a question across several departments'
+> files and gets a verified answer. Start with [`docs/DEMO.md`](docs/DEMO.md) (demo script, screenshots,
+> [architecture diagram](docs/architecture/architecture.png)) and [`docs/HANDOFF.md`](docs/HANDOFF.md).
+> The rest of this README describes the first prototype, the KPI question answerer.
+
 A Partner asks a Question about a KPI series and gets an Answer whose every Claim has been recomputed by code
 (see `CONTEXT.md` for the terms and `docs/adr/0001-model-spots-code-measures.md` for the design).
 The first series is the US trade deficit (Time-MMD `Economy.csv`).

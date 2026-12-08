@@ -6,7 +6,7 @@ A Streamlit app with three pages:
 | --- | --- | --- |
 | Import | `pages/1_Import.py` | Upload a CSV or Excel file and optionally say what you want from it. A model writes an Import plan, code checks it on the whole file, and the model corrects it. You see the reasoning, the findings, the check and a chart, answer the model's questions, and approve. The dataset is then written to the local TimeNet registry. |
 | Datasets | `pages/2_Datasets.py` | Every imported dataset as charts and tables, how it was imported, and a CSV download. |
-| Discuss | `pages/3_Discuss.py` | **Not built yet.** For the agentic discussion: is OpenTSLM or another model the right choice for this data, and what does the data show? See below. |
+| Discuss | `pages/3_Discuss.py` | Ask a question over the selected sources (or load the Sensor Hero Case). Four agents plan, read the documents, compute offline and check every number; you get a verdict, a chart, the proof for each number and an evidence pack. **Demo replay (offline)** in the sidebar replays a real verified run of the hero question without a network. See `docs/DEMO.md`. |
 
 ## Run it
 

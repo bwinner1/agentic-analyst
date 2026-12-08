@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import sys
+import time
+from datetime import datetime
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,7 +19,7 @@ import streamlit as st  # noqa: E402
 from streamlit.typing import UploadedFile  # noqa: E402
 
 import common  # noqa: E402
-from analyst_agents import config, exporter, orchestrator  # noqa: E402
+from analyst_agents import config, exporter, orchestrator, replay  # noqa: E402
 from analyst_agents.documents import DocumentStore  # noqa: E402
 from analyst_agents.schemas import AnalystResponse, AuditRecord  # noqa: E402
 from analyst_agents.workspace import Workspace  # noqa: E402
@@ -36,6 +38,7 @@ NO_SOURCES = "The analyst is not connected yet to any source: tick a source on t
 MISSING_KEY = ("Open the sidebar (top left) and choose Local model, or ask your IT team to set up the OpenRouter "
                "key for the cloud model.")
 SOURCE_KEY = "analyst_source:"
+REPLAY_STEP_PAUSE = 0.6     # seconds per recorded step: enough to read, quick enough for a demo
 STATUS_LABELS = {
     "needs_analyst_review": "Needs analyst review",
     "needs_clarification": "One question first",
@@ -283,7 +286,12 @@ def show_downloads(response: AnalystResponse, question: str, turn: int) -> None:
                            key=f"analyst_audit_{turn}")
 
 
-def show_answer(response: AnalystResponse, question: str, turn: int) -> None:
+def show_answer(response: AnalystResponse, question: str, turn: int, replayed: datetime | None = None) -> None:
+    if replayed is not None:
+        where = "a local model" if response.audit.is_local_inference else "the cloud model"
+        st.info(f"Replay of a real, verified run recorded on {replayed:%d %b %Y at %H:%M} UTC with {where} at "
+                f"privacy level '{response.audit.privacy_level}'. No model was asked just now. Turn off Demo "
+                "replay in the sidebar to run it live.", icon="⏯")
     show_verdict(response)
     if response.status == "needs_clarification" and response.clarification_question:
         st.markdown(response.clarification_question)
@@ -320,13 +328,32 @@ def conversation_context(history: list[dict]) -> list[dict]:
     return turns
 
 
+def play_replay(saved: replay.Replay, history: list[dict], question: str) -> AnalystResponse:
+    """Show a saved verified run as it happened: its steps with their recorded times, then its answer."""
+    with st.status("Replaying a verified run…", expanded=True) as status:
+        for step in saved.steps:
+            time.sleep(REPLAY_STEP_PAUSE)
+            repairs = f", {step.retries} repair{'s' if step.retries != 1 else ''}" if step.retries else ""
+            status.text(f"✓ {step.label} ({step.seconds:.1f} s{repairs})")
+        status.update(state="complete", expanded=False,
+                      label=f"Replayed · the recorded run took {saved.response.audit.total_duration_sec:.1f} s")
+    response = saved.response
+    history.append({"role": "assistant", "content": response.summary_markdown,
+                    "response": response.model_dump(mode="json"), "replay": saved.recorded_at.isoformat()})
+    show_answer(response, question, len(history) - 1, replayed=saved.recorded_at)
+    return response
+
+
 def ask(question: str, history: list[dict], dataset_ids: list[str], doc_ids: list[str], registry: Path,
-        settings: config.AnalystSettings | None, settings_error: str | None) -> AnalystResponse | None:
+        settings: config.AnalystSettings | None, settings_error: str | None,
+        saved_replay: replay.Replay | None = None) -> AnalystResponse | None:
     context = conversation_context(history)
     history.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
     with st.chat_message("assistant"):
+        if saved_replay is not None and saved_replay.matches(question):
+            return play_replay(saved_replay, history, question)
         if not dataset_ids and not doc_ids:
             reply = NO_SOURCES
         else:
@@ -371,6 +398,14 @@ def ask(question: str, history: list[dict], dataset_ids: list[str], doc_ids: lis
 common.page_setup("Discuss", sidebar="collapsed")
 cfg = common.model_settings()
 advanced_settings(cfg)
+saved_replay = replay.load()
+if saved_replay is not None:
+    replay_on = st.sidebar.toggle(
+        "Demo replay (offline)", key="demo_replay",
+        help=f"Answers “{saved_replay.question}” from a real verified run recorded on "
+             f"{saved_replay.recorded_at:%d %b %Y}, without a network. Every other question runs live.")
+    if not replay_on:
+        saved_replay = None
 history = st.session_state.setdefault("analyst_history", [])
 settings, settings_error = None, None
 try:
@@ -413,7 +448,8 @@ with right:
             if message["role"] == "user":
                 previous_question = message["content"]
             if "response" in message:
-                show_answer(AnalystResponse.model_validate(message["response"]), previous_question, turn)
+                replayed = datetime.fromisoformat(message["replay"]) if message.get("replay") else None
+                show_answer(AnalystResponse.model_validate(message["response"]), previous_question, turn, replayed)
             else:
                 st.markdown(message["content"])
 
@@ -421,6 +457,6 @@ with right:
                                    submit_mode="disable")
     question = (typed_question or quick_question or "").strip()
     if question:
-        result = ask(question, history, dataset_ids, doc_ids, registry, settings, settings_error)
+        result = ask(question, history, dataset_ids, doc_ids, registry, settings, settings_error, saved_replay)
         if result:
             show_privacy(privacy_badge, last_run, settings, result.audit)
