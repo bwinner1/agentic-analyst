@@ -1,0 +1,476 @@
+"""The deterministic orchestrator: a plain Python state machine (not a model) that runs the four agents.
+
+    plan ─► documents (parallel) ─► analysis (code + sandbox, up to 3 repairs) ─► verify (Gate 2 audit + Gate 1
+    Check Gate, up to 2 loops) ─► finalize (AuditRecord line, run trace, evidence pack)
+
+Control flow, limits and every decision about what a person sees are in code: models only plan, read, write
+code and phrase. Each stage is timed with time.perf_counter (the Time KPI), every run appends one AuditRecord to
+the audit log whatever its outcome, and an answer is only 'answered' when both gates passed.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+import threading
+import time
+import uuid
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from . import sandbox
+from .agents import code_analyst, doc_extractor, planner, verifier
+from .config import AgentModelConfig, AnalystSettings
+from .figures import date_tokens, number_tokens, same_written_date
+from .llm import LLMClient, LLMError, UsageMeter
+from .schemas import (AnalystResponse, AuditRecord, DocExtractionTask, ExtractedFact, InvestigationPlan,
+                      SandboxResult, StageTiming, VerifiedClaim, VerifierOutput)
+from .workspace import Workspace, manifest_text
+
+_LOG_LOCK = threading.Lock()
+StatusCallback = Callable[[str, str, str, "float | None"], None]   # (step, label, state, seconds)
+ClientFactory = Callable[[AgentModelConfig, UsageMeter], LLMClient]
+
+STEP_LABELS = {
+    "plan": "Planning the investigation",
+    "documents": "Reading documents",
+    "analysis": "Computing the numbers offline",
+    "verify": "Checking every number",
+    "finalize": "Writing the answer",
+}
+
+
+class _Run:
+    """The state of one question: timers, telemetry, trace."""
+
+    def __init__(self, question: str, workspace: Workspace, settings: AnalystSettings,
+                 on_status: StatusCallback | None, factory: ClientFactory):
+        self.question, self.workspace, self.settings = question, workspace, settings
+        self.on_status = on_status
+        self.meter = UsageMeter()
+        self.clients = {role: factory(cfg, self.meter) for role, cfg in settings.agents.items()}
+        self.run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
+        self.run_dir = settings.resolved_runs_dir() / self.run_id
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        self.started = time.perf_counter()
+        self.timings: dict[str, StageTiming] = {}
+        self.trace: dict = {"run_id": self.run_id, "question": question, "events": []}
+        self.gate_notes: list[str] = []
+        self.code_retries = 0
+        self.verify_loops = 0
+
+    # --- progress and timing -------------------------------------------------------------------------------
+
+    def status(self, step: str, state: str, seconds: float | None = None, label: str | None = None) -> None:
+        if self.on_status is not None:
+            try:
+                self.on_status(step, label or STEP_LABELS[step], state, seconds)
+            except Exception:   # a broken progress display must not break the analysis
+                pass
+
+    def timed(self, stage: str, role: str | None, seconds: float, *, effort: str | None = None, retries: int = 0):
+        cfg = self.settings.agents.get(role) if role else None
+        timing = self.timings.get(stage)
+        if timing is None:
+            timing = StageTiming(stage=stage, duration_sec=0.0, model_used=cfg.model if cfg else "code",
+                                 reasoning_effort=(effort or cfg.effort) if cfg else "-")
+            self.timings[stage] = timing
+        timing.duration_sec += seconds
+        timing.retries += retries
+        if effort and cfg and effort != timing.reasoning_effort and effort not in timing.reasoning_effort:
+            timing.reasoning_effort += f"->{effort}"
+
+    def event(self, kind: str, **data) -> None:
+        self.trace["events"].append({"t": round(time.perf_counter() - self.started, 3), "kind": kind, **data})
+
+
+def run_question(question: str, workspace: Workspace, *, settings: AnalystSettings | None = None,
+                 history: list[dict] | None = None, on_status: StatusCallback | None = None,
+                 question_id: str | None = None, allow_clarification: bool = True,
+                 client_factory: ClientFactory | None = None) -> AnalystResponse:
+    """Answer one question over the workspace's sources. Never raises for a model or data problem: the
+    response's status says what happened, and the audit log gets one line either way."""
+    settings = settings or AnalystSettings.from_env()
+    run = _Run(question, workspace, settings, on_status, client_factory or (lambda cfg, meter: LLMClient(cfg, meter)))
+    try:
+        response = _pipeline(run, history, allow_clarification)
+    except LLMError as exc:
+        # LLMError covers an unreachable service, a refused request and a reply cut off or malformed
+        response = _response(run, "needs_analyst_review", "The model gave no usable reply",
+                             "The question was not answered because the model did not return a usable reply (the "
+                             "service may be unreachable, or the reply was cut off or malformed). Please try again; "
+                             "the details are in the proof section.", None, error=str(exc))
+    except Exception as exc:   # an unexpected bug: say so honestly and keep the trace
+        response = _response(run, "needs_analyst_review", "The analysis stopped with an error",
+                             "The question was not answered because the analysis stopped with an internal error. "
+                             "The run's trace has the details for an analyst.", None,
+                             error=f"{type(exc).__name__}: {exc}")
+    return _finalize(run, response, question_id)
+
+
+# --- the pipeline ------------------------------------------------------------------------------------------
+
+def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) -> AnalystResponse:
+    ws, settings = run.workspace, run.settings
+    if not ws.dataset_ids and not ws.doc_ids:
+        return _response(run, "declined", "No sources selected",
+                         "The analyst is not connected to any source yet: tick a source on the left, or load the "
+                         "Sensor Hero Case.", None)
+    catalog = ws.describe_catalog(settings.privacy)
+
+    # 1 plan
+    run.status("plan", "running")
+    t0 = time.perf_counter()
+    if any(t.get("role") == "assistant" and t.get("clarification") for t in (history or [])):
+        allow_clarification = False     # at most one clarifying question per conversation
+    plan = planner.run(run.clients["planner"], run.question, catalog, history=history,
+                       allow_clarification=allow_clarification, today=datetime.now().strftime("%Y-%m-%d"))
+    plan = _clean_plan(plan, ws, run)
+    run.timed("plan", "planner", time.perf_counter() - t0)
+    run.trace["plan"] = plan.model_dump()
+    run.status("plan", "complete", time.perf_counter() - t0)
+
+    if plan.needs_clarification and plan.clarification_question:
+        asked = _checked_clarification(run.question, plan.clarification_question, catalog)
+        return _response(run, "needs_clarification", "One question first", asked, None, plan=plan,
+                         clarification_question=asked)
+    coverage_reply = _coverage_check(plan, ws, run)
+    if coverage_reply is not None:
+        return coverage_reply
+    if not plan.selected_datasets and not plan.selected_documents:
+        return _response(run, "declined", "No source answers this",
+                         "None of the selected sources holds data for this question. Add the file that does, or "
+                         "rephrase the question.", None, plan=plan)
+
+    # 2 documents (parallel)
+    data_dir = run.run_dir / "data"
+    manifest = ws.stage(data_dir, plan.selected_datasets, plan.selected_documents)
+    facts = _read_documents(run, plan)
+    _write_facts(data_dir, facts)
+    files = manifest_text(manifest, settings.privacy)
+    # Agent 3 and the auditor see exactly the staged sources: a file that is not staged cannot be read.
+    catalog = ws.describe_catalog(settings.privacy, plan.selected_datasets, plan.selected_documents)
+    entities = verifier.entity_phrases(run.question, *(f.verbatim_quote for f in facts), *(f.value for f in facts),
+                                       labels=[r for t in manifest.tables for r in t.record_labels])
+    # the names a manager knows: staged table paths and document ids (quality/claim.pdf) -> the file's label
+    source_labels = {t.path: t.source_label for t in manifest.tables}
+    for d in plan.selected_documents:      # scripts name a document by its id, with or without the file's suffix
+        if d in ws.docs:
+            name = ws.docs[d].filename
+            source_labels |= {d: name, d + Path(name).suffix.lower(): name, d + Path(name).suffix: name}
+
+    # 3 analysis, 4 verify
+    attempt = 0
+    critique: str | None = None
+    result: SandboxResult | None = None
+    code: str | None = None
+    writer_notes: list[str] | None = None
+    output: VerifierOutput | None = None
+    gate: verifier.GateResult | None = None
+    while True:
+        if result is None or critique:
+            code, result, attempt = _analysis(run, plan, catalog, files, facts, data_dir, code, critique, attempt)
+            critique = None
+            if not result.success:
+                return _response(run, "needs_analyst_review", "The numbers could not be computed",
+                                 "The analysis code still failed after "
+                                 f"{settings.max_code_retries} repairs, so no number is shown. The last error is "
+                                 "in the proof section for an analyst.", None, plan=plan, facts=facts, code=code,
+                                 result=result, error=result.error)
+        run.status("verify", "running")
+        t0 = time.perf_counter()
+        output = verifier.synthesize(run.clients["verifier"], question=run.question, plan=plan, facts=facts,
+                                     code=code, computed_values=result.computed_values, stdout=result.stdout,
+                                     notes=writer_notes)
+        audit_ok, audit_critique = verifier.audit_result(output)
+        gate = verifier.check_claims(output, computed_values=result.computed_values, facts=facts, code=code,
+                                     question=run.question,
+                                     source_labels=source_labels,
+                                     entities=entities)
+        seconds = time.perf_counter() - t0
+        run.timed("verify", "verifier", seconds)
+        run.event("verify", loop=run.verify_loops, audit_passed=audit_ok, critique=audit_critique,
+                  checks=[c.model_dump() for c in output.checks], gate_passed=gate.passed, gate_notes=gate.notes,
+                  output=output.model_dump())
+        if audit_ok and gate.passed:
+            run.status("verify", "complete", seconds)
+            break
+        run.gate_notes += ([f"audit: {audit_critique or 'incomplete audit'}"] if not audit_ok else []) + \
+                          [f"check gate: {n}" for n in gate.notes]
+        if run.verify_loops >= settings.max_verify_loops:
+            run.status("verify", "error", seconds)
+            return _review_response(run, plan, facts, code, result, output, gate, audit_ok, audit_critique)
+        run.verify_loops += 1
+        run.timings["verify"].retries += 1
+        run.status("verify", "running", seconds, label=f"Fixing what the check found (loop {run.verify_loops})")
+        if not audit_ok and audit_critique:
+            critique, writer_notes = audit_critique, None      # the code is wrong: fix it, run it, write again
+        else:
+            writer_notes = gate.notes or ["the audit was incomplete: give all five checks"]
+
+    # 5 answered
+    claims = gate.claims
+    return _response(run, "answered", output.verdict_title, output.summary_markdown, output.recommended_action,
+                     badge=output.verdict_badge, plan=plan, facts=facts, code=code, result=result, claims=claims)
+
+
+def _clean_plan(plan: InvestigationPlan, ws: Workspace, run: _Run) -> InvestigationPlan:
+    """Keep only sources that exist in the workspace; a document task implies its document is selected."""
+    datasets = [d for d in dict.fromkeys(plan.selected_datasets) if d in ws.dataset_ids]
+    tasks = [t for t in plan.doc_tasks if t.doc_id in ws.doc_ids and ws.docs[t.doc_id].kind in ("pdf", "text")]
+    documents = [d for d in dict.fromkeys(plan.selected_documents + [t.doc_id for t in tasks]) if d in ws.doc_ids]
+    dropped = (set(plan.selected_datasets) - set(datasets)) | (set(plan.selected_documents) - set(documents))
+    if dropped:
+        run.event("plan_cleaned", dropped=sorted(dropped))
+    if not datasets and not documents and not plan.needs_clarification and plan.expected_verdict_type != "out_of_coverage":
+        datasets, documents = list(ws.dataset_ids), list(ws.doc_ids)     # the planner chose nothing usable: use all
+        run.event("plan_fallback", note="planner selected no known source; using every selected source")
+    return plan.model_copy(update={"selected_datasets": datasets, "selected_documents": documents, "doc_tasks": tasks})
+
+
+def _coverage_check(plan: InvestigationPlan, ws: Workspace, run: _Run) -> AnalystResponse | None:
+    """Out of coverage is decided by code: the period asked about overlaps no selected dataset's time range."""
+    start, end = _period(plan.question_period_start), _period(plan.question_period_end, end=True)
+    ranges = {d: ws.coverage([d]) for d in plan.selected_datasets}
+    ranges = {d: (_naive(r[0]), _naive(r[1])) for d, r in ranges.items() if r is not None}
+    if (start or end) and ranges:
+        lo, hi = start or pd.Timestamp.min, end or pd.Timestamp.max
+        if not any(r[0] <= hi and r[1] >= lo for r in ranges.values()):
+            first = min(r[0] for r in ranges.values())
+            last = max(r[1] for r in ranges.values())
+            run.event("out_of_coverage", asked=[str(start), str(end)], covered=[str(first), str(last)])
+            return _response(run, "out_of_coverage", "No data for that period",
+                             f"No data for that period. The selected sources cover {first:%d %B %Y} to "
+                             f"{last:%d %B %Y}, so I cannot answer for the period you asked about.", None, plan=plan)
+        return None
+    if plan.expected_verdict_type == "out_of_coverage" and not plan.selected_datasets and not plan.selected_documents:
+        # The planner's label alone counts only when it also found nothing to read: a plan that selects sources
+        # (and asks questions of them) goes on to the analysis, which shows what the sources do hold.
+        return _response(run, "out_of_coverage", "Not in the selected sources",
+                         "The selected sources do not hold data for what the question asks about.", None, plan=plan)
+    return None
+
+
+def _period(text: str | None, end: bool = False) -> pd.Timestamp | None:
+    if not text:
+        return None
+    try:
+        stamp = _naive(pd.Timestamp(text))
+    except (ValueError, TypeError):
+        return None
+    return stamp + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1) if end and stamp == stamp.normalize() else stamp
+
+
+def _naive(stamp: pd.Timestamp) -> pd.Timestamp:
+    """Compare times as naive UTC: a dataset or a plan may carry a time zone, the other not."""
+    stamp = pd.Timestamp(stamp)
+    return stamp.tz_convert("UTC").tz_localize(None) if stamp.tzinfo is not None else stamp
+
+
+def _checked_clarification(question: str, asked_back: str, catalog: str) -> str:
+    """The planner's clarifying question, if every number in it is written in the person's question or the
+    catalog and every date in it names a date written there (part by part); otherwise a plain question without
+    numbers (a clarification states no unchecked figures either)."""
+    source = question + "\n" + catalog
+    known = {t.value for t in number_tokens(source)}
+    known_dates = date_tokens(source)
+    numbers_ok = all(t.value in known for t in number_tokens(asked_back))
+    dates_ok = all(any(same_written_date(d, k) for k in known_dates) for d in date_tokens(asked_back))
+    if numbers_ok and dates_ok:
+        return asked_back
+    return ("Which sensor, machine or period do you mean? Please name it as it appears in your sources, "
+            "so I analyse the right data.")
+
+
+def _read_documents(run: _Run, plan: InvestigationPlan) -> list[ExtractedFact]:
+    tasks = _merge_tasks(plan.doc_tasks)
+    if not tasks:
+        return []
+    cfg = run.settings.agents["extractor"]
+    if run.settings.privacy == "schema" and not cfg.is_local:
+        note = "privacy level 'schema': document text is not sent to a cloud model, so no document was read"
+        run.gate_notes.append(note)
+        run.event("documents_skipped", note=note)
+        run.status("documents", "complete", 0.0, label="Documents not read (privacy level 'schema')")
+        return []
+    run.status("documents", "running", label=f"Reading {len(tasks)} document(s) in parallel")
+    t0 = time.perf_counter()
+    store = run.workspace.store
+    with ThreadPoolExecutor(max_workers=max(1, run.settings.max_doc_workers)) as pool:
+        futures = [pool.submit(doc_extractor.run, run.clients["extractor"], task, store, vision=cfg.vision)
+                   for task in tasks]
+        results = [future.result() for future in futures]
+    facts: list[ExtractedFact] = []
+    seen: set[str] = set()
+    for task, (doc_facts, notes) in zip(tasks, results):
+        for fact in doc_facts:
+            key, n = fact.key, 2
+            while key in seen:
+                key, n = f"{fact.key}_{n}", n + 1
+            seen.add(key)
+            facts.append(fact.model_copy(update={"key": key}))
+        if notes:
+            run.gate_notes += [f"document {task.doc_id}: {n}" for n in notes]
+        run.event("document", doc_id=task.doc_id, facts=[f.model_dump() for f in doc_facts], dropped=notes)
+    seconds = time.perf_counter() - t0
+    run.timed("documents", "extractor", seconds)
+    run.status("documents", "complete", seconds, label=f"Read {len(tasks)} document(s): {len(facts)} facts")
+    return facts
+
+
+def _merge_tasks(tasks: list[DocExtractionTask]) -> list[DocExtractionTask]:
+    merged: dict[str, DocExtractionTask] = {}
+    for t in tasks:
+        if t.doc_id in merged:
+            m = merged[t.doc_id]
+            merged[t.doc_id] = DocExtractionTask(doc_id=t.doc_id, questions=m.questions + t.questions,
+                                                 target_keys=list(dict.fromkeys(m.target_keys + t.target_keys)))
+        else:
+            merged[t.doc_id] = t
+    return list(merged.values())
+
+
+def _write_facts(data_dir: Path, facts: list[ExtractedFact]) -> None:
+    path = data_dir / "extracted_facts.json"
+    if path.exists():
+        os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+    path.write_text(json.dumps([f.model_dump() for f in facts], ensure_ascii=False, indent=1), encoding="utf-8")
+    os.chmod(path, stat.S_IREAD)
+
+
+def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, facts: list[ExtractedFact],
+              data_dir: Path, previous_code: str | None, critique: str | None,
+              attempt: int) -> tuple[str, SandboxResult, int]:
+    """Write (or fix) the script and run it; on failure feed the error back. max_code_retries caps the repairs of
+    the whole run (audit loops do not reset it); effort escalates to 'high' from the run's second repair on."""
+    settings = run.settings
+    coder = run.clients["coder"]
+    base_effort = settings.agents["coder"].effort
+    code, error = previous_code, None
+    result: SandboxResult | None = None
+    run.status("analysis", "running", label="Writing and running the analysis code" if critique is None
+               else "Fixing the analysis after the audit")
+    t_stage = time.perf_counter()
+    while True:
+        effort = "high" if run.code_retries >= 2 else base_effort
+        t0 = time.perf_counter()
+        code = code_analyst.generate(coder, question=run.question, plan=plan, catalog=catalog, files=files,
+                                     facts=facts, previous_code=code if (error or critique) else None,
+                                     error=error, critique=critique, effort=effort)
+        llm_seconds = time.perf_counter() - t0
+        attempt += 1
+        out_dir = run.run_dir / f"attempt_{attempt:02d}"
+        result = sandbox.execute(code, data_dir, out_dir, timeout_sec=settings.sandbox_timeout_sec,
+                                 cache_dir=run.run_dir / ".mpl")
+        run.timed("analysis", "coder", llm_seconds + result.duration_sec, effort=effort)
+        run.event("sandbox", attempt=attempt, effort=effort, success=result.success, error=result.error,
+                  seconds=round(result.duration_sec, 3), stdout=result.stdout[-2000:], stderr=result.stderr[-2000:])
+        if not (out_dir / "analysis.py").exists():      # refused before it ran: keep the script for the trace
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / "analysis.py").write_text(code, encoding="utf-8")
+        if result.success:
+            break
+        if run.code_retries >= settings.max_code_retries:
+            break
+        run.code_retries += 1
+        run.timings["analysis"].retries += 1
+        critique = None
+        error = code_analyst.sandbox_error(result)
+        run.status("analysis", "running", label=f"Self-repair {run.code_retries} of {settings.max_code_retries}: {result.error}"[:120])
+    seconds = time.perf_counter() - t_stage
+    run.status("analysis", "complete" if result.success else "error", seconds)
+    return code, result, attempt
+
+
+# --- responses ---------------------------------------------------------------------------------------------
+
+def _review_response(run: _Run, plan, facts, code, result, output: VerifierOutput, gate: verifier.GateResult,
+                     audit_ok: bool, audit_critique: str | None) -> AnalystResponse:
+    # Plain words only: the notes themselves quote the model's unverified numbers, so they stay in the audit record.
+    problems = []
+    if not audit_ok:
+        failed = [c.name.replace("_", " ") for c in output.checks if not c.passed]
+        problems.append("the audit found a problem with " + ", ".join(failed) if failed else "the audit was incomplete")
+    mismatched = sum(not c.passed for c in gate.claims)
+    unbacked = sum("not backed" in n for n in gate.notes)
+    if mismatched:
+        problems.append(f"{mismatched} number(s) in the draft did not match what the code computed")
+    if unbacked:
+        problems.append(f"{unbacked} number(s) or date(s) in the draft had no verified source")
+    if any("badge" in n for n in gate.notes):
+        problems.append("the verdict contradicted the computed result")
+    summary = ("I could not verify this answer, so I am not showing it. An analyst should review the run "
+               "(the fact-check and the run's trace show the details). What failed: "
+               + "; ".join(problems or ["the checks did not pass"]) + ".")
+    return _response(run, "needs_analyst_review", "Needs analyst review", summary, None, badge="INCONCLUSIVE",
+                     plan=plan, facts=facts, code=code, result=result, claims=gate.claims)
+
+
+def _response(run: _Run, status: str, title: str, summary: str, action: str | None, *, badge: str | None = None,
+              plan: InvestigationPlan | None = None, facts: list[ExtractedFact] | None = None, code: str | None = None,
+              result: SandboxResult | None = None, claims: list[VerifiedClaim] | None = None,
+              clarification_question: str | None = None, error: str | None = None) -> dict:
+    """The fields of the AnalystResponse (the audit record is added in _finalize), plus the error if any."""
+    values = result.computed_values if result is not None and result.success else {}
+    final = values.get("final_answer")
+    return {"status": status, "verdict_title": title, "summary_markdown": summary, "recommended_action": action,
+            "verdict_badge": badge, "final_answer": None if final is None or status != "answered" else str(final),
+            "clarification_question": clarification_question, "claims": claims or [], "extracted_facts": facts or [],
+            "computed_values": values, "generated_code": code or "",
+            # a chart is evidence only for an answer that passed both gates; analysts find others in the run folder
+            "chart_path": result.chart_path if result is not None and status == "answered" else None, "plan": plan,
+            "run_dir": str(run.run_dir), "_error": error}
+
+
+def _finalize(run: _Run, draft: dict, question_id: str | None) -> AnalystResponse:
+    t0 = time.perf_counter()
+    run.status("finalize", "running")
+    settings, meter = run.settings, run.meter
+    error = draft.pop("_error", None)
+    claims: list[VerifiedClaim] = draft["claims"]
+    plan: InvestigationPlan | None = draft["plan"]
+    passed = sum(c.passed for c in claims)
+    traced = sum(bool(c.source_file and c.reference) for c in claims)
+    sources = list(dict.fromkeys(plan.selected_datasets + plan.selected_documents)) if plan else []
+    record = AuditRecord(
+        run_id=run.run_id, timestamp_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        question=run.question, question_id=question_id, backend=settings.backend,
+        is_local_inference=settings.is_local_inference, privacy_level=settings.privacy, status=draft["status"],
+        verdict_badge=draft["verdict_badge"], total_duration_sec=0.0, stage_timings=[],
+        prompt_tokens=meter.prompt_tokens, completion_tokens=meter.completion_tokens, code_retries=run.code_retries,
+        verifier_loops=run.verify_loops, claims_total=len(claims), claims_passed=passed,
+        traceability_rate=traced / max(1, len(claims)), external_network_calls=meter.external_network_calls,
+        sources_used=sources, est_local_cost_chf=settings.est_cost_chf, llm_calls=meter.llm_calls,
+        api_cost_usd=round(meter.cost_usd, 6) if meter.cost_usd is not None else None,
+        models={role: cfg.label for role, cfg in settings.agents.items()},
+        gate_notes=list(dict.fromkeys(run.gate_notes)),
+        model_notes=list(dict.fromkeys(note for client in run.clients.values() for note in getattr(client, "downgrades", []))),
+        error=error)
+    response = AnalystResponse(**draft, audit=record)
+    # MANDATORY TIME KPI: the whole run, question in to answer out (time.perf_counter); the export below is extra.
+    run.timed("finalize", None, time.perf_counter() - t0)
+    record.stage_timings = list(run.timings.values())
+    record.total_duration_sec = time.perf_counter() - run.started
+    if response.status == "answered":
+        try:
+            from .exporter import write_evidence_pack
+            write_evidence_pack(response, run.question, run.run_dir)
+        except Exception as exc:   # the pack is a convenience; the answer stands without it
+            record.gate_notes.append(f"evidence pack not written: {exc}")
+    response.audit = record
+    run.trace.update(status=response.status, audit=record.model_dump(),
+                     llm_calls=[{k: v for k, v in c.__dict__.items()} for c in meter.calls],
+                     response=response.model_dump(exclude={"audit"}))
+    (run.run_dir / "trace.json").write_text(json.dumps(run.trace, ensure_ascii=False, indent=1, default=str),
+                                            encoding="utf-8")
+    log = settings.resolved_audit_log()
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with _LOG_LOCK, log.open("a", encoding="utf-8") as f:
+        f.write(record.model_dump_json() + "\n")
+    run.status("finalize", "complete", time.perf_counter() - t0)
+    return response
