@@ -29,6 +29,7 @@ def uploads_dir() -> Path:
 def logs_dir() -> Path:
     return Path(os.environ.get("TIMENET_IMPORT_LOGS", REPO / "import_logs"))
 
+
 PRIVACY_HELP = {
     "full": "The model sees sample rows and values. Best results; use with a local model or public data.",
     "masked": "Table values are sent only as shapes (10/03/2004 becomes dd/dd/dddd); column names and "
@@ -43,18 +44,20 @@ CLOUD_RESULTS_NOTE = ("At every level, the results the analyst computes and its 
 KEYS = {"openrouter": "OPENROUTER_API_KEY", "claude": "ANTHROPIC_API_KEY"}
 
 
-def page_setup(title: str, sidebar: str = "auto") -> None:
-    st.set_page_config(page_title=f"{title} · Agentic Analyst", layout="wide", initial_sidebar_state=sidebar)
+def page_setup(title: str = "Agentic Analyst", sidebar: str = "expanded") -> None:
+    page_title = title if title == "Agentic Analyst" else f"{title} · Agentic Analyst"
+    st.set_page_config(page_title=page_title, page_icon=":material/monitoring:", layout="wide",
+                       initial_sidebar_state=sidebar)
     load_env()
 
 
-def model_settings() -> dict:
-    """Sidebar: which model writes the plan and what it may see. Kept across pages in session state."""
+def model_settings(side=st) -> dict:
+    """Which model writes the plan and what it may see, drawn where `side` writes (st, st.sidebar or a
+    container). Kept in session state."""
     state = st.session_state
     state.setdefault("cfg_backend", "openrouter")
     state.setdefault("cfg_privacy", "masked")
-    side = st.sidebar
-    side.header("Model")
+    side.markdown("**Model**")
     kinds = ["openrouter", "local", "claude"]
     labels = {"openrouter": "OpenRouter (cloud)", "local": "Local model (this machine or company network)", "claude": "Claude (Anthropic)"}
     state.cfg_backend = side.radio("Backend", kinds, index=kinds.index(state.cfg_backend), format_func=labels.get)
@@ -73,7 +76,7 @@ def model_settings() -> dict:
     else:
         key = KEYS[backend]
         side.caption(f"{key}: {'set' if os.environ.get(key) else 'not set (add it to .env)'}")
-    side.header("Privacy")
+    side.markdown("**Privacy**")
     state.cfg_privacy = side.radio("What the model may see", list(PRIVACY_LEVELS),
                                    index=list(PRIVACY_LEVELS).index(state.cfg_privacy))
     side.caption(PRIVACY_HELP[state.cfg_privacy])

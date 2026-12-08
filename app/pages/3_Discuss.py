@@ -399,7 +399,7 @@ def ask(question: str, history: list[dict], dataset_ids: list[str], doc_ids: lis
 
 
 common.page_setup("Discuss", sidebar="collapsed")
-cfg = common.model_settings()
+cfg = common.model_settings(st.sidebar)
 advanced_settings(cfg)
 saved_replay = replay.load()
 if saved_replay is not None:
