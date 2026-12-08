@@ -1326,7 +1326,12 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
     cache = Path(env["MPLCONFIGDIR"])
     if not cache.is_relative_to(Path(env["OUTPUT_DIR"])):
         granted.append((cache, "(M)"))          # the run's font cache, shared by its attempts
-    kernel_job, job = _create_windows_job()
+    try:
+        kernel_job, job = _create_windows_job()
+    except OSError:
+        _delete_profile(profile)                 # nothing has run in it yet
+        _win32()[3].FreeSid(sid)
+        raise
     null = open(os.devnull, "rb")
     process = ProcessInformation()
     started = False
