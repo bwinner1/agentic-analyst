@@ -313,3 +313,11 @@ def test_a_reply_without_an_answer_shows_no_count_of_checked_numbers():
         recommended_action=None, audit=audit))
     assert reply.startswith("**Needs analyst review: The sandbox is not set up") and "numbers checked" not in reply
     assert reply.endswith("_0 s_")
+
+
+def test_the_home_page_links_to_the_analyst_workspace(site, tmp_path):
+    """The plan's Phase 4: Home links directly to the Discuss page, where the Sensor Hero Case loads in one click."""
+    at = site(tmp_path / "empty_registry")
+    links = {link.proto.label: link.proto.page for link in at.get("page_link")}
+    assert links == {"Ask across datasets and PDFs": "Discuss",
+                     "Or try the Sensor Hero Case: five departments' files, one question": "Discuss"}

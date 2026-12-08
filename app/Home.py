@@ -199,6 +199,8 @@ def empty_view(cfg: dict) -> None:
     st.write("Drop a CSV or Excel file with time series. A model works out how to read it, code checks every "
              "value, and the dataset is saved in TimeNet, ready to explore and discuss.")
     drop_zone(cfg, "main")
+    st.page_link("pages/3_Discuss.py", label="Or try the Sensor Hero Case: five departments' files, one question",
+                 icon=":material/arrow_forward:")
 
 
 # --- main: a dataset --------------------------------------------------------------------------------
@@ -399,6 +401,10 @@ with st.sidebar:
         cfg = model_settings(st)
     if st.button("Add dataset", icon=":material/add:", width="stretch"):
         add_dialog(cfg)
+    # The analyst workspace asks across several datasets and PDFs; the Sensor Hero Case loads there in one click.
+    st.page_link("pages/3_Discuss.py", label="Ask across datasets and PDFs", icon=":material/forum:",
+                 help="Several datasets and documents at once, with the proof for every number. "
+                      "The Sensor Hero Case (five departments' files) loads there in one click.")
     (live_dataset_list if jobs.busy() else dataset_list)(infos)
 
 kind, key = state.selected or (None, None)

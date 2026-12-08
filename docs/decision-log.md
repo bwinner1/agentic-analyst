@@ -295,6 +295,16 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D45. The plan against the merged UI (plan re-read in full on 8 Dec 2026, after the merge):
+    - Non-negotiable 6 says not to break app/pages/1_Import.py and 2_Datasets.py. Batu's branch deleted them and
+      moved import (drop zone, background imports, assumptions you can change) and datasets (chart, data, CSV
+      download, how it was imported) into one page, app/Home.py. tests/test_import_app.py covers both there.
+      Accepted: the user asked for Batu's UI to work with the engine, and nothing those pages did was lost. The rule
+      protected the features from the analyst work, not the file names.
+    - Phase 4.2 asks Home to link directly into the analyst workspace, with a one-click Hero Case entry. Batu's Home
+      had only Streamlit's page menu for that. Added: a sidebar link "Ask across datasets and PDFs" on every view,
+      and "Or try the Sensor Hero Case" in the empty state, both to the Discuss page, where the case loads in one
+      click. Tested. No other change to Batu's layout.
 D44. Batu's NotebookLM-style UI (branch notebook_lm_ui) merged into agentic-import, and the engine made to work
     under it on Windows and Linux. Its chat (app/discuss.py) calls run_question with one dataset, which needed no
     engine change. Its two sandbox fixes (mimetypes.init before the guards; os.path.realpath instead of Path.resolve,
