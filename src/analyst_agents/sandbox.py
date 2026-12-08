@@ -1,11 +1,13 @@
 """Run generated analysis offline with defence in depth against model mistakes and prompt injection.
 
 Three layers. (1) A static check of the script (validate_code). (2) Python guards in the child process (paths,
-imports, DuckDB, Arrow, pandas). (3) An OS boundary: on Windows the child runs in an AppContainer with no
-capabilities, inside a Job Object (`isolation()`). Windows itself then refuses the network and every file the run
-was not granted (it may read the Python installation and DATA_DIR, and write OUTPUT_DIR), whatever Python trick the
-script finds past layers 1 and 2; the job allows one process, caps memory at 3 GiB and kills the process on close.
-On other systems only layers 1 and 2 and a process group apply: run it in a networkless container or VM there.
+imports, DuckDB, Arrow, pandas). (3) An OS boundary: on Windows each run gets its own AppContainer profile, with
+no network capability, inside a Job Object (`isolation()`). Windows itself then refuses the network (loopback
+included), child processes and every file the run was not granted (it may read the Python installation and DATA_DIR,
+and write OUTPUT_DIR), whatever Python trick the script finds past layers 1 and 2. The profile, its storage and its
+grants are deleted when the run ends, so no two runs share an identity. The job allows one process, caps memory at
+3 GiB, blocks the clipboard and other desktop access, and kills the process on close. Other systems have no OS
+boundary of ours: the app must run in a networkless container or VM there (ANALYST_SANDBOX_ISOLATION=external).
 Nothing caps disk use: a script can fill OUTPUT_DIR, stdout.txt or stderr.txt until its timeout.
 """
 
@@ -14,13 +16,16 @@ from __future__ import annotations
 import ast
 import inspect
 import json
+import logging
 import math
 import os
 import re
 import signal
 import subprocess
 import sys
+import threading
 import time
+import uuid
 from pathlib import Path
 
 from .schemas import SandboxResult
@@ -48,7 +53,8 @@ _FORBIDDEN_ATTRIBUTES = _FORBIDDEN_NAMES | frozenset({
     "multiprocessing", "shutil", "tempfile", "codecs", "zipfile", "tarfile", "urllib", "http", "ssl", "asyncio",
     "concurrent", "platform", "sysconfig", "enum", "typing", "dataclasses", "copyreg", "gzip", "shlex",
     "logging", "linecache", "tokenize", "dis", "atexit", "uuid", "extbuild", "winreg", "ntpath", "posixpath",
-    "genericpath", "parser", "cbook", "rcsetup", "ft2font",
+    "genericpath", "parser", "cbook", "rcsetup", "ft2font", "backends", "backend_agg", "features",
+    "version_feature", "check_feature", "font_manager", "get_font",
     # library entry points that run code, import modules or open files natively (Gate A round 3)
     "testing", "test", "runstring", "rundocs", "backend_registry", "load_backend_module", "resolve_backend",
     "resolve_gui_or_backend", "prepare_class", "resolve_bases", "read_iceberg",
@@ -145,6 +151,10 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     # go to OUTPUT_DIR/tmp, where the guards allow writing, and the user's folder is not left for the analysis.
     os.environ["TEMP"] = os.environ["TMP"] = os.path.join(os.environ["OUTPUT_DIR"], "tmp")
     os.environ.pop("LOCALAPPDATA", None)
+    if os.name != "nt":                 # Windows has the Job Object; here the process caps itself before any analysis
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (3 * 1024**3, 3 * 1024**3))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     import re
     import socket
     import sys
@@ -503,6 +513,23 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
         return original_load_backend("agg")
 
     backend_registry.load_backend_module = load_backend_module
+    type(backend_registry).load_backend_module = lambda self, backend: load_backend_module(backend)
+    import pandas.plotting._core as pandas_plotting
+    original_plot_backend = pandas_plotting._get_plot_backend
+
+    def plot_backend(backend=None):
+        if backend not in (None, "matplotlib"):     # any other name is imported as a module
+            raise PermissionError("pandas plots use matplotlib in the sandbox")
+        return original_plot_backend("matplotlib")
+
+    pandas_plotting._get_plot_backend = plot_backend
+    try:
+        from types import MappingProxyType
+
+        import PIL.features
+        PIL.features.features = MappingProxyType(dict(PIL.features.features))   # its entries name modules to import
+    except ImportError:
+        pass
     original_set_rc = matplotlib.RcParams.__setitem__
 
     def set_rc(params, key, value):
@@ -969,12 +996,15 @@ def _create_windows_job():
     job = kernel.CreateJobObjectW(None, None)
     if not job:
         raise ctypes.WinError(ctypes.get_last_error())
-    job_object_extended_limit_information = 9
-    if not kernel.SetInformationJobObject(job, job_object_extended_limit_information,
-                                          ctypes.byref(limits), ctypes.sizeof(limits)):
-        error = ctypes.WinError(ctypes.get_last_error())
-        kernel.CloseHandle(job)
-        raise error
+    job_object_extended_limit_information, job_object_basic_ui_restrictions = 9, 4
+    ui_restrictions = wintypes.DWORD(0xFF)      # handles, clipboard, system parameters, display, atoms, desktop, exit
+    for information, value, size in ((job_object_extended_limit_information, ctypes.byref(limits),
+                                      ctypes.sizeof(limits)),
+                                     (job_object_basic_ui_restrictions, ctypes.byref(ui_restrictions), 4)):
+        if not kernel.SetInformationJobObject(job, information, value, size):
+            error = ctypes.WinError(ctypes.get_last_error())
+            kernel.CloseHandle(job)
+            raise error
     return kernel, job
 
 
@@ -1011,20 +1041,34 @@ def _run_in_windows_job(command, *, timeout, **options) -> int:
             process.wait()
 
 
-APPCONTAINER_NAME = "agentic-analyst-sandbox"
-_appcontainer: tuple[object, str] | None = None     # (SID pointer, SID text), made once per process
-_prepared_roots: set[str] = set()                    # Python installation folders the container may read
+APPCONTAINER_PREFIX = "agentic-analyst-run-"        # one profile per run, deleted when the run ends
+OLD_APPCONTAINER_NAME = "agentic-analyst-sandbox"     # the shared profile of earlier versions: removed on first use
+RUNTIME_CAPABILITY = "agenticAnalystRuntime"          # a custom capability: no Windows rights, only the grant to read
+                                                      # the Python installation, so no run has to grant it again
+STALE_PROFILE_SECONDS = 3600                          # profiles left by a crashed parent are deleted after an hour
+_setup_lock = threading.Lock()
+_runtime_capability: tuple[object, str] | None = None  # (SID pointer, SID text), derived once per process
+_prepared_roots: set[str] = set()                      # Python installation folders the capability may read
+_swept = False
 
 
 def isolation() -> str:
-    """The OS boundary around the sandbox on Windows (ANALYST_SANDBOX_ISOLATION):
-    'appcontainer' (default): an AppContainer with no capabilities, so Windows itself refuses network access and
-        every file that is not granted to it (the Python installation, DATA_DIR read-only, OUTPUT_DIR), inside the
-        Job Object. A failure to set it up stops the run; it never falls back silently.
-    'job': the Job Object and the Python guards only."""
-    value = os.environ.get("ANALYST_SANDBOX_ISOLATION", "").strip().lower() or "appcontainer"
-    if value not in ("appcontainer", "job"):
-        raise ValueError(f"ANALYST_SANDBOX_ISOLATION must be 'appcontainer' or 'job', not {value!r}")
+    """The OS boundary around the sandbox (ANALYST_SANDBOX_ISOLATION).
+    Windows: 'appcontainer' (default): a fresh AppContainer per run with no network capability, so Windows itself
+        refuses network access and every file that is not granted to that run (the Python installation, DATA_DIR
+        read-only, OUTPUT_DIR), inside the Job Object. A failure to set it up stops the run; it never falls back.
+        'job': the Job Object and the Python guards only.
+    Elsewhere there is no OS boundary of our own: the operator must run the app in a networkless container or VM and
+        say so with 'external'; without it every run stops."""
+    value = os.environ.get("ANALYST_SANDBOX_ISOLATION", "").strip().lower()
+    if os.name == "nt":
+        value = value or "appcontainer"
+        if value not in ("appcontainer", "job"):
+            raise ValueError(f"ANALYST_SANDBOX_ISOLATION must be 'appcontainer' or 'job', not {value!r}")
+        return value
+    if value != "external":
+        raise OSError("on this system the sandbox has no OS boundary of its own: run the app in a networkless "
+                      "container or VM and set ANALYST_SANDBOX_ISOLATION=external")
     return value
 
 
@@ -1038,48 +1082,184 @@ def _icacls(path, *arguments) -> str:
     return done.stdout
 
 
-def _appcontainer_sid() -> tuple[object, str]:
-    global _appcontainer
-    if _appcontainer is None:
-        import ctypes
-        from ctypes import wintypes
+def _win32():
+    """ctypes bindings for the AppContainer helpers."""
+    import ctypes
+    from ctypes import wintypes
 
-        userenv = ctypes.WinDLL("userenv")
-        advapi = ctypes.WinDLL("advapi32", use_last_error=True)
-        kernel = ctypes.WinDLL("kernel32")
-        userenv.CreateAppContainerProfile.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR,
-                                                      ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p))
-        userenv.CreateAppContainerProfile.restype = ctypes.c_long
-        userenv.DeriveAppContainerSidFromAppContainerName.argtypes = (wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p))
-        userenv.DeriveAppContainerSidFromAppContainerName.restype = ctypes.c_long
-        advapi.ConvertSidToStringSidW.argtypes = (ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR))
-        advapi.ConvertSidToStringSidW.restype = wintypes.BOOL
-        kernel.LocalFree.argtypes = (ctypes.c_void_p,)
-        sid = ctypes.c_void_p()
-        result = userenv.CreateAppContainerProfile(APPCONTAINER_NAME, APPCONTAINER_NAME,
-                                                   "Agentic Analyst offline analysis sandbox", None, 0,
-                                                   ctypes.byref(sid))
-        if result == -2147024713:    # HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS): the profile is reused
-            result = userenv.DeriveAppContainerSidFromAppContainerName(APPCONTAINER_NAME, ctypes.byref(sid))
-        if result != 0:
-            raise OSError(f"could not create the sandbox AppContainer (HRESULT 0x{result & 0xffffffff:08x})")
-        text = wintypes.LPWSTR()
-        if not advapi.ConvertSidToStringSidW(sid, ctypes.byref(text)):
-            raise ctypes.WinError(ctypes.get_last_error())
-        _appcontainer = (sid, text.value)
+    userenv = ctypes.WinDLL("userenv")
+    advapi = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernelbase = ctypes.WinDLL("kernelbase", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32")
+    sid_out = ctypes.POINTER(ctypes.c_void_p)
+    userenv.CreateAppContainerProfile.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR,
+                                                  ctypes.c_void_p, wintypes.DWORD, sid_out)
+    userenv.CreateAppContainerProfile.restype = ctypes.c_long
+    userenv.DeleteAppContainerProfile.argtypes = (wintypes.LPCWSTR,)
+    userenv.DeleteAppContainerProfile.restype = ctypes.c_long
+    userenv.DeriveAppContainerSidFromAppContainerName.argtypes = (wintypes.LPCWSTR, sid_out)
+    userenv.DeriveAppContainerSidFromAppContainerName.restype = ctypes.c_long
+    advapi.ConvertSidToStringSidW.argtypes = (ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR))
+    advapi.ConvertSidToStringSidW.restype = wintypes.BOOL
+    advapi.FreeSid.argtypes = (ctypes.c_void_p,)
+    advapi.GetNamedSecurityInfoW.argtypes = (wintypes.LPCWSTR, ctypes.c_int, wintypes.DWORD, ctypes.c_void_p,
+                                             ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, sid_out)
+    advapi.GetNamedSecurityInfoW.restype = wintypes.DWORD
+    advapi.ConvertSecurityDescriptorToStringSecurityDescriptorW.argtypes = (
+        ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(wintypes.LPWSTR), ctypes.c_void_p)
+    advapi.ConvertSecurityDescriptorToStringSecurityDescriptorW.restype = wintypes.BOOL
+    kernelbase.DeriveCapabilitySidsFromName.argtypes = (
+        wintypes.LPCWSTR, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)), ctypes.POINTER(wintypes.DWORD),
+        ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)), ctypes.POINTER(wintypes.DWORD))
+    kernelbase.DeriveCapabilitySidsFromName.restype = wintypes.BOOL
+    kernel.LocalFree.argtypes = (ctypes.c_void_p,)
+    kernel.LocalFree.restype = ctypes.c_void_p
+    return ctypes, wintypes, userenv, advapi, kernelbase, kernel
+
+
+def _sid_text(sid) -> str:
+    ctypes, wintypes, _, advapi, _, kernel = _win32()
+    text = wintypes.LPWSTR()
+    if not advapi.ConvertSidToStringSidW(sid, ctypes.byref(text)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return text.value
+    finally:
         kernel.LocalFree(text)
-    return _appcontainer
 
 
-def _prepare_installation(sid_text: str) -> None:
-    """Let the container read the Python installation and the venv (once; a venv grant takes a few seconds)."""
+def _runtime_capability_sid() -> tuple[object, str]:
+    """The custom capability every run's container carries. It gives no Windows rights (network and the like are
+    other, well-known capabilities); the Python installation is granted to it once, so no run needs that grant."""
+    global _runtime_capability
+    if _runtime_capability is None:
+        ctypes, wintypes, _, _, kernelbase, kernel = _win32()
+        groups, group_count = ctypes.POINTER(ctypes.c_void_p)(), wintypes.DWORD()
+        sids, sid_count = ctypes.POINTER(ctypes.c_void_p)(), wintypes.DWORD()
+        if not kernelbase.DeriveCapabilitySidsFromName(RUNTIME_CAPABILITY, ctypes.byref(groups),
+                                                       ctypes.byref(group_count), ctypes.byref(sids),
+                                                       ctypes.byref(sid_count)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        for index in range(group_count.value):
+            kernel.LocalFree(groups[index])
+        kernel.LocalFree(ctypes.cast(groups, ctypes.c_void_p))
+        if sid_count.value < 1:
+            raise OSError("Windows derived no capability SID")
+        sid = ctypes.c_void_p(sids[0])          # kept for the life of the process
+        for index in range(1, sid_count.value):
+            kernel.LocalFree(sids[index])
+        kernel.LocalFree(ctypes.cast(sids, ctypes.c_void_p))
+        _runtime_capability = (sid, _sid_text(sid))
+    return _runtime_capability
+
+
+_SDDL_ACE = re.compile(r"\((A);([^;]*);([^;]*);[^;]*;[^;]*;([^)]*)\)")
+
+
+def _sddl(root: str) -> str:
+    """The access list of `root` as SDDL, whose SIDs and rights do not depend on the Windows display language."""
+    ctypes, wintypes, _, advapi, _, kernel = _win32()
+    descriptor = ctypes.c_void_p()
+    dacl_security_information, se_file_object = 0x4, 1
+    if advapi.GetNamedSecurityInfoW(root, se_file_object, dacl_security_information, None, None, None, None,
+                                    ctypes.byref(descriptor)):
+        raise OSError(f"could not read the permissions of {root}")
+    text = wintypes.LPWSTR()
+    try:
+        if not advapi.ConvertSecurityDescriptorToStringSecurityDescriptorW(descriptor, 1, dacl_security_information,
+                                                                          ctypes.byref(text), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        sddl = text.value
+    finally:
+        kernel.LocalFree(descriptor)
+        if text:
+            kernel.LocalFree(text)
+    return sddl
+
+
+def _readable_by(root: str, sids: tuple[str, ...]) -> bool:
+    """Whether an allow entry on `root` itself (not only on its children) lets one of `sids` read and execute it
+    ("AC" is ALL APPLICATION PACKAGES)."""
+    read_execute = 0x1200A9
+    for _, flags, rights, sid in _SDDL_ACE.findall(_sddl(root)):
+        if sid not in sids or "IO" in flags:
+            continue
+        if rights.startswith("0x"):
+            if int(rights, 16) & read_execute == read_execute:
+                return True
+        elif "FA" in rights or "GA" in rights or ("FR" in rights and "FX" in rights) or \
+                ("GR" in rights and ("GX" in rights or "GE" in rights)):
+            return True
+    return False
+
+
+def _prepare_installation(capability_text: str) -> None:
+    """Let every run's container read the Python installation and the venv. The grant goes to the runtime
+    capability, once per machine (a venv grant takes a few seconds), and is left in place."""
     for root in dict.fromkeys((sys.base_prefix, sys.prefix)):
         if root in _prepared_roots:
             continue
-        listing = _icacls(root)
-        if sid_text not in listing and "ALL APPLICATION PACKAGES" not in listing:
-            _icacls(root, "/grant", f"*{sid_text}:(OI)(CI)(RX)", "/Q")
+        if not _readable_by(root, ("AC", capability_text)):
+            _icacls(root, "/grant", f"*{capability_text}:(OI)(CI)(RX)", "/Q")
         _prepared_roots.add(root)
+
+
+def _delete_profile(name: str) -> None:
+    _, _, userenv, _, _, _ = _win32()
+    result = userenv.DeleteAppContainerProfile(name)
+    if result not in (0, -2147024894, -2147024893):      # S_OK, or it is already gone (file / path not found)
+        raise OSError(f"could not delete the AppContainer profile {name} (HRESULT 0x{result & 0xffffffff:08x})")
+
+
+def _sweep_profiles() -> None:
+    """Delete profiles that no run uses any more: the shared one of earlier versions (and its grants on the Python
+    installation), and per-run profiles a crashed parent left behind more than an hour ago."""
+    global _swept
+    if _swept:
+        return
+    _swept = True
+    log = logging.getLogger(__name__)
+    ctypes, _, userenv, advapi, _, _ = _win32()
+    old = ctypes.c_void_p()
+    if userenv.DeriveAppContainerSidFromAppContainerName(OLD_APPCONTAINER_NAME, ctypes.byref(old)) == 0:
+        try:
+            old_text = _sid_text(old)
+        finally:
+            advapi.FreeSid(old)
+        for root in dict.fromkeys((sys.base_prefix, sys.prefix)):
+            try:
+                if old_text in _sddl(root):          # a removal walks the whole tree: only when there is one
+                    _icacls(root, "/remove:g", f"*{old_text}", "/Q")
+            except OSError as exc:
+                log.warning("could not remove the old sandbox profile's grant on %s: %s", root, exc)
+    packages = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages"
+    names = [OLD_APPCONTAINER_NAME]
+    if packages.is_dir():
+        now = time.time()
+        names += [p.name for p in packages.glob(APPCONTAINER_PREFIX + "*")
+                  if now - p.stat().st_mtime > STALE_PROFILE_SECONDS]
+    for name in names:
+        try:
+            _delete_profile(name)
+        except OSError as exc:
+            log.warning("%s", exc)
+
+
+def _create_profile() -> tuple[str, object, str]:
+    """A new AppContainer profile for one run: (name, SID pointer, SID text). No other run shares its SID."""
+    ctypes, _, userenv, advapi, _, _ = _win32()
+    name = APPCONTAINER_PREFIX + uuid.uuid4().hex[:24]
+    sid = ctypes.c_void_p()
+    result = userenv.CreateAppContainerProfile(name, name, "Agentic Analyst offline analysis run", None, 0,
+                                               ctypes.byref(sid))
+    if result != 0:
+        raise OSError(f"could not create the sandbox AppContainer (HRESULT 0x{result & 0xffffffff:08x})")
+    try:
+        return name, sid, _sid_text(sid)
+    except OSError:
+        advapi.FreeSid(sid)
+        _delete_profile(name)
+        raise
 
 
 def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=None, executable=None) -> int:
@@ -1107,6 +1287,9 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
         _fields_ = [("AppContainerSid", ctypes.c_void_p), ("Capabilities", ctypes.c_void_p),
                     ("CapabilityCount", wintypes.DWORD), ("Reserved", wintypes.DWORD)]
 
+    class SidAndAttributes(ctypes.Structure):
+        _fields_ = [("Sid", ctypes.c_void_p), ("Attributes", wintypes.DWORD)]
+
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.InitializeProcThreadAttributeList.argtypes = (ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
                                                          ctypes.POINTER(ctypes.c_size_t))
@@ -1129,8 +1312,11 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
     kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
 
     try:
-        sid, sid_text = _appcontainer_sid()
-        _prepare_installation(sid_text)
+        with _setup_lock:
+            capability, capability_text = _runtime_capability_sid()
+            _prepare_installation(capability_text)
+            _sweep_profiles()
+        profile, sid, sid_text = _create_profile()
     except OSError as exc:
         raise OSError(f"AppContainer setup failed ({exc})") from exc
     env = dict(env)
@@ -1161,7 +1347,9 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
         if not kernel.InitializeProcThreadAttributeList(attributes, 2, 0, ctypes.byref(size)):
             raise ctypes.WinError(ctypes.get_last_error())
         try:
-            capabilities = SecurityCapabilities(sid, None, 0, 0)       # no capabilities: no network at all
+            # only the runtime capability, which Windows attaches no rights to: no network at all
+            runtime = SidAndAttributes(capability, 0x00000004)          # SE_GROUP_ENABLED
+            capabilities = SecurityCapabilities(sid, ctypes.cast(ctypes.byref(runtime), ctypes.c_void_p), 1, 0)
             handle_list = (wintypes.HANDLE * len(set(handles)))(*dict.fromkeys(handles))
             for attribute, value, size_of in ((0x00020009, ctypes.byref(capabilities), ctypes.sizeof(capabilities)),
                                               (0x00020002, handle_list, ctypes.sizeof(handle_list))):
@@ -1172,7 +1360,9 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
             info.StartupInfo.dwFlags = 0x00000100                       # STARTF_USESTDHANDLES
             info.StartupInfo.hStdInput, info.StartupInfo.hStdOutput, info.StartupInfo.hStdError = handles
             info.lpAttributeList = ctypes.cast(attributes, ctypes.c_void_p)
-            block = "".join(f"{key}={value}\0" for key, value in sorted(env.items())) + "\0"
+            # Windows wants each name once, ignoring case, and the block sorted the same way
+            unique = {key.upper(): (key, value) for key, value in env.items()}
+            block = "".join(f"{key}={value}\0" for _, (key, value) in sorted(unique.items())) + "\0"
             environment = ctypes.create_unicode_buffer(block, len(block))
             line = ctypes.create_unicode_buffer(subprocess.list2cmdline(command))
             # EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW
@@ -1200,14 +1390,23 @@ def _run_in_appcontainer(command, *, timeout, env, cwd, stdout, stderr, stdin=No
     finally:
         kernel_job.CloseHandle(job)          # KILL_ON_JOB_CLOSE ends anything still running
         if started:
+            kernel.WaitForSingleObject(process.hProcess, 5000)
             kernel.CloseHandle(process.hThread)
             kernel.CloseHandle(process.hProcess)
         null.close()
-        for path, _ in granted:              # a later run's container must not read this run's folders
+        # The profile is this run's alone and is deleted with its storage, so a grant left behind names a SID no
+        # later run has; still, take them back and say so when that fails.
+        log = logging.getLogger(__name__)
+        for path, _ in granted:
             try:
                 _icacls(path, "/remove:g", f"*{sid_text}", "/Q")
-            except OSError:
-                pass
+            except OSError as exc:
+                log.warning("could not take back the sandbox grant on %s: %s", path, exc)
+        try:
+            _delete_profile(profile)
+        except OSError as exc:
+            log.warning("%s", exc)
+        _win32()[3].FreeSid(sid)
 
 
 def _run_process(command, *, timeout, **options) -> int:
@@ -1221,6 +1420,7 @@ def _run_process(command, *, timeout, **options) -> int:
             return _run_in_appcontainer(command, timeout=timeout, **options)
         return _run_in_windows_job(command, timeout=timeout, **options)
 
+    isolation()                     # no OS boundary of our own here: stops unless ANALYST_SANDBOX_ISOLATION=external
     with subprocess.Popen(command, start_new_session=True, **options) as process:
         try:
             return process.wait(timeout=timeout)
@@ -1293,6 +1493,11 @@ def execute(code: str, data_dir: Path, output_dir: Path, *, timeout_sec: float =
     if output_dir.is_relative_to(data_dir) or data_dir.is_relative_to(output_dir):
         result.error = "DATA_DIR and OUTPUT_DIR must be separate directories"
         return result
+    if cache_dir is not None:
+        cache = cache_dir.resolve()
+        if cache.is_relative_to(data_dir) or data_dir.is_relative_to(cache) or output_dir.is_relative_to(cache):
+            result.error = "the cache directory must not contain or sit inside DATA_DIR, nor contain OUTPUT_DIR"
+            return result
 
     try:
         output_dir.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,12 @@
+import os
 from pathlib import Path
 
 import pytest
+
+if os.name != "nt":
+    # The sandbox has an OS boundary of its own only on Windows; elsewhere it refuses to run unless the operator
+    # states that the app runs in a networkless container. The test machine stands in for that container.
+    os.environ.setdefault("ANALYST_SANDBOX_ISOLATION", "external")
 
 from agentic_analyst import load_us_trade
 

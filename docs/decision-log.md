@@ -295,6 +295,36 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D42. Review Gate A round 4 (gateA4_review.md, FAIL: 1 BLOCKING, 2 IMPORTANT, 4 MINOR). Neon endorsed D41 (the
+    AppContainer and its fail-closed set-up) and the severity rule, and confirmed B2, B4, I2, I3 and M2 fixed. The
+    one BLOCKING finding was real: every run shared one AppContainer profile. A run that got past the Python
+    guards could leave a copy of its data in that profile's own storage (LOCALAPPDATA\Packages\<name>\AC) for a
+    later run to read; two concurrent runs could read each other's folders; one run's clean-up removed the
+    other's grants; and a crashed parent left grants that every later run inherited.
+    DECISION: one fresh profile per run (agentic-analyst-run-<random>), deleted with its storage when the run
+    ends, so no two runs ever share a SID. The Python installation and venv are read through a custom capability
+    (DeriveCapabilitySidsFromName("agenticAnalystRuntime"), no Windows rights; Chromium grants its install folder
+    the same way), granted once, so no run needs that grant. Failed revocations are logged, not swallowed.
+    Profiles a crashed app left behind are deleted after an hour, and the old shared profile and its grants are
+    removed on first use. Measured: a probe with no Python guards in two consecutive runs. Loopback, child
+    processes and the folder of another run in progress are now refused, on top of the round-3 checks. The two
+    runs had different SIDs, and both profiles were gone afterwards. A run costs about 0.1 s more. One correction
+    on the way: the first sweep re-walked the whole venv on every process start (22 s); it now looks at the
+    access list first and runs icacls only if the old SID is there. 218 past attempts replayed: the same as
+    under D41 (210 identical, the same 5 failures, 3 path or tie-order differences).
+    IMPORTANT 1 (PIL.features reached through matplotlib's Agg backend imports any module; font_manager.get_font;
+    pandas plot(backend=...)): the AppContainer contains them, and they are closed anyway: the names are forbidden,
+    PIL's feature table is frozen, pandas plots only through matplotlib, and backend loading is limited to Agg on
+    the class too. Not adopted: a sys.meta_path import blocker, because modules that are already imported never
+    reach it, and the escape it targets used one. IMPORTANT 2 (non-Windows): agreed, it now fails closed. Without
+    ANALYST_SANDBOX_ISOLATION=external, which states that the app runs in a networkless container, every analysis
+    stops with that instruction. The child caps its own memory at 3 GiB and turns off core dumps (RLIMIT_AS,
+    RLIMIT_CORE); RLIMIT_NPROC is per user, so it is left to the container. MINOR: the set-up check now reads the
+    access list as SDDL ("AC", SIDs) instead of localized icacls text, under a lock. The Job Object blocks the
+    clipboard, global atoms, desktops, user handles and system settings. The environment block is de-duplicated
+    and sorted ignoring case. Teardown waits for the process before revoking. cache_dir may not overlap the data
+    or output folder. The misplaced skipif is fixed. Two caveats are documented: no credentials in the venv, and
+    the API key not in Windows System environment variables.
 D41. Review Gate A round 3 (gateA3_review.md, FAIL: 4 BLOCKING, 3 IMPORTANT, 3 MINOR; B3 and M3 confirmed fixed,
     M1 and M2 reasons accepted). Three new Python-level escapes (np.testing.runstring runs code with the real
     builtins; matplotlib's backend_registry.load_backend_module("module://...") imports any module, e.g. raw

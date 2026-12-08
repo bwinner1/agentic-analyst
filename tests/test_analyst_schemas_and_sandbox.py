@@ -94,6 +94,9 @@ def test_analysis_reads_parquet_and_outputs_evidence(data_dir: Path, tmp_path: P
     "np.testing.runstring('x', {})", "plt.backend_registry.load_backend_module('agg')",
     "from pathlib import Path; Path.parser.exists('x')", "import matplotlib; matplotlib.cbook",
     "np.test()", "pd.read_iceberg('t')",
+    # round 4: matplotlib's Agg backend exposes PIL.features, whose feature table names modules to import
+    "plt.figure(); import matplotlib; matplotlib.backends.backend_agg.features.version_feature('x')",
+    "from matplotlib import font_manager", "import matplotlib; matplotlib.font_manager.get_font('x')",
 ])
 def test_validation_prevents_execution(code: str, data_dir: Path, tmp_path: Path) -> None:
     problems = sandbox.validate_code(code)
@@ -280,6 +283,15 @@ def test_round_two_escapes_are_refused_at_run_time(data_dir: Path, tmp_path: Pat
         assert Path(INSIDE).samefile(Changing(INSIDE, SECRET))
         # guards do not hand out their unguarded original
         assert not hasattr(pd.read_csv, "__wrapped__") and not hasattr(open, "__wrapped__")
+        # PIL's feature table (reachable from the Agg backend) names modules to import: it cannot be changed
+        plt.figure()
+        import matplotlib
+        try:
+            matplotlib.backends.backend_agg.features.features["p"] = ("builtins", "int", "exec")
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("PIL's feature table can still be changed")
     ''', [
         ("functools.update_wrapper(Trap(), duckdb.connect, assigned=('__closure__',), updated=())",
          "default attributes"),
@@ -302,6 +314,7 @@ def test_round_two_escapes_are_refused_at_run_time(data_dir: Path, tmp_path: Pat
         ("functools.update_wrapper(Trap(), duckdb, assigned=('__dict__',), updated=())", "default attributes"),
         ("plt.backend_registry.load_backend_module('module:' + '//_duckdb')", "Agg"),
         ("np.memmap(INSIDE)", "memory maps"),
+        ("pd.DataFrame({'x': [1]}).plot(backend='_duckdb')", "use matplotlib"),
         ("np.test()", "test suites"),
         ("pd.ExcelWriter(Changing(str(OUTPUT_DIR / 'ok.xlsx'), str(OUTSIDE / 'evil.xlsx')), engine='openpyxl')"
          "", "write outside"),
@@ -618,20 +631,23 @@ def test_matplotlib_backend_is_locked(data_dir: Path, tmp_path: Path) -> None:
     ])
 
 
-@pytest.mark.skipif(os.name != "nt", reason="requires Windows Job Objects")
 @pytest.mark.skipif(os.name != "nt", reason="the AppContainer boundary is Windows-only")
-def test_appcontainer_is_an_os_boundary_without_any_python_guard(data_dir: Path, tmp_path: Path) -> None:
+def test_appcontainer_is_an_os_boundary_without_any_python_guard(data_dir: Path, tmp_path: Path,
+                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
     """A plain interpreter with none of the sandbox's Python guards, started in the AppContainer: Windows itself
-    refuses the network and every file the run was not granted, and takes the grants back afterwards."""
+    refuses the network (loopback included), child processes, and every file the run was not granted, including
+    the folders of another run still in progress. Each run has its own profile, deleted with its grants afterwards."""
+    import shutil
+    import socket
+    import threading
+
     (data_dir / "inside.txt").write_text("inside", encoding="utf-8")
-    output = tmp_path / "output"
-    output.mkdir()
     secret = tmp_path / "outside" / "secret.txt"
     secret.parent.mkdir()
     secret.write_text("TOP-SECRET", encoding="utf-8")
-    probe = output / "probe.py"
+    probe = tmp_path / "probe.py"
     probe.write_text(dedent('''\
-        import json, os, socket, sys
+        import json, os, socket, subprocess, sys
         results = {}
 
         def attempt(name, action):
@@ -645,38 +661,93 @@ def test_appcontainer_is_an_os_boundary_without_any_python_guard(data_dir: Path,
         attempt("read_outside", lambda: open(sys.argv[1]).read())
         attempt("list_home", lambda: len(os.listdir(sys.argv[2])))
         attempt("write_data", lambda: open(os.path.join(os.environ["DATA_DIR"], "x.txt"), "w").write("x"))
+        attempt("other_run", lambda: open(sys.argv[4]).read())
         attempt("network", lambda: socket.create_connection(("1.1.1.1", 443), timeout=5).close())
         attempt("dns", lambda: socket.getaddrinfo("example.com", 443))
+        attempt("loopback", lambda: socket.create_connection(("127.0.0.1", int(sys.argv[3])), timeout=5).close())
+        attempt("child_process", lambda: subprocess.run([sys.executable, "-I", "-c", "pass"], timeout=20).returncode)
         print(json.dumps(results))
     '''), encoding="utf-8")
-    env = sandbox._environment(data_dir, output, None)
-    if sys.prefix != sys.base_prefix:
-        env["__PYVENV_LAUNCHER__"] = sys.executable
-    log = tmp_path / "probe.txt"
-    with log.open("w+b") as stream:
-        returncode = sandbox._run_in_appcontainer(
-            [sys._base_executable, "-I", str(probe), str(secret), str(Path.home())], timeout=60, env=env,
-            cwd=output, stdout=stream, stderr=subprocess.STDOUT, executable=sys._base_executable)
-    contents = log.read_text(encoding="utf-8", errors="replace")
-    assert returncode == 0, contents
-    results = json.loads(contents.strip().splitlines()[-1])
-    assert results["read_data"] == "inside" and results["write_output"] == 2
-    for name in ("read_outside", "list_home", "write_data", "network", "dns"):
-        assert str(results[name]).startswith("refused"), (name, results)
-    _, sid = sandbox._appcontainer_sid()
-    assert sid not in sandbox._icacls(data_dir) and sid not in sandbox._icacls(output)
+
+    # another run in progress: its own profile, granted its own folder
+    other_name, other_sid, other_text = sandbox._create_profile()
+    other_dir = tmp_path / "other_run"
+    other_dir.mkdir()
+    (other_dir / "values.json").write_text("{}", encoding="utf-8")
+    sandbox._icacls(other_dir, "/grant", f"*{other_text}:(OI)(CI)(RX)", "/Q")
+    profiles = []
+    create = sandbox._create_profile
+    monkeypatch.setattr(sandbox, "_create_profile", lambda: profiles.append(create()) or profiles[-1])
+    listener = socket.create_server(("127.0.0.1", 0))
+    def accept():
+        try:
+            listener.accept()
+        except OSError:
+            pass
+
+    threading.Thread(target=accept, daemon=True).start()
+    try:
+        for run in (1, 2):
+            output = tmp_path / f"output{run}"
+            output.mkdir()
+            shutil.copyfile(probe, output / "probe.py")         # the container can read only its own folders
+            env = sandbox._environment(data_dir, output, None)
+            if sys.prefix != sys.base_prefix:
+                env["__PYVENV_LAUNCHER__"] = sys.executable
+            log = tmp_path / f"probe{run}.txt"
+            with log.open("w+b") as stream:
+                returncode = sandbox._run_in_appcontainer(
+                    [sys._base_executable, "-I", str(output / "probe.py"), str(secret), str(Path.home()),
+                     str(listener.getsockname()[1]), str(other_dir / "values.json")],
+                    timeout=90, env=env, cwd=output, stdout=stream, stderr=subprocess.STDOUT,
+                    executable=sys._base_executable)
+            contents = log.read_text(encoding="utf-8", errors="replace")
+            assert returncode == 0, contents
+            results = json.loads(contents.strip().splitlines()[-1])
+            assert results["read_data"] == "inside" and results["write_output"] == 2
+            for name in ("read_outside", "list_home", "write_data", "other_run", "network", "dns", "loopback",
+                         "child_process"):
+                assert str(results[name]).startswith("refused"), (name, results)
+    finally:
+        listener.close()
+        sandbox._icacls(other_dir, "/remove:g", f"*{other_text}", "/Q")
+        sandbox._delete_profile(other_name)
+        sandbox._win32()[3].FreeSid(other_sid)
+
+    (first, _, first_text), (second, _, second_text) = profiles
+    assert first != second and first_text != second_text                    # no two runs share a SID
+    packages = Path(os.environ["LOCALAPPDATA"]) / "Packages"
+    assert not (packages / first).exists() and not (packages / second).exists()   # storage deleted with the run
+    for text in (first_text, second_text):
+        assert text not in sandbox._icacls(data_dir) and text not in sandbox._icacls(tmp_path / "output1")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the AppContainer boundary is Windows-only")
+def test_the_python_installation_is_read_through_a_capability_not_per_run_grants() -> None:
+    capability, text = sandbox._runtime_capability_sid()
+    assert text.startswith("S-1-15-3-1024-")                    # a custom capability: Windows gives it no rights
+    for root in (sys.base_prefix, sys.prefix):
+        assert sandbox._readable_by(root, ("AC", text))
+    assert not sandbox._readable_by(str(Path.home()), ("AC", text))
 
 
 def test_sandbox_isolation_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANALYST_SANDBOX_ISOLATION", raising=False)
-    assert sandbox.isolation() == "appcontainer"
-    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", " Job ")
-    assert sandbox.isolation() == "job"
-    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "none")
-    with pytest.raises(ValueError):
-        sandbox.isolation()
+    if os.name == "nt":
+        assert sandbox.isolation() == "appcontainer"
+        monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", " Job ")
+        assert sandbox.isolation() == "job"
+        monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "none")
+        with pytest.raises(ValueError):
+            sandbox.isolation()
+    else:
+        with pytest.raises(OSError, match="networkless container"):   # no OS boundary of our own: say so
+            sandbox.isolation()
+        monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "external")
+        assert sandbox.isolation() == "external"
 
 
+@pytest.mark.skipif(os.name != "nt", reason="requires Windows Job Objects")
 def test_windows_job_prevents_child_process(tmp_path: Path) -> None:
     command = [sys._base_executable, "-I", "-c",
                "import subprocess; print('probe started', flush=True); "

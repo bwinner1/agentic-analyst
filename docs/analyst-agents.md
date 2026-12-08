@@ -101,12 +101,21 @@ prompt-injected document cannot reach the network, the user's files or the API k
   input breakpoint`; no dunder attributes; no string literal containing `://`.
 - the child is `python -I`, with an environment built from scratch (no API keys, proxies emptied), cwd =
   `output_dir`, killed after `timeout_sec`.
-- on Windows the child runs in an AppContainer with no capabilities inside a Job Object (one process, 3 GiB,
-  killed on close): Windows refuses the network and every file not granted to the run (the Python installation
-  and venv read-only, `data_dir` read-only, `output_dir` read-write; the run's grants are removed afterwards).
-  This holds even if a script gets past the Python guards below. `ANALYST_SANDBOX_ISOLATION=job` turns the
-  container off (Job Object and Python guards only); a container that cannot be set up stops the run instead of
-  falling back. Elsewhere use a networkless container or VM.
+- on Windows each run gets a fresh AppContainer profile with no network capability, inside a Job Object (one
+  process, 3 GiB, no clipboard or desktop access, killed on close). Windows refuses the network (loopback
+  included), child processes, and every file not granted to that run: `data_dir` read-only and `output_dir`
+  read-write, granted to the run's own SID and taken back afterwards. The Python installation and venv are read
+  through a custom capability (`agenticAnalystRuntime`, no Windows rights) granted once, so no run needs that grant.
+  The profile and its storage are deleted when the run ends, so no two runs, concurrent or later, share an
+  identity; profiles a crashed app left behind are deleted after an hour. This holds even if a script gets past the
+  Python guards below. `ANALYST_SANDBOX_ISOLATION=job` turns the container off (Job Object and Python guards
+  only); a container that cannot be set up stops the run instead of falling back.
+- other systems have no OS boundary of ours: run the app in a networkless container or VM and set
+  `ANALYST_SANDBOX_ISOLATION=external` (the process then caps its own memory at 3 GiB); without it every analysis
+  stops with that instruction.
+- keep secrets out of what every run may read: no credentials inside the venv (e.g. a `pip.ini` with a token), and
+  the API key in `.env` or the user's environment, not in Windows' System environment variables, which any
+  AppContainer may read.
 - the static check also refuses dunder names anywhere (attributes, method and class names, keyword arguments,
   text such as `"__closure__"`), class keywords (`metaclass=`), and attribute names that lead to dangerous modules
   through allowed ones (`matplotlib.inspect`, `np.testing`, `Path.parser`, ...). `type()` takes one argument.
