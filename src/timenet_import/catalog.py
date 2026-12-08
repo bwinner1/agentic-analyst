@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[2]
@@ -111,8 +112,9 @@ def load(dataset_id: str, registry: Path | None = None) -> LoadedDataset:
             origin = record.start_time.timestamp or 0
             columns = {}
             for signal in record.walk_signals():
-                times = pd.to_datetime(origin + signal.time_offsets_us(), unit="us")
-                columns[signal.name] = pd.Series(signal.to_arrow().to_pylist(), index=times)
+                values = signal.to_arrow().to_pylist()
+                times = pd.to_datetime(origin + _offsets_us(signal, len(values)), unit="us")
+                columns[signal.name] = pd.Series(values, index=times)
                 unit = signal.spec.unit_value
                 loaded.units.setdefault(signal.name, None if unit is None else str(unit))
             frame = pd.DataFrame(columns)
@@ -124,6 +126,17 @@ def load(dataset_id: str, registry: Path | None = None) -> LoadedDataset:
         if loaded.units.get(name) is None:
             loaded.units[name] = text
     return loaded
+
+
+def _offsets_us(signal, n_values: int) -> np.ndarray:
+    """Each value's time in microseconds from the record's start. A regular series (fixed step, such as
+    daily or hourly data) stores only its step, so its times are computed; an irregular one stores them."""
+    from timenet.dataset.axis import RegularAxis
+
+    axis = signal.time_axis
+    if isinstance(axis, RegularAxis):
+        return np.array([axis.time_offset_us(i) for i in range(n_values)], dtype=np.int64)
+    return signal.time_offsets_us()
 
 
 def save_import_record(run, version_path: Path, registry: Path | None = None) -> Path:

@@ -20,6 +20,8 @@ from ..prompt import format_retry_message
 from ..schema import ImportPlan
 
 THINK_TAGS = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+# Seen with Nemotron: the reasoning field goes on with a stray tag and then the whole plan as JSON again.
+PLAN_COPY = re.compile(r"</?text>|\{\s*\"reasoning\"\s*:", re.IGNORECASE)
 
 
 class BackendError(Exception):
@@ -63,7 +65,7 @@ def parse_plan(text: str) -> tuple[ImportPlan | None, str | None]:
     if candidate is None:
         return None, "the reply holds no JSON object"
     try:
-        return ImportPlan.model_validate_json(candidate), None
+        plan = ImportPlan.model_validate_json(candidate)
     except ValidationError as exc:
         problems = []
         for err in exc.errors()[:12]:
@@ -73,6 +75,20 @@ def parse_plan(text: str) -> tuple[ImportPlan | None, str | None]:
         return None, "; ".join(problems) + more
     except json.JSONDecodeError as exc:   # pragma: no cover - pydantic wraps this, kept as a guard
         return None, f"invalid JSON: {exc}"
+    return without_plan_copy(plan)
+
+
+def without_plan_copy(plan: ImportPlan) -> tuple[ImportPlan | None, str | None]:
+    """The plan with its reasoning cut where a copy of the plan begins. The reasoning is shown to the
+    person importing, so a pasted copy of the JSON is noise; if nothing but the copy is left, the model
+    is asked again."""
+    match = PLAN_COPY.search(plan.reasoning)
+    if match is None:
+        return plan, None
+    kept = plan.reasoning[:match.start()].rstrip()
+    if not kept:
+        return None, "reasoning: holds a copy of the JSON plan instead of the reasoning; write it as plain text"
+    return plan.model_copy(update={"reasoning": kept}), None
 
 
 def add_usage(total: dict, more: dict) -> dict:

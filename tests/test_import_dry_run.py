@@ -169,6 +169,24 @@ def test_monthly_buckets_of_a_complete_log_are_filled_with_zero(tmp_path):
     assert list(rec.series[0].values) == [2.0, 0.0, 4.0]
 
 
+def test_a_bucket_too_fine_for_the_busiest_record_is_a_warning(tmp_path):
+    # Receipts every few hours, summed per minute: almost every minute is empty, so the model should coarsen.
+    rows = "".join(f"2024-01-{d:02d} {h:02d}:{m:02d},Nord,1,2\n" for d in range(1, 4) for h in (9, 12, 15) for m in (5, 40))
+    rows += "2024-01-01 10:00,Sued,1,2\n2024-01-03 10:00,Sued,1,2\n"        # a quiet branch does not decide it
+    path = write_text(tmp_path, "s.csv", "time,branch,qty,price\n" + rows)
+
+    def plan(frequency):
+        return make_plan(time={"frequency": frequency}, aggregate_rows=True, empty_buckets="zero",
+                         entity_columns=["branch"], signals=[signal("revenue", "qty", aggregate="sum", multiply_by="price")])
+
+    minute = dry_run(plan("minute"), path)
+    assert minute.ok and len(minute.warnings) == 1, minute.summary()
+    warning = minute.warnings[0]
+    assert "busiest record has rows in only 1% of its minutes (18 of 3,276)" in warning.message and "coarser" in warning.message
+    assert warning.examples == ["Nord"]
+    assert dry_run(plan("daily"), path).warnings == []          # Sued has rows on 2 of 3 days, Nord on all
+
+
 def test_rows_sharing_entity_and_time_are_an_error(tmp_path):
     path = write_text(tmp_path, "dup.csv", "time,sensor,load\n2024-01-01 00:00,a,1\n2024-01-01 00:00,b,2\n")
     report = dry_run(make_plan(dropped_columns=[{"column": "sensor", "reason": "other", "note": None}]), path)

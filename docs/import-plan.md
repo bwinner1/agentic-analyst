@@ -68,7 +68,8 @@ Pydantic guarantees the plan's form. The Dry run checks its content by applying 
 - after aggregation there is at most one value per entity and time;
 - the spacing between times matches the stated frequency, and gaps are counted;
 - every missing-value marker occurs in the file;
-- every unit parses as a pint unit (TimeNet rejects others, see section 7).
+- every unit parses as a pint unit (TimeNet rejects others, see section 7);
+- with aggregated events, the busiest record has rows in at least 20% of its time buckets (otherwise a warning: the bucket is probably too fine, such as minutes for a shop's receipts).
 
 It returns errors (the plan cannot run), warnings (it runs, but something needs a look), notes (something was done as the plan asked, such as dropping repeated rows) and a preview per Signal: number of values, first and last time, number of gaps. Errors go back to the model as a message; it revises the plan, at most three times. Warnings go back once for review; notes are only shown.
 
@@ -183,7 +184,7 @@ Each run writes a log to `import_logs/` (git-ignored) with everything sent and r
 | 2 | Schema, Dry run and converter, tested with hand-written Expected plans for the four development files (no model). Decide whether the schema covers months across the columns (Census retail) | Done, 1 Dec; see below |
 | 3 | Profile, with the three privacy levels | Done, 1 Dec; see below |
 | 4 | Backends, system prompt, agent loop, command line | Done, 1 Dec; first runs with Nemotron below |
-| 5 | Evaluation on the test files with the three backends | First results with Nemotron, prompt versions 1 to 3, see below |
+| 5 | Evaluation on the test files with the three backends | First results with Nemotron, prompt versions 1 to 4, see below |
 | 6 | Website: upload, plan, Clarifications, approval, chart | First version, 4 Dec: `app/` (Streamlit), see `app/README.md`; the Discuss page is a placeholder for the discussion agents |
 
 ## What step 2 found
@@ -267,6 +268,13 @@ Results with version 3, one run per file and level:
 - **The disguised files measure the privacy levels without the model's memory.** At `masked` the Profile shows `-999` as a candidate marker and the plan is right. At `schema` the marker is hidden, so the plan reads `-999` as a value in all 13 channels. The Dry run cannot notice, because `-999` is a valid number: a silent error. The earlier "right" at `schema` for the original Air Quality came from memory. So at `schema`, numeric missing-value codes are lost; `masked` is the lowest level that handles them.
 - **EIA** came back with `daily` instead of `business_daily`, although the model's reasoning calls it "a daily business-day series": weekends became gaps. It was right in both version 1 runs, so this is variation between runs, not the new prompt. A Dry run warning for a daily series with no value on any weekend would catch it; it is not built yet, because it comes from a test file and no development file has trading days.
 - Disguised Iris was refused as `not_time_series` at every level, so the refusal comes from the structure, not from knowing Iris.
+
+### Prompt version 4 (7 Dec 2026)
+
+A test on the website with the café file under German column names (`kassenbons.csv`) and no Intent gave a plan that was right but not useful: revenue per branch and **minute**, about 118,800 minutes per branch, and even for the busiest branch 97% of them had no sale and became 0. The prompt only said to use the bucket the Intent asks for. Three changes:
+- **Prompt version 4:** without an Intent, receipts, orders and bookings are summed per day (per hour only when the log covers a few days), and the bucket is asked as a Clarification.
+- **A Dry run warning** when even the busiest record has rows in fewer than 20% of its buckets. It names the share and asks for a coarser frequency unless the Intent asks for this one. It goes back to the model once, so a plan with minute buckets is revised. The busiest record decides, so that Online Retail per country and day, where small countries order a few times a year, gets no warning. No Expected plan triggers it.
+- **The reasoning is cleaned:** the same reply had the whole plan pasted into its reasoning, after a stray `<text>` tag (5,664 characters, of which the reasoning was the first 1,392). The reasoning is now cut where such a copy begins; if nothing else is left, the model is asked again.
 
 Open: more runs per file and level (the free tier allows 50 requests a day; 1,000 with $10 of credits bought); Gemma 4 31B on OpenRouter as a stand-in for a local model; the weekend warning and a development file with trading days; whether `schema` should show candidate missing-value codes, which are codes rather than client values.
 

@@ -76,6 +76,17 @@ def test_parse_plan_strips_reasoning_tags_and_fences_and_names_bad_fields():
 
 # --- the loop ---------------------------------------------------------------------------------------
 
+def test_a_copy_of_the_plan_pasted_into_the_reasoning_is_cut_off():
+    reasoning = "The file is a log of receipts."
+    pasted = reasoning + '\n\n<text>\n{"reasoning": "The file is a log'          # as Nemotron did once
+    plan, error = parse_plan(json.dumps(good_plan(reasoning=pasted)))
+    assert error is None and plan.reasoning == reasoning
+    plan, error = parse_plan(json.dumps(good_plan(reasoning='{"reasoning": "x"}')))
+    assert plan is None and "copy of the JSON plan" in error
+    plan, _ = parse_plan(json.dumps(good_plan(reasoning="Revenue is quantity times price: text and numbers.")))
+    assert plan.reasoning.endswith("text and numbers.")                          # the word 'text' alone is fine
+
+
 def test_format_retry_then_dry_run_feedback_then_a_passing_plan(tmp_path):
     path = write_text(tmp_path, "basel.csv", CSV)
     backend = Scripted("not json at all", good_plan(signals=[signal("arrivals", "ankunft")]), good_plan())

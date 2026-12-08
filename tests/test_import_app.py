@@ -60,6 +60,23 @@ def test_list_and_load_an_imported_dataset(registry):
     assert len(data.long()) == 2 * 12 * 2
 
 
+def test_load_a_dataset_with_a_fixed_step(tmp_path):
+    """Daily data is written with a regular axis, which stores no times; load computes them."""
+    path = write_text(tmp_path, "daily.csv", "tag,umsatz\n" + "".join(f"2025-01-{d:02d},{d * 1.5}\n" for d in range(1, 11)))
+    plan = make_plan(time={"columns": ["tag"], "parse": "iso", "frequency": "daily"},
+                     signals=[signal("revenue", "umsatz")],
+                     dataset={"dataset_id": "local/daily", "name": "Daily", "description": "Test daily revenue."})
+    from timenet_import.dry_run import dry_run
+
+    report = dry_run(plan, path)
+    assert not report.errors, report.errors
+    assert report.records[0].step_seconds == 86_400                 # so the dataset gets a regular axis
+    write_dataset(to_dataset(report), tmp_path / "registry")
+    frame = next(iter(load("local/daily", tmp_path / "registry").records.values()))
+    assert [str(t)[:10] for t in frame.index[[0, -1]]] == ["2025-01-01", "2025-01-10"]
+    assert frame["revenue"].tolist() == [d * 1.5 for d in range(1, 11)]
+
+
 def test_an_empty_or_missing_registry(tmp_path):
     assert list_datasets(tmp_path / "nothing") == []
 

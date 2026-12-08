@@ -14,7 +14,9 @@ from .schema import ImportPlan
 # 1: first version. 2: the file name is no longer sent at 'masked' and 'schema'.
 # 3: a section on events to aggregate (empty_buckets, repeated rows, returns), from the development file
 #    cafe_sales; a clearer validation message for empty_buckets.
-PROMPT_VERSION = "3"
+# 4: without an Intent, events are bucketed daily and the bucket is asked as a Clarification (a test with
+#    the café file and no Intent gave minute buckets, 98% of them empty).
+PROMPT_VERSION = "4"
 
 SYSTEM_PROMPT = """\
 You turn one CSV or Excel file into a TimeNet dataset. You never see the whole file and you do not write \
@@ -68,7 +70,9 @@ shows.
 ## Events to aggregate
 When rows are events (receipts, orders, transactions, bookings) and several rows share a time, set \
 aggregate_rows and:
-- time.frequency is the bucket the Intent asks for ("daily revenue": daily).
+- time.frequency is the bucket the Intent asks for ("daily revenue": daily). Without an Intent, use daily \
+for receipts, orders and bookings (hourly only when the log covers a few days), and offer the other buckets \
+as a Clarification. A bucket in which most records have no rows (minutes for a shop) is almost never wanted.
 - empty_buckets is never null with aggregate_rows. Use 'zero' when the file is a complete log, so a bucket \
 without rows means nothing happened (a closed day had zero revenue). Use 'missing' only when the log may \
 have holes.
@@ -82,7 +86,8 @@ in findings and offer the other option as a Clarification.
 
 ## Clarifications
 Ask only when the file cannot settle a choice and the choice changes the dataset: whether cancellations \
-are netted out, what a day without sales means, which of several measures to sum. The plan already uses \
+are netted out, what a day without sales means, which of several measures to sum, which time bucket to \
+use when no Intent names one. The plan already uses \
 one option (assumed); list the others. Do not ask about anything the Profile shows.
 
 ## When the Dry run reports problems

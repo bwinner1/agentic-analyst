@@ -27,6 +27,7 @@ from .schema import REGULAR_STEP_SECONDS, ImportPlan, Layout, SignalSpec, TimeSp
 MAX_BAD_SHARE = 0.01          # more unreadable cells than this in a column is an error, fewer a warning
 MAX_EXAMPLES = 5
 MAX_GRID_FACTOR = 3           # a regular grid may hold at most this many slots per observed time
+MIN_BUSIEST_FILL = 0.2        # with aggregate_rows, the busiest record should have rows in this share of its buckets
 SUB_DAILY = {"minute", "quarter_hour", "half_hour", "hourly"}
 PERIOD_CODE = {"monthly": "M", "quarterly": "Q", "yearly": "Y"}
 FLOOR = {"minute": "min", "quarter_hour": "15min", "half_hour": "30min", "hourly": "h", "daily": "D",
@@ -210,6 +211,8 @@ def dry_run(plan: ImportPlan, path: str | Path) -> DryRunReport:
     if report.errors:
         return report
     report.records = [r for r in records if r is not None]
+    if plan.aggregate_rows:
+        _check_bucket_size(plan, work, report)
     for i, sig in enumerate(plan.signals):
         if all(_missing_mask(rec.series[i].values).all() for rec in report.records):
             report.warn(f"signal '{sig.name}' has no value at all")
@@ -452,6 +455,32 @@ def _aggregate(plan: ImportPlan, work: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index()
 
 
+def _bucket_name(frequency: str) -> str:
+    return {"daily": "day", "business_daily": "day", "weekly": "week"}.get(
+        frequency, frequency.removesuffix("ly")).replace("_", " ")
+
+
+def _check_bucket_size(plan: ImportPlan, work: pd.DataFrame, report: DryRunReport) -> None:
+    """Warn when the time bucket is so fine that even the busiest record has rows in few of its buckets
+    (minutes for a shop's receipts): the dataset is then mostly zeros or gaps, which is rarely what is
+    wanted. The busiest record, not all of them, so that a few quiet entities (a country with three
+    orders a year) do not make a sensible bucket look too fine."""
+    assert plan.time is not None
+    filled = work.groupby("__key", sort=True).size().to_numpy()      # one row per bucket with rows
+    total = filled + np.array([rec.n_gaps for rec in report.records])
+    busiest = int(np.argmax(filled / total))
+    share = filled[busiest] / total[busiest]
+    if share >= MIN_BUSIEST_FILL:
+        return
+    bucket, freq = _bucket_name(plan.time.frequency), plan.time.frequency
+    empty = "0 for sums and counts" if plan.empty_buckets == "zero" else "no value"
+    rec = report.records[busiest]
+    report.warn(f"even the busiest record has rows in only {share:.0%} of its {bucket}s ({filled[busiest]:,} of "
+                f"{total[busiest]:,}); the others get {empty}. Unless the Intent asks for {freq} values, use a "
+                f"coarser time.frequency (for receipts, orders and bookings usually daily), so that most "
+                f"buckets hold rows", [rec.label] if rec.entity else None)
+
+
 def _check_unique_times(plan: ImportPlan, work: pd.DataFrame, report: DryRunReport) -> None:
     dup = work.duplicated(["__key", "__time"], keep=False)
     if not dup.any():
@@ -497,7 +526,7 @@ def _shape_record(plan: ImportPlan, key: str, grp: pd.DataFrame, problems: dict[
     arrays = [grp[c].to_numpy(dtype=object if s.kind == "categorical" else "float64") for c, s in zip(columns, plan.signals)]
     freq = plan.time.frequency
     zero = plan.aggregate_rows and plan.empty_buckets == "zero"
-    bucket = {"daily": "day", "business_daily": "day", "weekly": "week"}.get(freq, freq.removesuffix("ly"))
+    bucket = _bucket_name(freq)
 
     if freq in REGULAR_STEP_SECONDS:
         step = REGULAR_STEP_SECONDS[freq]
