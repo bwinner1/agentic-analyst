@@ -6,6 +6,7 @@ import hashlib
 import os
 import re
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pandas as pd
 import streamlit as st
@@ -14,6 +15,9 @@ from timenet_import.__main__ import load_env
 from timenet_import.backends import DEFAULT_MODELS, LOCAL_DEFAULT_URL
 from timenet_import.catalog import REPO, default_registry
 from timenet_import.privacy import PRIVACY_LEVELS
+
+if TYPE_CHECKING:
+    from analyst_agents.config import AnalystSettings
 
 MAX_CHART_POINTS = 4000
 
@@ -27,16 +31,20 @@ def logs_dir() -> Path:
 
 PRIVACY_HELP = {
     "full": "The model sees sample rows and values. Best results; use with a local model or public data.",
-    "masked": "Values are sent only as shapes (10/03/2004 becomes dd/dd/dddd); no file name. "
-              "Column names and missing-value codes stay readable.",
-    "schema": "Only column names, counts and formats; no rows, values or file name. "
-              "Missing-value codes such as -999 cannot be found.",
+    "masked": "Table values are sent only as shapes (10/03/2004 becomes dd/dd/dddd); column names and "
+              "missing-value codes stay readable. When you ask a question, the documents you tick are still read "
+              "by the model.",
+    "schema": "For tables, only column names, counts and formats are sent; missing-value codes such as -999 cannot "
+              "be found. Documents are not sent to a cloud model.",
 }
+CLOUD_RESULTS_NOTE = ("At every level, the results the analyst computes and its printed output are sent to the "
+                      "model that writes the answer. "
+                      "Only a local model keeps everything on this machine or your company network.")
 KEYS = {"openrouter": "OPENROUTER_API_KEY", "claude": "ANTHROPIC_API_KEY"}
 
 
-def page_setup(title: str) -> None:
-    st.set_page_config(page_title=f"{title} · Agentic Analyst", layout="wide")
+def page_setup(title: str, sidebar: str = "auto") -> None:
+    st.set_page_config(page_title=f"{title} · Agentic Analyst", layout="wide", initial_sidebar_state=sidebar)
     load_env()
 
 
@@ -48,7 +56,7 @@ def model_settings() -> dict:
     side = st.sidebar
     side.header("Model")
     kinds = ["openrouter", "local", "claude"]
-    labels = {"openrouter": "OpenRouter (cloud)", "local": "Local model (this machine)", "claude": "Claude (Anthropic)"}
+    labels = {"openrouter": "OpenRouter (cloud)", "local": "Local model (this machine or company network)", "claude": "Claude (Anthropic)"}
     state.cfg_backend = side.radio("Backend", kinds, index=kinds.index(state.cfg_backend), format_func=labels.get)
     backend = state.cfg_backend
     default_model = DEFAULT_MODELS.get(backend, os.environ.get("LOCAL_LLM_MODEL", ""))
@@ -59,7 +67,8 @@ def model_settings() -> dict:
     if backend == "local":
         state.setdefault("cfg_base_url", os.environ.get("LOCAL_LLM_BASE_URL", LOCAL_DEFAULT_URL))
         state.cfg_base_url = side.text_input("Server URL", value=state.cfg_base_url,
-                                             help="An OpenAI-compatible server such as Ollama; the file never leaves this machine.")
+                                             help="An OpenAI-compatible server such as Ollama on this machine or your company network; "
+                                                  "nothing is sent to an outside service.")
         base_url = state.cfg_base_url
     else:
         key = KEYS[backend]
@@ -68,6 +77,8 @@ def model_settings() -> dict:
     state.cfg_privacy = side.radio("What the model may see", list(PRIVACY_LEVELS),
                                    index=list(PRIVACY_LEVELS).index(state.cfg_privacy))
     side.caption(PRIVACY_HELP[state.cfg_privacy])
+    if backend != "local":
+        side.caption(CLOUD_RESULTS_NOTE)
     return {"backend": backend, "model": state[f"cfg_model_{backend}"] or None, "base_url": base_url,
             "privacy": state.cfg_privacy}
 
@@ -95,3 +106,26 @@ def chart_frame(frame: pd.DataFrame) -> tuple[pd.DataFrame, str]:
 
 def registry() -> Path:
     return default_registry()
+
+
+def analyst_model(cfg: dict) -> str | None:
+    """The model the analyst agents share. On a local server it is the sidebar's model (the one the server runs).
+    In the cloud the sidebar's default is the import agent's model, so the analyst keeps its own tested default
+    unless the manager typed another model; single agents can still be changed under Per-Agent Models."""
+    if cfg["backend"] == "local" or (cfg["model"] and cfg["model"] != DEFAULT_MODELS.get(cfg["backend"])):
+        return cfg["model"]
+    return None
+
+
+def analyst_settings(cfg: dict) -> AnalystSettings:
+    """Apply the Discuss page's per-agent overrides to the shared model settings."""
+    from analyst_agents.config import ROLES, AnalystSettings
+
+    if cfg["backend"] == "claude":
+        raise ValueError("The analyst agents run on OpenRouter or a local model; pick one of those on the left.")
+    return AnalystSettings.from_env(
+        backend=cfg["backend"], model=analyst_model(cfg), base_url=cfg["base_url"], privacy=cfg["privacy"],
+        models={role: st.session_state.get(f"analyst_model_{role}", "").strip() for role in ROLES},
+        efforts={role: st.session_state[f"analyst_effort_{role}"] for role in ROLES
+                 if f"analyst_effort_{role}" in st.session_state},
+    )
