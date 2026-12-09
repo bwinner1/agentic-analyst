@@ -187,13 +187,29 @@ that honour the response format. Each `CallRecord` keeps the provider that serve
   quote (same sign), and numeric_value must be one of the quote's numbers (a date keeps its text, not a number).
 - Gate 2 (model audit) passes only if all five checks are present and passed (the model's own flag is ignored).
   A failed check with a critique goes back to Agent 3 (code fixed and re-run); a Check Gate failure goes back to
-  the writer only.
+  the writer, unless a number the answer needs is held by no computed key of its own (then to Agent 3).
 - Documents and names: below `full`, documents reach every model as `doc1`, `doc2`, ... (staged as
   `files/doc1.csv`, extractor prompt `DOCUMENT: doc1.pdf`, facts' source `doc1.pdf`, and `manifest.json` in
   `data_dir` likewise); the orchestrator maps the planner's ids back, and the manager's answer keeps real names.
 - Documents and privacy: at `full` and `masked` the selected documents' pages are sent to the extractor model; at
   `schema` they are read only if the extractor is local (else skipped, with a gate note). Aggregated results and
   document facts go to the verifier model at every level: for nothing to leave the machine, use local models.
+- Fact sheets (`AnalystSettings.fact_sheets`, env `ANALYST_FACT_SHEETS=0` turns them off): every pdf/text document
+  of the workspace is read once for all the facts it states (`doc_extractor.read_sheet_part`, parts of at most
+  8,000 characters, effort `sheet_effort`, default medium) and cached in `<store>/fact_sheets/` by SHA-256, reader
+  model and vision mode. New documents are indexed before planning when that takes at most 16 model calls (else the
+  selected ones after planning). The planner sees each sheet's keys (names, no values; not at `schema` with a cloud
+  planner); a doc_task whose keys are all on a cached sheet is not read again. Same privacy as above: a document
+  is sent to the extractor model once, at `full` and `masked`, or at `schema` only to a local extractor.
+- Two tiers (`_is_hard`, from the plan's structure): a root-cause question, or one with 4+ selected sources, gets
+  every fact of its documents, the full text of short text documents (`max_text_doc_chars`, 30,000 in all; not at
+  `schema` with a cloud code writer), coder effort medium and two drafts at once (the first that runs is kept).
+  Any other question gets the facts its plan names (doc_task target keys, keys written in the goal or steps).
+- The coder sees each fact's quote. A table's or JSON list's profile counts empty lists/strings and distinct values
+  and, at `full`, lists all values of a column with at most 12. A dataset column the import dropped for having one
+  value in every row is named in the catalog (with the import's note at `full`).
+- Verify loop: a number the answer needs that no computed key holds on its own (missing, or only inside a text)
+  goes back to the code writer; the verifier sees the facts the code used first and the others apart.
 
 CLI (the live smoke test): `python -m analyst_agents "question" [--backend local --model ... --privacy ...]`.
 

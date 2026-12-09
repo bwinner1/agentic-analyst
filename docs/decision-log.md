@@ -295,6 +295,46 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D46. Context depth (branch context-depth, 9 Dec 2026), after the user's observation that the system "doesn't get
+    all the facts" and the design discussion with Neon (docs/reviews/improvements_discussion_neon.md). The user
+    approved the proposals, provided "the normal mode isn't made that much slower", and noted that the company runs
+    local models (the cloud API is for the demo), so the privacy limits below matter for cloud use.
+    Built (steps 1-3 and 5 of the agreed order; step 6, a learned helper library, not started):
+    - Fact sheets: each pdf/text document is read once for every fact it states (parts of at most 8,000 characters,
+      extractor effort medium, every fact quote-checked as before) and cached by SHA-256 + reader model + vision
+      mode (store/fact_sheets). New documents of the workspace are indexed before planning (at most 16 calls; else
+      the selected ones after planning), and the planner sees each document's fact keys (names only, no values; not
+      at 'schema' with a cloud planner). A doc_task whose keys are all on a cached sheet is not read again.
+    - Two tiers: a hard question (root_cause, or 4+ selected sources; decided from the plan's structure, not from
+      the question's words) gets every fact of its documents, the full text of short text documents (30,000
+      characters in all; not at 'schema' with a cloud code writer), coder effort medium and two drafts written at
+      once (the first that runs is kept; a failed pair costs one repair). Any other question gets the facts its
+      plan names. Why two tiers: with every fact for every question, Track A Q04 and Q06 drifted into side details
+      of the claim letter (Q04 even narrowed "Line 3" to the one sensor the letter names).
+    - Coder sees each fact's quote. Tables/JSON profiled with empty-list and distinct counts, every value of a
+      column with at most 12 (shown at 'full'; shapes below). A dataset column dropped at import for having one
+      value in every row is named in the catalog (with the import's note at 'full'; this was the real cause of the
+      Q04 error: "All readings are on Line 3" was hidden from the agents). The planner no longer narrows the data to a
+      window of its own when the question names no period (the auditor's existing date_window rule; seen in Q01).
+    - Verify loop: when the Check Gate finds a number the answer needs that no key holds on its own (missing, or
+      only inside a text), the critique goes to the code writer, which can save it (the writer could not). The
+      verifier sees the facts the code used first and the others apart. MISTAKE, reverted the same hour: the first
+      wording also told the auditor that any ignored limit fails verdict_logic, wider than its existing rule (only
+      causes the answer names); it made the auditor demand a vibration comparison the data cannot support.
+    Measured (OpenRouter qwen/qwen4-35b-a3b, efforts as before; the baseline is agentic-import e389cad run from a
+    worktree at the same time):
+    - 'masked' (the app's default), Q01 + Q09 repeated: key-fact recall (claim number, CHF 18,500, failure date,
+      85 °C, 5.0 G RMS reaching the code) 40% -> 100%; answered 6/15 -> 8/10, median 209 s -> 133 s (version
+      before the two tiers; Q01/Q09 are hard questions, so the tiers do not change their path). Four more runs of
+      the final version: 2/4. Both engines' remaining failures are verify loops that do not converge.
+    - 'full', Track A: six repetitions of the suite, base 52/60 (1 wrong answer shown, 7 withheld) vs branch 49/60
+      (5 wrong shown, 6 withheld) over all branch versions; final version (reps 5-6) 16/20 vs 15/20, median 37 s vs
+      48 s (Q01-Q09). Q06 fails the scorer's stated-count rule on the branch in 5 of 6 runs although the answer is
+      right in substance ("only one job qualifies: WO-9041"): the writer spells the count out. The scorer was not
+      changed.
+    - Not measured: DABStep on the branch; OpenRouter credits ran out (HTTP 402) during the runs.
+    Not merged into agentic-import yet: the evidence favours the branch at 'masked' and is even at 'full', but
+    DABStep is unmeasured and the published results were made with the old engine.
 D45. The plan against the merged UI (plan re-read in full on 8 Dec 2026, after the merge):
     - Non-negotiable 6 says not to break app/pages/1_Import.py and 2_Datasets.py. Batu's branch deleted them and
       moved import (drop zone, background imports, assumptions you can change) and datasets (chart, data, CSV
