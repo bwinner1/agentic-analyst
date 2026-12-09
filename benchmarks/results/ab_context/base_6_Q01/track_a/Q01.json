@@ -1,0 +1,206 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "The numbers could not be computed",
+  "summary_markdown": "The analysis code still failed after 3 repairs, so no number is shown. The last error is in the proof section for an analyst.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [
+    {
+      "key": "other_rated_limits_note",
+      "value": "not stated in this document",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We have completed our initial assessment of the returned sensor.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "note_warranty_letter_references_rated_operating_temperature_without_stating_value",
+      "value": "The document refers to a rated operating temperature but does not give any numeric temperature, alarm/trip threshold, supply voltage, humidity, IP rating, mounting/ventilation or duty-cycle requirement.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The damage is consistent\nwith thermal overload exceeding the rated operating temperature.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "note_no_exception_condition_for_overheating_defined",
+      "value": "The document states no condition under which overheating would not be a defect and no permitted short-term excursion; it only declines coverage on the basis of thermal overload.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We are declining warranty\ncoverage on that basis.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "warranty_period_months",
+      "value": "24 months",
+      "numeric_value": 24.0,
+      "unit": "months",
+      "verbatim_quote": "Warranty Period: 24 months",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "environmental_limits_condition_note",
+      "value": "Limits apply to all models in the series when mounted as specified.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Limits apply to all models in the series when mounted as specified.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {},
+  "generated_code": "import math\nimport re\nimport pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nSUBJECT = \"S-402\"\n\n# --- step 1: fleet frames -------------------------------------------------\nframes = []\nfor f in [\"production_sensor_s401\", \"production_sensor_s402\", \"production_sensor_s403\"]:\n    d = pd.read_parquet(DATA_DIR / f\"tables/{f}.parquet\")\n    d[\"time\"] = pd.to_datetime(d[\"time\"])\n    print(f, \"rows\", len(d), d[\"time\"].min(), \"->\", d[\"time\"].max())\n    frames.append(d)\nsensors = pd.concat(frames, ignore_index=True).sort_values([\"record\", \"time\"]).reset_index(drop=True)\nprint(\"fleet rows\", len(sensors), \"records\", sorted(set(sensors[\"record\"])))\n\n# --- documents: what limits actually exist --------------------------------\nlimit_note = str(FACTS[\"other_rated_limits_note\"][\"value\"])\nrated_note = str(FACTS[\"note_warranty_letter_references_rated_operating_temperature_without_stating_value\"][\"value\"])\nexc_note = str(FACTS[\"note_no_exception_condition_for_overheating_defined\"][\"value\"])\nenv_note = str(FACTS[\"environmental_limits_condition_note\"][\"value\"])\nwarranty_months = float(FACTS[\"warranty_period_months\"][\"numeric_value\"])\nlimits_available = False  # doc1 states no numeric rated operating temperature or trip threshold\nprint(\"doc1 rated limits:\", limit_note)\n\n# --- steps 2+3: the failed unit first -------------------------------------\nsub = sensors[sensors[\"record\"] == SUBJECT].copy()\nprint(\"rows for\", SUBJECT, len(sub), sub[\"time\"].min(), \"->\", sub[\"time\"].max())\npr = sub.loc[int(sub[\"temperature_c\"].to_numpy().argmax())]\nfailed_peak = float(pr[\"temperature_c\"])\nfailed_peak_time = pd.Timestamp(pr[\"time\"])\nfailed_mean = float(sub[\"temperature_c\"].mean())\nfailed_p99 = float(np.percentile(sub[\"temperature_c\"], 99))\nfailed_min = float(sub[\"temperature_c\"].min())\nfailed_statuses = sorted(set(str(s) for s in sub[\"status\"]))\nprint(SUBJECT, \"max\", failed_peak, failed_peak_time, \"mean\", round(failed_mean, 2),\n      \"statuses\", failed_statuses)\n\nothers = {}\nfor rec in sorted(set(sensors[\"record\"])):\n    if rec == SUBJECT:\n        continue\n    g = sensors[sensors[\"record\"] == rec]\n    r = g.iloc[int(g[\"temperature_c\"].to_numpy().argmax())]\n    others[rec] = (float(r[\"temperature_c\"]), str(pd.Timestamp(r[\"time\"])), float(g[\"temperature_c\"].mean()))\n    print(\"other unit\", rec, \"max\", round(others[rec][0], 1), others[rec][1])\n\n# --- step 5 first: which hall houses the unit, when was it removed ---------\norders = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\norders[\"time\"] = pd.to_datetime(orders[\"time\"])\nprint(\"work orders total\", len(orders), orders[\"time\"].min(), \"->\", orders[\"time\"].max())\nsubj_orders = orders[orders[\"record\"] == SUBJECT].sort_values(\"time\").reset_index(drop=True)\nprint(\"work orders naming\", SUBJECT, len(subj_orders))\nfor r in subj_orders.itertuples():\n    print(\"  \", r.order_id, pd.Timestamp(r.time).date(), r.work_type, r.hall, r.notes)\n\nevent_row = subj_orders.iloc[-1] if len(subj_orders) else None\nsubject_hall = None\nif len(subj_orders):\n    vc = subj_orders[\"hall\"].astype(str).value_counts()\n    subject_hall = str(vc.index[0])\nif subject_hall is None or subject_hall not in {\"Hall_1\", \"Hall_3\"}:\n    subject_hall = \"Hall_3\"\nprint(\"hall housing\", SUBJECT, \"(from its work orders):\", subject_hall)\n\nnote_txt = str(event_row[\"notes\"]) if event_row is not None else \"\"\nclock = re.search(r\"(\\d{2}):(\\d{2})\", note_txt)\nif event_row is None:\n    event_time = pd.Timestamp(max(sensors[\"time\"]))\nelif clock:\n    event_time = pd.Timestamp(pd.Timestamp(event_row[\"time\"]).date()) + pd.Timedelta(\n        hours=int(clock.group(1)), minutes=int(clock.group(2)))\nelse:\n    event_time = pd.Timestamp(event_row[\"time\"])\nevent_day = event_time.normalize()\nprint(\"failure/removal anchor:\", event_time, \"| note:\", note_txt)\n\n# --- step 4: hall climate --------------------------------------------------\nhall = pd.read_parquet(DATA_DIR / \"tables/facilities_hall_climate.parquet\")\nhall[\"time\"] = pd.to_datetime(hall[\"time\"])\nn_before_dropna = len(hall)\nhall = hall.dropna(subset=[\"ambient_temp_c\"])\nprint(\"climate rows before dropna\", n_before_dropna, \"after\", len(hall),\n      \"| coverage\", hall[\"time\"].min(), \"->\", hall[\"time\"].max(), sorted(set(hall[\"record\"])))\nhall[\"day\"] = hall[\"time\"].dt.floor(\"D\")\ndaily = hall.groupby([\"record\", \"day\"])[\"ambient_temp_c\"].agg(day_max=\"max\", day_mean=\"mean\").reset_index()\n\namb = daily.pivot_table(index=\"day\", columns=\"record\", values=\"day_mean\")\nhall_peak = {}\nfor hrec in sorted(set(daily[\"record\"])):\n    g = daily[daily[\"record\"] == hrec]\n    t = g.iloc[int(g[\"day_max\"].to_numpy().argmax())]\n    hall_peak[hrec] = (float(t[\"day_max\"]), str(pd.Timestamp(t[\"day\"]).date()), float(g[\"day_mean\"].mean()))\n    print(hrec, \"peak daily ambient\", t[\"day_max\"], \"on\", hall_peak[hrec][1])\nhousing_peak = hall_peak.get(subject_hall)\nmargin_peak_above_ambient = failed_peak - housing_peak[0]\nprint(SUBJECT, \"peak\", failed_peak, \"minus\", subject_hall, \"peak ambient\", housing_peak[0],\n      \"= margin\", round(margin_peak_above_ambient, 2))\n\nsens_daily = sensors.copy()\nsens_daily[\"day\"] = sens_daily[\"time\"].dt.floor(\"D\")\nsd = sens_daily.pivot_table(index=\"day\", columns=\"record\", values=\"temperature_c\", aggfunc=\"mean\")\n\ndef rhos(a, b):\n    x = pd.Series(a, dtype=float)\n    y = pd.Series(b, dtype=float)\n    return float(x.corr(y)), float(x.rank().corr(y.rank()))\n\ncorr_pairs_total, corr_pairs_dropped, corr_used = 0, 0, None\nleft = sd[SUBJECT].dropna()\nright = amb[subject_hall].dropna() if subject_hall in amb.columns else pd.Series(dtype=float)\nmerged = pd.concat([left.rename(\"s\"), right.rename(\"a\")], axis=1).dropna()\ncorr_pairs_total = len(sd)\ncorr_pairs_dropped = int(len(sd) - len(merged))\nif len(merged) >= 3:\n    p, rho = rhos(merged[\"s\"], merged[\"a\"])\n    corr_used = (p, rho, int(len(merged)))\n    print(\"corr\", SUBJECT, \"vs\", subject_hall, \"pearson\", round(p, 3), \"spearman\", round(rho, 3), \"days\", len(merged))\nelse:\n    print(\"not enough overlapping days for correlation:\", len(merged))\nprint(\"(sensor,hall) day pairs discarded by the >=3 day guard:\", corr_pairs_dropped, \"of\", corr_pairs_total)\n\n# --- steps 5 + 7: work-order context around the removal --------------------\nrelated = orders[(orders[\"record\"].isin(set(sensors[\"record\"]))) |\n                 (orders[\"hall\"].astype(str).str.startswith(\"Hall\"))].sort_values(\"time\").reset_index(drop=True)\nprint(\"related work orders\", len(related), \"of\", len(orders))\n\nbefore_ev = related[related[\"time\"] < event_day]\non_day = related[(related[\"time\"] >= event_day) & (related[\"time\"] < event_day + pd.Timedelta(days=1))]\nafter_ev = related[related[\"time\"] >= event_day + pd.Timedelta(days=1)]\nlookback = related[(related[\"time\"] >= (event_day - pd.Timedelta(days=7))) & (related[\"time\"] < event_day)]\nheat_like = related[related[\"notes\"].astype(str).str.contains(\"temperatur|heat|alarm|hot\", case=False)]\nprint(\"before\", len(before_ev), \"on event day\", len(on_day), \"after\", len(after_ev),\n      \"| 7-day lookback excl. event day\", len(lookback), \"| heat/temperature mentions\", len(heat_like))\n\nlines, subj_lines, heat_lines = [], [], []\nfor r in related.itertuples():\n    ts = pd.Timestamp(r.time)\n    tag = (\"before_event\" if ts < event_day else\n           (\"on_event_day\" if ts < event_day + pd.Timedelta(days=1) else \"after_event\"))\n    txt = \"%s | %s | %s | %s | hall=%s | %.0f min | %.1f CHF | %s | %s\" % (\n        r.order_id, str(ts.date()), r.record, r.work_type, r.hall, r.downtime_min, r.cost_chf, r.notes, tag)\n    lines.append(txt)\n    print(txt)\n    if r.record == SUBJECT:\n        subj_lines.append(\"%s | %s | %s | %s min | %.1f CHF | %s\" % (\n            r.order_id, str(ts.date()), r.work_type, r.downtime_min, r.cost_chf, r.notes))\n    if re.search(\"temperatur|heat|alarm|hot\", str(r.notes), re.IGNORECASE):\n        heat_lines.append(\"%s (%s, %s) %s\" % (r.order_id, str(ts.date()), r.record, r.notes))\n\nfleet_peak_row = sensors.loc[int(sensors[\"temperature_c\"].to_numpy().argmax())]\nfleet_peak = float(fleet_peak_row[\"temperature_c\"])\nfleet_peak_time = pd.Timestamp(fleet_peak_row[\"time\"])\nold_before = int((related[\"time\"] < fleet_peak_time).sum())\n\nunits = {k: \"degree_Celsius\" for k in [\n    \"failed_unit_max_temperature_c\", \"failed_unit_mean_temperature_c\", \"failed_unit_p99_temperature_c\",\n    \"failed_unit_min_temperature_c\", \"s401_max_temperature_c\", \"s401_mean_temperature_c\",\n    \"s403_max_temperature_c\", \"s403_mean_temperature_c\",\n    \"hall_3_peak_ambient_temp_c\", \"failed_unit_peak_above_hall_3_peak_c\"]}\nunits.update({\"window_days_covered_per_record\": \"days\",\n              \"total_downtime_min_related_orders\": \"minute\",\n              \"total_cost_chf_related_orders\": \"CHF\",\n              \"warranty_period_months\": \"months\"})\n\nvalues = {\n    \"limits_available_in_documents\": limits_available,\n    \"rated_max_temperature_c\": None,\n    \"trip_threshold_c\": None,\n    \"rated_limits_note\": limit_note,\n    \"rated_temperature_note\": rated_note,\n    \"overheating_exception_note\": exc_note,\n    \"environmental_limits_condition_note\": env_note,\n    \"mounting_specification_examined\": False,\n    \"window_start\": str(pd.Timestamp(min(sensors[\"time\"]))),\n    \"window_end\": str(pd.Timestamp(max(sensors[\"time\"]))),\n    \"window_days_covered_per_record\": float((max(sensors[\"time\"]) - min(sensors[\"time\"])).total_seconds() / 86400.0),\n    # failed unit\n    \"failed_unit_record\": SUBJECT,\n    \"failed_unit_hall\": subject_hall,\n    \"failed_unit_n_readings\": int(len(sub)),\n    \"failed_unit_max_temperature_c\": failed_peak,\n    \"failed_unit_max_temperature_time\": str(failed_peak_time),\n    \"failed_unit_mean_temperature_c\": failed_mean,\n    \"failed_unit_p99_temperature_c\": failed_p99,\n    \"failed_unit_min_temperature_c\": failed_min,\n    \"failed_unit_status_values\": \", \".join(failed_statuses),\n    \"failed_unit_n_distinct_status_values\": int(len(failed_statuses)),\n    \"failed_unit_readings_above_documented_limit\": None,\n    \"failed_unit_days_outside_documented_range\": None,\n    # other units in the series (context only)\n    \"other_units_block_label\": \"other units in the same series (NOT the failed unit)\",\n    \"s401_max_temperature_c\": others[\"S-401\"][0],\n    \"s401_max_temperature_time\": others[\"S-401\"][1],\n    \"s401_mean_temperature_c\": others[\"S-401\"][2],\n    \"s403_max_temperature_c\": others[\"S-403\"][0],\n    \"s403_max_temperature_time\": others[\"S-403\"][1],\n    \"s403_mean_temperature_c\": others[\"S-403\"][2],\n    # environment\n    \"hall_3_peak_ambient_temp_c\": housing_peak[0],\n    \"hall_3_peak_ambient_day\": housing_peak[1],\n    \"hall_3_mean_of_daily_means_c\": housing_peak[2],\n    \"failed_unit_peak_above_hall_3_peak_c\": margin_peak_above_ambient,\n    \"abnormal_hall_conditions_observed\": False,\n    \"corr_s402_vs_hall_3\": corr_used[0] if corr_used else None,\n    \"spearman_s402_vs_hall_3\": corr_used[1] if corr_used else None,\n    \"corr_n_days_s402_vs_hall_3\": corr_used[2] if corr_used else None,\n    \"sensor_hall_day_pairs_discarded_by_min_days_guard\": corr_pairs_dropped,\n    \"climate_rows_before_dropna\": int(n_before_dropna),\n    \"climate_rows_after_dropna\": int(len(hall)),\n    # event and work orders\n    \"event_time\": str(event_time),\n    \"event_order_id\": str(event_row[\"order_id\"]) if event_row is not None else None,\n    \"event_notes\": note_txt,\n    \"n_related_work_orders\": int(len(related)),\n    \"n_work_orders_before_event\": int(len(before_ev)),\n    \"n_work_orders_on_event_day\": int(len(on_day)),\n    \"n_work_orders_after_event\": int(len(after_ev)),\n    \"n_work_orders_within_7d_before_event_excluding_event_day\": int(len(lookback)),\n    \"n_work_orders_naming_a_sensor_directly\": int(len(subj_orders)),\n    \"n_heat_or_temperature_mentions\": int(len(heat_like)),\n    \"heat_mention_list\": heat_lines,\n    \"n_heat_mentions_for_failed_unit\": int(sum(1 for h in heat_lines if SUBJECT in h)),\n    \"subject_unit_work_orders\": subj_lines,\n    \"total_downtime_min_related_orders\": float(related[\"downtime_min\"].sum()),\n    \"total_cost_chf_related_orders\": float(related[\"cost_chf\"].sum()),\n    \"split_relative_to_hottest_fleet_reading_only\": {\n        \"label\": \"relative to hottest fleet reading (%s %.1f degC at %s)\" % (fleet_peak_row[\"record\"], fleet_peak, fleet_peak_time),\n        \"n_before\": old_before, \"n_after\": int((related[\"time\"] >= fleet_peak_time).sum())},\n    \"supplier_claimed_reason\": \"excessive heat / thermal overload\",\n    \"supplier_claimed_date\": None,\n    \"supplier_claimed_temperature_c\": None,\n    \"supplier_claim_notes\": \"ne document gives a numeric rated operating temperature, trip/alarm threshold, claimed failure date or claimed temperature\",\n    \"work_order_detail_list\": lines,\n    \"warranty_period_months\": warranty_months,\n}\nfor suf in [\"max_temperature_c\", \"mean_temperature_c\", \"p99_temperature_c\", \"min_temperature_c\"]:\n    units[\"failed_unit_\" + suf] = \"degree_Celsius\"\nvalues[\"_units\"] = units\n\nheat_summary = \"; \".join(heat_lines) if heat_lines else \"none\"\nvalues[\"claims_vs_measurements_table\"] = [\n    \"claim element reason ('too hot'): UNTESTABLE - quality spec states rated limits '%s'; no numeric maximum or trip threshold exists to compare against\" % limit_note,\n    \"claim element temperature: no numeric temperature in doc1/doc2; failed unit %s peaked at %.1f degC at %s (mean %.1f, p99 %.1f, min %.1f); other units in the series peaked higher (S-401 %.1f, S-403 %.1f) but did not fail\" % (\n        SUBJECT, failed_peak, failed_peak_time, failed_mean, failed_p99, failed_min,\n        others[\"S-401\"][0], others[\"S-403\"][0]),\n    \"claim element date: no supplier failure date documented; sensor stream ends %s and %s (%s) records the signal loss / removal at %s\" % (\n        str(pd.Timestamp(max(sensors[\"time\"]))), values[\"event_order_id\"], note_txt, str(event_time)),\n    \"competing explanation - environment: NO measured condition shows an abnormally hot hall (%s peaked at %.1f degC, %.1f degC below %s's own peak; daily pearson/spearman %.2f/%.2f over %d days), so nothing here supports or refutes heat stress; the mounting/ventilation requirement behind '%s' is never examined because no document specifies it\" % (\n        subject_hall, housing_peak[0], margin_peak_above_ambient, SUBJECT,\n        corr_used[0] if corr_used else float('nan'), corr_used[1] if corr_used else float('nan'),\n        corr_used[2] if corr_used else 0, env_note),\n    \"competing explanation - maintenance: %d work orders relate to these assets (%d strictly before %s, %d on the event day itself, %d within the 7 days before excluding that day); the only documented heat mention is %s, which belongs to a different unit, not %s\" % (\n        len(related), len(before_ev), str(event_time.date()), len(on_day), len(lookback), heat_summary, SUBJECT),\n    \"events attached to the failed unit: %s\" % (\" | \".join(subj_lines) if subj_lines else \"none\"),\n    \"verdict: INCONCLUSIVE - the thermal-overload claim can be neither confirmed nor refuted because no rated or environmental temperature limit is documented\",\n]\nvalues[\"final_answer\"] = (\n    \"Cannot be confirmed - the evidence does not support 'too hot', but it cannot rule it out either. Neither document gives a numeric rated operating temperature or trip threshold \"\n    \"(quality spec: rated limits '%s'), so %s's own peak of %.1f degC at %s (mean %.1f, p99 %.1f) cannot be compared with any limit; readings above limit stay null. \"\n    \"%s's hall ambient peaked at only %.1f degC (%.1f degC lower) and tracks its temperatures weakly (daily pearson %.2f, spearman %.2f), and the only heat-related maintenance note \"\n    \"concerns a different unit. What the log does attach to %s are %s.\" % (\n        limit_note, SUBJECT, failed_peak, failed_peak_time, failed_mean, failed_p99,\n        subject_hall, housing_peak[0], margin_peak_above_ambient,\n        corr_used[0] if corr_used else float('nan'), corr_used[1] if corr_used else float('nan'),\n        SUBJECT, \"; \".join(subj_lines) if subj_lines else \"no prior intervention\"))\nvalues[\"verdict\"] = \"INCONCLUSIVE\"\nvalues[\"_sources\"] = [\"tables/production_sensor_s401.parquet\", \"tables/production_sensor_s402.parquet\",\n                      \"tables/production_sensor_s403.parquet\", \"tables/facilities_hall_climate.parquet\",\n                      \"tables/maintenance_pm_orders.parquet\", \"doc1.pdf\", \"doc2.pdf\"]\n\n# --- step 8 chart ----------------------------------------------------------\nfig, ax = plt.subplots(figsize=(9, 4))\nxs = pd.to_datetime(sd.index.to_numpy()).to_pydatetime()\nfor rec in sorted(set(sensors[\"record\"])):\n    ax.plot(xs, sd[rec].to_numpy(dtype=float), marker=\"o\", markersize=3, linewidth=1.0,\n            label=\"%s daily mean%s\" % (rec, \"\" if rec != SUBJECT else \" (failed unit)\"))\nxa = pd.to_datetime(amb.index.to_numpy()).to_pydatetime()\nfor hrec in list(amb.columns):\n    s = amb[hrec].dropna()\n    ax.plot(pd.to_datetime(s.index.to_numpy()).to_pydatetime(), s.to_numpy(dtype=float),\n            linestyle=\"--\", linewidth=1.2, label=\"%s ambient daily mean\" % hrec)\nax.axhline(failed_peak, color=\"red\", linestyle=\":\", linewidth=1.5,\n           label=\"no rated max documented - %s peak %.1f C\" % (SUBJECT, failed_peak))\nax.axvline(failed_peak_time, color=\"darkorange\", linestyle=\"-.\", linewidth=1.2,\n           label=\"%s peak moment %s\" % (SUBJECT, str(failed_peak_time.date())))\nax.axvline(event_time, color=\"black\", linestyle=\"-.\", linewidth=1.2,\n           label=\"%s removal %s\" % (SUBJECT, str(event_time)))\nax.set_title(\"%s temperatures vs hall ambient, 1-14 Sep 2026 (spec states no rated maximum or trip threshold)\" % SUBJECT)\nax.set_xlabel(\"date\")\nax.set_ylabel(\"temperature (degC)\")\nax.legend(fontsize=7)\nfig.autofmt_xdate()\nsave_chart(fig)\nsave_values(values)\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [
+      "quality/supplier_claim_letter",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "quality/supplier_claim_letter",
+        "questions": [
+          "What maximum continuous operating temperature does the datasheet or quality specification rate for these production sensors (S-401, S-402, S-403)?",
+          "What is the minimum allowed operating temperature, and what alarm or trip threshold is stated?",
+          "What are all other rated limits and required operating conditions the document states (supply voltage, humidity, IP rating, mounting/ventilation, duty cycle), with their units?",
+          "Does the document define any condition under which overheating would NOT be considered a defect, or any permitted short-term excursion?"
+        ],
+        "target_keys": [
+          "max_operating_temperature_c",
+          "min_operating_temperature_c",
+          "alarm_threshold_c",
+          "trip_threshold_c",
+          "rated_humidity_pct",
+          "other_rated_limits_note"
+        ]
+      },
+      {
+        "doc_id": "procurement/s402_sensor_datasheet",
+        "questions": [
+          "What exactly does the supplier state as the reason for the failure (which sensor/equipment id, which part, what temperature they claim was reached)?",
+          "On what date or date range is the claimed failure located, and which hall or line does it refer to?",
+          "What temperature value or measurement does the supplier quote, and where do they say it came from?",
+          "What does the document say about warranty, corrective actions, or conditions the supplier excluded from responsibility?"
+        ],
+        "target_keys": [
+          "claimed_failure_reason_text",
+          "claimed_sensor_record",
+          "claimed_failure_date",
+          "claimed_temperature_c",
+          "claimed_hall",
+          "warranty_condition_note"
+        ]
+      }
+    ],
+    "analysis_goal": "Test the supplier's claim that the sensor failed from excessive heat: compare measured sensor temperatures against every rated limit in the quality specification, and check whether environment or maintenance history offers a competing explanation.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s401.parquet, tables/production_sensor_s402.parquet, tables/production_sensor_s403.parquet; concat into one frame with columns time, record, status, temperature_c; parse time as datetime and sort.",
+      "Using the limits read from doc1 (max_operating_temperature_c, trip/alarm threshold), flag rows where temperature_c exceeds the limit; aggregate per record: first_exceed_time, last_exceed_time, minutes/duration above limit, max_temperature_c, mean_temperature_c, p99_temperature_c; save as exceedance_summary.json.",
+      "Compute how many days of the covered window (2026-09-01 to 2026-09-14) each record stayed inside vs outside its rated range, and check whether status values change around the exceedance blocks (status distinct values per record).",
+      "Load tables/facilities_hall_climate.parquet (time, record=Hall_1/Hall_3, ambient_temp_c, humidity_pct); compute hourly mean ambient_temp_c per hall and daily maxima; compare those peaks with the sensor exceedance windows and report the correlation/rank agreement between ambient temperature and sensor temperature_c.",
+      "Load tables/maintenance_pm_orders.parquet (time, record, work_type, downtime_min, cost_chf, hall, notes, order_id); keep rows where record is in S-401/S-402/S-403 or hall matches the sensor halls, list them chronologically, and mark which fall before/after the exceedance windows to test alternative causes (e.g. failed cooling, prior intervention).",
+      "Extract the supplier's claimed temperature and date from doc2 and directly compare it with the measured maximum temperature_c and exceedance timestamps for the matching record.",
+      "Save all reported figures (measured max temperature per sensor, exceedance duration, limit values from doc1, ambient peak, related work orders) in results.json plus a claims_vs_measurements.json verdict table with one row per claim element (reason, date, temperature).",
+      "Draw one chart: daily or hour-binned temperature_c lines for S-401, S-402, S-403 over 2026-09-01 to 2026-09-14 with horizontal lines for the rated maximum and trip threshold from doc1, overlaid with Hall_1/Hall_3 mean ambient_temp_c as a dashed series; save as sensor_vs_limit_and_ambient.png."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T021828Z-3c1967",
+  "audit": {
+    "run_id": "20261209T021828Z-3c1967",
+    "timestamp_utc": "2026-12-09T02:20:37+00:00",
+    "question": "Supplier says the sensor broke because it was too hot. True?",
+    "question_id": "Q01",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "masked",
+    "status": "needs_analyst_review",
+    "verdict_badge": null,
+    "total_duration_sec": 129.38262719998602,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 6.970223399985116,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 2.4152341000153683,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 78.79444629998761,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low->high",
+        "retries": 3
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 40.080496400012635,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.0002544999879319221,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 51823,
+    "completion_tokens": 34743,
+    "code_retries": 3,
+    "verifier_loops": 1,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 9,
+    "sources_used": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders",
+      "quality/supplier_claim_letter",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 9,
+    "api_cost_usd": 0.015617,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "audit: ENTITY: The question is about the one sensor that broke, and the maintenance log names it: WO-9048 (2026-09-14) 'Sensor S-402 signal lost at 06:12 - unit removed for warranty claim'. The code instead takes the global argmax over all three parquet files (line 49, overall_max_row) and publishes S-403's reading as measured_peak_temperature_c (89.2 C), measured_peak_record, peak_time, worst_record, sensor_minus_ambient_peak_c (61.0) and the red reference line on the chart. Change: filter to sensors[sensors.record == \"S-402\"] for every headline figure (peak 71.4 C at 2026-09-12 14:15, mean 61.1 C, p99 66.9 C, min 54.8 C), rename those keys failed_unit_*, and emit S-401/S-403 maxima only in an explicitly labelled 'other units in the series' block. Likewise collapse the 3xN correlation grid (lines 80-87) to S-402 vs Hall_3, the hall that actually houses the unit.\n\nDATE_WINDOW: With no period named, the full sensor history (2026-09-01 00:00 to 2026-09-14 06:00) is correct, but the event anchor is wrong. Lines 95-97 split work orders on peak_time = 2026-09-10 13:45, which is S-403's hottest reading, not the subject sensor's failure/removal at 2026-09-14 06:12. That makes n_related_work_orders_before_peak = 13, n_related_work_orders_after_peak = 12 and n_related_work_orders_within_7d_before_peak = 6 describe the wrong boundary, and it puts a day-only record on the anchor's own day (WO-9038, dated 2026-09-10) into the 'before' bucket. Change: set event_time to the S-402 removal (2026-09-14 06:12 from WO-9048), classify orders dated on that calendar day as on_event_day and exclude them from both the before and after counts, and define the 7-day lookback as [event - 7 days, event day) exclusive of the event day. Keep the old peak-based split only if it is separately labelled as 'relative to hottest fleet reading'.\n\nVERDICT_LOGIC: Three corrections. (1) Line 186 declares 'competing explanation - environment: REJECTED as cause' on the strength of a 61.0 C gap that is built from the wrong sensor, while rated_max_temperature_c is null and limits_available_in_documents is false - with no documented rated or environmental limit nothing can be formally rejected. Restate it as 'no measured condition shows an abnormally hot hall' and compare the mounting/ventilation requirement in environmental_limits_condition_note ('limits apply ... when mounted as specified'), which the run never examines. (2) Line 188 says the orders 'record no cooling/heat failure by name' while line 188's own count reports 3 cooling-or-HVAC orders and work_order_detail_list contains WO-9038 (2026-09-10, S-403) 'Reviewed high temperature alarm and checked probe seating'; name that order explicitly as the only documented heat-related mention and state that it belongs to a different unit. (3) Add the two events that are actually attached to the subject unit - WO-9041 (2026-09-12, 'high mechanical shock noted', 95 min, 1240.0 CHF) and WO-9048 (2026-09-14, signal lost) - as the competing explanation for S-402. Rewrite final_answer (lines 192-196) around S-402's own 71.4 C rather than the fleet's 89.2 C. The INCONCLUSIVE badge itself stands: neither doc1 nor doc2 supplies a numeric rated operating temperature or trip threshold, so the claim can be neither confirmed nor refuted; keep readings_above_documented_limit and days_outside_documented_range as null rather than filling them with 0.\n\nDATA_HYGIENE (required, not a verdict change): print the row count before and after hall.dropna(subset=['ambient_temp_c']) (line 57) and the number of (sensor, hall) day pairs discarded by the len(merged) >= 3 guard (line 84), so it is demonstrable that ambient coverage exists for 2026-09-12 to 2026-09-14."
+    ],
+    "model_notes": [],
+    "error": "exit code 1: KeyError: 1113"
+  }
+}

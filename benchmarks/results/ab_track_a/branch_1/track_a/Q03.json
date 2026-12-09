@@ -1,0 +1,217 @@
+{
+  "status": "answered",
+  "verdict_title": "Average 61.1 °C, Peak 71.4 °C",
+  "summary_markdown": "Sensor S-402 delivered **1,273** clean readings across the requested two-week stretch, with none missing or duplicated. Across that period its temperature averaged **61.1 °C**. Its hottest moment was **71.4 °C** in the afternoon of **12 September 2026**. The log stops in the early morning of **14 September 2026**, so the picture ends there.",
+  "recommended_action": "Send these two figures to the process owner for sensor S-402 and ask them to confirm the operating band expected for that equipment, since no limit was compared in this report.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "Average temperature 61.1 °C; peak temperature 71.4 °C at 2026-09-12 14:15:00",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "title_average",
+      "shown_value": "61.1 °C",
+      "computed_value": "61.1",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L42",
+      "kind": "code_computed",
+      "source_key": "temperature_avg_c_rounded",
+      "note": ""
+    },
+    {
+      "label": "title_peak",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L43",
+      "kind": "code_computed",
+      "source_key": "temperature_peak_c",
+      "note": ""
+    },
+    {
+      "label": "n_readings",
+      "shown_value": "1,273",
+      "computed_value": "1273",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L40",
+      "kind": "code_computed",
+      "source_key": "n_readings",
+      "note": ""
+    },
+    {
+      "label": "avg_in_summary",
+      "shown_value": "61.1 °C",
+      "computed_value": "61.1",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L42",
+      "kind": "code_computed",
+      "source_key": "temperature_avg_c_rounded",
+      "note": ""
+    },
+    {
+      "label": "peak_in_summary",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L43",
+      "kind": "code_computed",
+      "source_key": "temperature_peak_c",
+      "note": ""
+    },
+    {
+      "label": "peak_date",
+      "shown_value": "12 September 2026",
+      "computed_value": "2026-09-12 14:15:00",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L44",
+      "kind": "code_computed",
+      "source_key": "peak_time",
+      "note": ""
+    },
+    {
+      "label": "window_end_date",
+      "shown_value": "14 September 2026",
+      "computed_value": "2026-09-14 06:00:00",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L39",
+      "kind": "code_computed",
+      "source_key": "period_end_last_reading",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [],
+  "computed_values": {
+    "period_start": "2026-09-01T00:00:00",
+    "period_end_last_reading": "2026-09-14 06:00:00",
+    "n_readings": 1273,
+    "temperature_avg_c": 61.145090337784744,
+    "temperature_avg_c_rounded": 61.1,
+    "temperature_peak_c": 71.4,
+    "peak_time": "2026-09-12 14:15:00",
+    "temperature_min_c": 54.8,
+    "temperature_median_c": 61.1,
+    "readings_missing_temperature": 0,
+    "duplicate_timestamps": 0,
+    "n_status_ok": 1273,
+    "status_breakdown": "OK: 1273",
+    "pct_above_60c": 58.2089552238806,
+    "chart_path": "charts/s402_temperature_sept1_14.png",
+    "final_answer": "Average temperature 61.1 °C; peak temperature 71.4 °C at 2026-09-12 14:15:00",
+    "_sources": [
+      "tables/production_sensor_s402.parquet"
+    ],
+    "_units": {
+      "temperature_avg_c": "degree_Celsius",
+      "temperature_peak_c": "degree_Celsius",
+      "temperature_min_c": "degree_Celsius",
+      "temperature_median_c": "degree_Celsius"
+    },
+    "top1_time": "2026-09-12 14:15:00",
+    "top1_temperature_c": 71.4,
+    "top2_time": "2026-09-12 13:45:00",
+    "top2_temperature_c": 71.3,
+    "top3_time": "2026-09-12 14:30:00",
+    "top3_temperature_c": 71.3,
+    "top4_time": "2026-09-12 14:45:00",
+    "top4_temperature_c": 71.3,
+    "top5_time": "2026-09-12 14:00:00",
+    "top5_temperature_c": 71.2
+  },
+  "generated_code": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nSRC = [\"tables/production_sensor_s402.parquet\"]\n\ndf = pd.read_parquet(DATA_DIR / SRC[0])\nprint(\"loaded rows\", len(df), df[\"time\"].min(), df[\"time\"].max())\n\nstart, end = pd.Timestamp(\"2026-09-01 00:00\"), pd.Timestamp(\"2026-09-15 00:00\")\ns = df[(df[\"record\"] == \"S-402\") & (df[\"time\"] >= start) & (df[\"time\"] < end)].copy()\nprint(\"rows after filter\", len(s), s[\"time\"].min(), s[\"time\"].max())\n\nn_missing = int(s[\"temperature_c\"].isna().sum())\nn_dupes = int(s.duplicated(subset=[\"time\"]).sum())\nstatus_counts = s[\"status\"].value_counts().to_dict()\n\navg = float(s[\"temperature_c\"].mean())\ni_max = s[\"temperature_c\"].idxmax()\npeak = float(s.loc[i_max, \"temperature_c\"])\npeak_time = str(s.loc[i_max, \"time\"])\ntmin = float(s[\"temperature_c\"].min())\nmedian_t = float(s[\"temperature_c\"].median())\npct_above_60 = float((s[\"temperature_c\"] > 60).mean() * 100)\n\ntop5 = s.nlargest(5, \"temperature_c\")[[\"time\", \"temperature_c\"]]\n\nfig, ax = plt.subplots(figsize=(9, 4))\nax.plot(s[\"time\"], s[\"temperature_c\"], color=\"tab:blue\", lw=0.9, label=\"S-402 temperature\")\nax.axhline(avg, linestyle=\"--\", color=\"red\", label=f\"Average {avg:.1f} °C\")\nax.scatter([pd.Timestamp(peak_time)], [peak], color=\"black\", zorder=5, label=f\"Peak {peak:.1f} °C\")\nax.set_title(\"Sensor S-402 temperature, 1–14 September 2026\")\nax.set_ylabel(\"temperature (°C)\")\nax.set_xlabel(\"date/time\")\nax.legend(loc=\"upper right\")\nsave_chart(fig)\n\nvalues = {\n    \"period_start\": \"2026-09-01T00:00:00\",\n    \"period_end_last_reading\": str(s[\"time\"].max()),\n    \"n_readings\": int(len(s)),\n    \"temperature_avg_c\": avg,\n    \"temperature_avg_c_rounded\": round(avg, 1),\n    \"temperature_peak_c\": peak,\n    \"peak_time\": peak_time,\n    \"temperature_min_c\": tmin,\n    \"temperature_median_c\": median_t,\n    \"readings_missing_temperature\": n_missing,\n    \"duplicate_timestamps\": n_dupes,\n    \"n_status_ok\": int(status_counts.get(\"OK\", 0)),\n    \"status_breakdown\": \"; \".join(f\"{k}: {v}\" for k, v in status_counts.items()),\n    \"pct_above_60c\": pct_above_60,\n    \"chart_path\": \"charts/s402_temperature_sept1_14.png\",\n    \"final_answer\": f\"Average 27 °C-ish\" if False else f\"Average temperature {round(avg, 1)} °C; peak temperature {round(peak, 1)} °C at {peak_time}\",\n    \"_sources\": SRC,\n    \"_units\": {\"temperature_avg_c\": \"degree_Celsius\", \"temperature_peak_c\": \"degree_Celsius\",\n               \"temperature_min_c\": \"degree_Celsius\", \"temperature_median_c\": \"degree_Celsius\"},\n}\nfor rank, row in enumerate(top5.itertuples(index=False), start=1):\n    values[f\"top{rank}_time\"] = str(row.time)\n    values[f\"top{rank}_temperature_c\"] = float(row.temperature_c)\n\nsave_values(values)\nprint(values[\"final_answer\"], \"| missing\", n_missing, \"| dupes\", n_dupes)\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T025006Z-f93f16\\attempt_01\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Report how hot sensor S-402 ran between 2026-09-01 and 2026-09-14: the average temperature, the highest (peak) temperature and when it occurred, so a manager can read the two numbers without any judgement call about specs or claims.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet (columns: time, record, status, temperature_c) from dataset hero/production-sensor-s402 and confirm the loaded coverage start/end and row count.",
+      "Filter to record == 'S-402' (the single record in this dataset) and to the question period 2026-09-01 00:00 through 2026-09-14 (end of day); report that the last available reading is 2026-09-14 06:00 so the reader knows the exact span covered.",
+      "Count readings and check data quality: missing values in temperature_c, duplicate timestamps, and the distinct values of status (expect only 'OK'), reporting any anomaly instead of silently dropping rows.",
+      "Compute the average temperature_c over the period as a plain mean of all readings (temperature_avg_c) and also save the number rounded to 1 decimal for presentation.",
+      "Compute the peak temperature: maximum temperature_c (temperature_peak_c) together with its timestamp (peak_time), plus the top-5 hottest readings with their times so the peak is verifiable.",
+      "As supporting context, save minimum temperature (temperature_min_c), the median, and the share of readings above fixed reference points if trivially available (e.g. percentage of readings above 60 C, pct_above_60c) - clearly labelled as extra view, not the answer.",
+      "Draw one chart: quarter-hour line chart of temperature_c for S-402 across 2026-09-01 to 2026-09-14 with the average as a horizontal reference line and the peak point marked; save it as charts/s402_temperature_sept1_14.png.",
+      "Write results/results_s402_temperature_summary.json (or .csv) holding: period_start, period_end, n_readings, temperature_avg_c, temperature_peak_c, peak_time, temperature_min_c, status_breakdown, and the chart path."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-14"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T025006Z-f93f16",
+  "audit": {
+    "run_id": "20261209T025006Z-f93f16",
+    "timestamp_utc": "2026-12-09T02:50:31+00:00",
+    "question": "What were the average and peak temperatures of sensor S-402 between September 1 and September 14?",
+    "question_id": "Q03",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 25.082563799980562,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 4.436318799998844,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 5.518506999971578,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 15.067572800006019,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00008209998486563563,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 8398,
+    "completion_tokens": 5176,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 7,
+    "claims_passed": 7,
+    "traceability_rate": 1.0,
+    "external_network_calls": 3,
+    "sources_used": [
+      "hero/production-sensor-s402"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 3,
+    "api_cost_usd": 0.002367,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

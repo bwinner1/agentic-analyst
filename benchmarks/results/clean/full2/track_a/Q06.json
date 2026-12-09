@@ -1,0 +1,216 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "Needs analyst review",
+  "summary_markdown": "I could not verify this answer, so I am not showing it. An analyst should review the run (the fact-check and the run's trace show the details). What failed: the audit found a problem with verdict logic; 7 number(s) in the draft did not match what the code computed; 7 number(s) or date(s) in the draft had no verified source.",
+  "recommended_action": null,
+  "verdict_badge": "INCONCLUSIVE",
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "september_work_orders",
+      "shown_value": "2",
+      "computed_value": "",
+      "passed": false,
+      "source_file": "",
+      "reference": "",
+      "kind": "code_computed",
+      "source_key": "s402_september_order_count",
+      "note": "the code computed no value 's402_september_order_count'"
+    },
+    {
+      "label": "period_start",
+      "shown_value": "1 September 2026",
+      "computed_value": "",
+      "passed": false,
+      "source_file": "",
+      "reference": "",
+      "kind": "code_computed",
+      "source_key": "s402_september_period_start",
+      "note": "the code computed no value 's402_september_period_start'"
+    },
+    {
+      "label": "period_end",
+      "shown_value": "30 September 2026",
+      "computed_value": "",
+      "passed": false,
+      "source_file": "",
+      "reference": "",
+      "kind": "code_computed",
+      "source_key": "s402_september_period_end",
+      "note": "the code computed no value 's402_september_period_end'"
+    },
+    {
+      "label": "september_downtime",
+      "shown_value": "305 minutes",
+      "computed_value": "",
+      "passed": false,
+      "source_file": "",
+      "reference": "",
+      "kind": "code_computed",
+      "source_key": "s402_september_total_downtime_min",
+      "note": "the code computed no value 's402_september_total_downtime_min'"
+    },
+    {
+      "label": "all_records_for_sensor",
+      "shown_value": "3",
+      "computed_value": "",
+      "passed": false,
+      "source_file": "",
+      "reference": "",
+      "kind": "code_computed",
+      "source_key": "s402_all_order_count",
+      "note": "the code computed no value 's402_all_order_count'"
+    },
+    {
+      "label": "earliest_entry",
+      "shown_value": "21 August 2026",
+      "computed_value": "",
+      "passed": false,
+      "source_file": "",
+      "reference": "",
+      "kind": "code_computed",
+      "source_key": "s402_first_order_time",
+      "note": "the code computed no value 's402_first_order_time'"
+    },
+    {
+      "label": "latest_entry",
+      "shown_value": "14 September 2026",
+      "computed_value": "",
+      "passed": false,
+      "source_file": "",
+      "reference": "",
+      "kind": "code_computed",
+      "source_key": "s402_last_order_time",
+      "note": "the code computed no value 's402_last_order_time'"
+    }
+  ],
+  "extracted_facts": [],
+  "computed_values": {
+    "final_answer": "No documented or in-data failure timestamp for S-402 exists in this source, so the 72-hour pre-failure window cannot be anchored (INCONCLUSIVE); in September 2026 S-402 had 2 work order(s) with 305 minutes of downtime.",
+    "_sources": [
+      "tables/maintenance_pm_orders.parquet"
+    ],
+    "_units": {
+      "s402_september_total_downtime_min": "minute",
+      "s402_pre_failure_total_downtime_min": "minute",
+      "s402_september_total_cost_chf": "CHF",
+      "s402_pre_failure_total_cost_chf": "CHF",
+      "s402_outside_september_total_downtime_min": "minute",
+      "s402_nearest_earlier_order_downtime_min": "minute",
+      "s402_pre_failure_window_hours": "hour"
+    }
+  },
+  "generated_code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport re\n\ndf = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\nprint(\"all rows\", len(df), df[\"time\"].min(), df[\"time\"].max())\n\ns = df[df[\"record\"] == \"S-402\"].sort_values(\"time\").reset_index(drop=True)\nprint(\"S-402 rows\", len(s), s[\"time\"].min() if len(s) else None, s[\"time\"].max() if len(s) else None)\n\n# ---- per-order detail for every S-402 work order (nothing dropped silently) ----\nfor i, r in enumerate(s.itertuples(index=False), start=1):\n    t = f\"s402_order_{i}\"\n    save_values({f\"{t}_order_id\": str(r.order_id), f\"{t}_time\": str(r.time),\n                 f\"{t}_work_type\": str(r.work_type), f\"{t}_notes\": str(r.notes),\n                 f\"{t}_downtime_min\": float(r.downtime_min), f\"{t}_cost_chf\": float(r.cost_chf),\n                 f\"{t}_hall\": str(r.hall)})\nsave_values({\"s402_all_order_count\": int(len(s)),\n             \"s402_first_order_time\": str(s[\"time\"].min()) if len(s) else \"\",\n             \"s402_last_order_time\": str(s[\"time\"].max()) if len(s) else \"\",\n             \"s402_all_order_ids\": [str(x) for x in s[\"order_id\"]],\n             \"s402_all_times\": [str(x) for x in s[\"time\"]]})\n\n# ---- failure event anchor: documented fact first, otherwise evidence in the data ----\nanchor_ts, anchor_src = None, \"\"\nfor key in (\"reported_failure_date\", \"s402_reported_failure_date\", \"failure_date\", \"incident_date\"):\n    if key in FACTS:\n        raw = FACTS[key][\"value\"]\n        if raw:\n            try:\n                anchor_ts = pd.Timestamp(str(raw))\n                anchor_src = \"FACTS:\" + key\n            except Exception:\n                anchor_ts = None\nprint(\"anchor from facts:\", anchor_ts, anchor_src)\nif anchor_ts is None:\n    hit = s[s[\"notes\"].apply(lambda x: bool(re.findall(r\"(?i)fail|breakdown|malfunction|defect\", str(x))))]\n    print(\"S-402 rows whose notes mention a failure:\", list(hit[\"order_id\"]), list(hit[\"time\"]))\n    if len(hit):\n        row = hit.sort_values(\"time\").iloc[-1]\n        anchor_ts = pd.Timestamp(row[\"time\"])\n        anchor_src = \"inferred: most recent S-402 record describing a failure (\" + str(row[\"order_id\"]) + \")\"\n\nsave_values({\"s402_failure_anchor_time\": str(anchor_ts) if anchor_ts is not None else None,\n             \"s402_failure_anchor_source\": anchor_src or None})\n\npre = s.iloc[0:0]\nif anchor_ts is not None:\n    win_start = anchor_ts - pd.Timedelta(hours=72)\n    fail_day = anchor_ts.normalize()          # failure is dated by day only -> same-day rows are NOT prior work\n    print(\"72h window:\", str(win_start), \"->\", str(fail_day))\n    pre = s[(s[\"time\"] > win_start) & (s[\"time\"] < fail_day)].sort_values(\"time\")\n    same_day = s[(s[\"time\"] >= fail_day) & (s[\"time\"] < fail_day + pd.Timedelta(days=1))]\n    earlier = s[s[\"time\"] <= win_start].sort_values(\"time\")\n    latest_earlier = earlier.iloc[-1] if len(earlier) else None\n    save_values({\"s402_pre_failure_window_start\": str(win_start),\n                 \"s402_pre_failure_window_end_exclusive\": str(fail_day),\n                 \"s402_pre_failure_window_hours\": 72.0,\n                 \"s402_pre_failure_same_day_rows\": int(len(same_day)),\n                 \"s402_pre_failure_same_day_order_ids\": [str(x) for x in same_day[\"order_id\"]],\n                 \"s402_nearest_earlier_order_time\": str(latest_earlier[\"time\"]) if latest_earlier is not None else None,\n                 \"s402_nearest_earlier_order_id\": str(latest_earlier[\"order_id\"]) if latest_earlier is not None else None,\n                 \"s402_nearest_earlier_order_notes\": str(latest_earlier[\"notes\"]) if latest_earlier is not None else None,\n                 \"s402_nearest_earlier_order_downtime_min\": float(latest_earlier[\"downtime_min\"]) if latest_earlier is not None else None})\nelse:\n    save_values({\"s402_pre_failure_window_start\": None, \"s402_pre_failure_window_end_exclusive\": None,\n                 \"s402_pre_failure_window_hours\": None,\n                 \"s402_pre_failure_same_day_rows\": 0, \"s402_pre_failure_same_day_order_ids\": [],\n                 \"s402_nearest_earlier_order_time\": None, \"s402_nearest_earlier_order_id\": None,\n                 \"s402_nearest_earlier_order_notes\": None, \"s402_nearest_earlier_order_downtime_min\": None})\n\nif anchor_ts is not None:\n    for i, r in enumerate(pre.itertuples(index=False), start=1):\n        t = f\"s402_prefailure_{i}\"\n        save_values({f\"{t}_order_id\": str(r.order_id), f\"{t}_time\": str(r.time),\n                     f\"{t}_work_type\": str(r.work_type), f\"{t}_notes\": str(r.notes),\n                     f\"{t}_downtime_min\": float(r.downtime_min), f\"{t}_cost_chf\": float(r.cost_chf)})\n    save_values({\"s402_pre_failure_order_count\": int(len(pre)),\n                 \"s402_pre_failure_total_downtime_min\": float(pre[\"downtime_min\"].sum()) if len(pre) else 0.0,\n                 \"s402_pre_failure_total_cost_chf\": float(pre[\"cost_chf\"].sum()) if len(pre) else 0.0,\n                 \"s402_pre_failure_order_ids\": [str(x) for x in pre[\"order_id\"]],\n                 \"s402_pre_failure_work_types\": [str(x) for x in pre[\"work_type\"]],\n                 \"s402_pre_failure_notes\": [str(x) for x in pre[\"notes\"]]})\nelse:\n    save_values({\"s402_pre_failure_order_count\": 0,\n                 \"s402_pre_failure_total_downtime_min\": 0.0,\n                 \"s402_pre_failure_total_cost_chf\": 0.0,\n                 \"s402_pre_failure_order_ids\": [], \"s402_pre_failure_work_types\": [],\n                 \"s402_pre_failure_notes\": []})\n\n# ---- September 2026 period asked about ----\nsep = s[(s[\"time\"] >= \"2026-09-01\") & (s[\"time\"] <= \"2026-09-30 23:59:59.999999\")].sort_values(\"time\")\nout = s.drop(index=sep.index)\nprint(\"september rows\", len(sep), \"excluded rows\", len(out))\nfor i, r in enumerate(sep.itertuples(index=False), start=1):\n    t = f\"s402_september_{i}\"\n    save_values({f\"{t}_order_id\": str(r.order_id), f\"{t}_time\": str(r.time),\n                 f\"{t}_work_type\": str(r.work_type), f\"{t}_notes\": str(r.notes),\n                 f\"{t}_downtime_min\": float(r.downtime_min), f\"{t}_cost_chf\": float(r.cost_chf)})\nsep_dt = float(sep[\"downtime_min\"].sum()) if len(sep) else 0.0\nsep_ct = float(sep[\"cost_chf\"].sum()) if len(sep) else 0.0\nsave_values({\"s402_september_period_start\": \"2026-09-01T00:00:00\",\n             \"s402_september_period_end\": \"2026-09-30T23:59:59\",\n             \"s402_september_order_count\": int(len(sep)),\n             \"s402_september_total_downtime_min\": sep_dt,\n             \"s402_september_total_cost_chf\": sep_ct,\n             \"s402_september_order_ids\": [str(x) for x in sep[\"order_id\"]],\n             \"s402_outside_september_order_count\": int(len(out)),\n             \"s402_outside_september_total_downtime_min\": float(out[\"downtime_min\"].sum()) if len(out) else 0.0,\n             \"s402_outside_september_times\": [str(x) for x in out[\"time\"]],\n             \"s402_outside_september_order_ids\": [str(x) for x in out[\"order_id\"]]})\n\nfig, ax = plt.subplots(figsize=(9, 4))\nlab = [f\"{pd.Timestamp(t).strftime('%m-%d %H:%M')}\\n{o}\" for t, o in zip(sep[\"time\"], sep[\"order_id\"])]\nax.bar(range(len(sep)), sep[\"downtime_min\"], color=\"#4878a8\")\nax.set_xticks(range(len(sep)))\nax.set_xticklabels(lab, fontsize=8)\nif anchor_ts is not None and len(pre):\n    xs = list(pre.index)[0] - 0.5\n    xe = list(pre.index)[-1] + 0.5\n    ax.axvspan(xs, xe, color=\"orange\", alpha=0.18, label=\"orders before failure (within 72 h)\")\nif len(sep):\n    imax = sep[\"downtime_min\"].idxmax()\n    ax.annotate(f\"{float(sep.loc[imax,'downtime_min']):.0f} min\",\n                xy=(list(sep.index).index(imax), float(sep.loc[imax, 'downtime_min'])),\n                ha=\"center\", va=\"bottom\", fontsize=9)\nax.set_title(\"Downtime of S-402 maintenance work orders, September 2026\")\nax.set_xlabel(\"Work order (date/time)\"); ax.set_ylabel(\"Downtime (minutes)\")\nax.legend(); fig.tight_layout()\nsave_chart(fig)\n\npre_dt = float(pre[\"downtime_min\"].sum()) if len(pre) else 0.0\nif anchor_ts is not None and len(pre):\n    txt = (f\"No documented S-402 failure timestamp was supplied; using {str(anchor_ts)[:10]} ({anchor_src}). \"\n           f\"In the 72 hours before it, S-402 had {len(pre)} work order(s) totalling {pre_dt:.0f} minutes: \"\n           + \"; \".join(f\"{o} on {pd.Timestamp(t).strftime('%Y-%m-%d')} - {n} ({w}, {d:.0f} min)\"\n                       for o, t, w, n, d in zip(pre[\"order_id\"], pre[\"time\"], pre[\"work_type\"],\n                                                pre[\"notes\"], pre[\"downtime_min\"]))\n           + f\". In September 2026 S-402 had {len(sep)} work order(s) with {sep_dt:.0f} minutes of downtime.\")\nelif anchor_ts is not None:\n    txt = (f\"No maintenance is recorded for S-402 in the 72 hours strictly before {str(anchor_ts)[:10]} \"\n           f\"(nearest earlier order listed separately); in September 2026 S-402 had {len(sep)} work order(s) \"\n           f\"with {sep_dt:.0f} minutes of downtime.\")\nelse:\n    txt = (\"No documented or in-data failure timestamp for S-402 exists in this source, so the 72-hour \"\n           \"pre-failure window cannot be anchored (INCONCLUSIVE); in September 2026 S-402 had \"\n           f\"{len(sep)} work order(s) with {sep_dt:.0f} minutes of downtime.\")\nsave_values({\"final_answer\": txt,\n             \"_sources\": [\"tables/maintenance_pm_orders.parquet\"],\n             \"_units\": {\"s402_september_total_downtime_min\": \"minute\",\n                        \"s402_pre_failure_total_downtime_min\": \"minute\",\n                        \"s402_september_total_cost_chf\": \"CHF\",\n                        \"s402_pre_failure_total_cost_chf\": \"CHF\",\n                        \"s402_outside_september_total_downtime_min\": \"minute\",\n                        \"s402_nearest_earlier_order_downtime_min\": \"minute\",\n                        \"s402_pre_failure_window_hours\": \"hour\"}})\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Describe the maintenance interventions logged on sensor S-402 in the 72 hours preceding its reported failure, and report the total downtime those S-402 work orders account for during September 2026.",
+    "analysis_steps": [
+      "Load tables/maintenance_pm_orders.parquet (columns: time, record, cost_chf, downtime_min, hall, notes, order_id, work_type); it is the only source needed because the failure date already comes from the indexed fact reported_failure_date of quality/supplier_claim_letter.",
+      "Filter to record == 'S-402' and save the full filtered set of work orders (order_id, time, work_type, notes, downtime_min, cost_chf, hall) as s402_all_orders so nothing is dropped silently.",
+      "Read the indexed fact reported_failure_date (= 2026-09-14) as the failure timestamp; keep s402 orders whose time falls in (failure_timestamp - 72h, failure_timestamp] and save them as s402_pre_failure_orders (count, each order_id, date/time, work_type, verbatim notes, downtime_min, cost_chf).",
+      "State explicitly if s402_pre_failure_orders is empty: then no maintenance was recorded on S-402 in the 72 hours before the failure, and say what the nearest earlier S-402 order date was.",
+      "Apply the question's period window 2026-09-01 00:00 to 2026-09-30 23:59 on time for record == 'S-402' and sum downtime_min into s402_september_total_downtime_min; also save s402_september_order_count and s402_september_total_cost_chf.",
+      "Report any S-402 rows outside the September window (e.g. late August or October) separately as excluded, so the total is transparently bounded.",
+      "Save every figure used in the answer (list of pre-failure orders, their downtime, the September downtime total and order count) to an output table/JSON with the filters applied noted.",
+      "Produce one chart: bar chart of downtime_min per S-402 work order ordered by time across September 2026, marking the pre-failure 72-hour window."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-30"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T072136Z-278e98",
+  "audit": {
+    "run_id": "20261209T072136Z-278e98",
+    "timestamp_utc": "2026-12-09T07:23:52+00:00",
+    "question": "What maintenance work happened on sensor S-402 in the 72 hours before it failed, and how much total downtime did S-402 cause in September?",
+    "question_id": "Q06",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "needs_analyst_review",
+    "verdict_badge": "INCONCLUSIVE",
+    "total_duration_sec": 136.5201115999953,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 6.411602100008167,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 35.75407540000742,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 93.5202953001135,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00016469997353851795,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 29726,
+    "completion_tokens": 30376,
+    "code_retries": 0,
+    "verifier_loops": 2,
+    "claims_total": 7,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 7,
+    "sources_used": [
+      "hero/maintenance-pm-orders"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 7,
+    "api_cost_usd": 0.012719,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "fact_sheets": true,
+    "gate_notes": [
+      "audit: date_window (and the verdict built on it): change line 28 from `pre = s[(s[\"time\"] > win_start) & (s[\"time\"] <= fail_ts)]` to a strict, day-aware cutoff - `fail_day = pd.Timestamp(fail_ts).normalize()` then `pre = s[(s[\"time\"] > win_start) & (s[\"time\"] < fail_day)]` - because the failure date is day-only (2026-09-14 00:00:00) and nothing dated on that day may be counted as work before the event. Re-run so that `s402_pre_failure_order_count`, `s402_pre_failure_total_downtime_min` and the final sentence are recomputed; expect the pre-failure downtime to fall below 305 minutes and possibly the count below 2. Replace the silent fallback `datetime(2026, 9, 14)` (lines 11-15) with the documented failure event timestamp - read it from the incident/failure record for S-402 or raise if it is absent - so the anchor date is evidence, not an assumption. Finally, emit the per-order detail keys that are missing from COMPUTED VALUES (order_id, work_type, notes for each pre-failure and each September order) so the qualitative half of the question (which tasks were performed) can actually be reported.",
+      "check gate: claim 'pre-failure work order count' shows '2' but the code computed S-402 logged 2 maintenance order(s) in the 72 hours before its failure on 2026-09-14, totalling 305 minutes of downtime; in September 2026 S-402 accounted for 305 minutes of downtime across 2 work orders. (a claim holds exactly one number or date)",
+      "check gate: the number 2 in the answer is not backed by a verified claim",
+      "check gate: claim 'pre_failure_window' shows '72 hours' but the code computed No documented or in-data failure timestamp for S-402 exists in this source, so the 72-hour pre-failure window cannot be anchored (INCONCLUSIVE); S-402 caused 305 minutes of downtime across 2 work orders in September 2026. (a claim holds exactly one number or date)",
+      "check gate: the number 2026 in the answer is not backed by a verified claim",
+      "audit: Only one check fails, but it decides the headline: the code declares that no failure event for S-402 exists anywhere in the source without having inspected the `work_type` field of the 3 S-402 rows or the remaining 22 rows of the table. Add those two scans (distinct work_type values for S-402; a full-table search of notes and work_type for \"S-402\" and for trip/outage/unscheduled/reactive wording), print any candidate order_id/time pairs, and only then return INCONCLUSIVE - rewording the claim to what was actually searched. Separately, replace the window upper bound `fail_day` with `anchor_ts` (excluding the anchor order itself) so that same-day-but-earlier work is not silently discarded once a real failure timestamp is available.",
+      "check gate: claim 'september_work_orders' shows '2' but the code computed no value 's402_september_order_count' (a claim holds exactly one number or date)",
+      "check gate: claim 'period_start' shows '1 September 2026' but the code computed no value 's402_september_period_start' (a claim holds exactly one number or date)",
+      "check gate: claim 'period_end' shows '30 September 2026' but the code computed no value 's402_september_period_end' (a claim holds exactly one number or date)",
+      "check gate: claim 'september_downtime' shows '305 minutes' but the code computed no value 's402_september_total_downtime_min' (a claim holds exactly one number or date)",
+      "check gate: claim 'all_records_for_sensor' shows '3' but the code computed no value 's402_all_order_count' (a claim holds exactly one number or date)",
+      "check gate: claim 'earliest_entry' shows '21 August 2026' but the code computed no value 's402_first_order_time' (a claim holds exactly one number or date)",
+      "check gate: claim 'latest_entry' shows '14 September 2026' but the code computed no value 's402_last_order_time' (a claim holds exactly one number or date)",
+      "check gate: the number 305 in the answer is not backed by a verified claim",
+      "check gate: the number 3 in the answer is not backed by a verified claim",
+      "check gate: the date '1 September 2026' in the answer is not backed by a verified claim",
+      "check gate: the date '30 September 2026' in the answer is not backed by a verified claim",
+      "check gate: the date '21 August 2026' in the answer is not backed by a verified claim",
+      "check gate: the date '14 September 2026' in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

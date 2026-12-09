@@ -1,0 +1,273 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "The numbers could not be computed",
+  "summary_markdown": "The analysis code still failed after 3 repairs, so no number is shown. The last error is in the proof section for an analyst.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [
+    {
+      "key": "max_operating_ambient_c",
+      "value": "+85.0 °C",
+      "numeric_value": 85.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "min_operating_ambient_c",
+      "value": "-20.0 °C",
+      "numeric_value": -20.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "absolute_max_temp_c",
+      "value": "95.0 °C (< 5 min)",
+      "numeric_value": 95.0,
+      "unit": "°C",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "applicability_to_all_models_note",
+      "value": "Environmental limits apply to all models in the series (S-401 - S-405) when mounted as specified; no per-model temperature values are given.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Limits apply to all models in the series when mounted as specified.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "mounting_and_derating_notes",
+      "value": "Rigid mounting surface required, cable secured near connector; verify against reference probe after installation or service. Sealed stainless steel housing; locking connector. No derating rules stated.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Use a rigid mounting surface and secure the cable near the connector. Verify the measurement\nagainst a reference probe after installation or service.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "ingress_protection_rating",
+      "value": "IP67 with mating connector installed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ingress Protection: IP67 with mating connector installed",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "claim_number",
+      "value": "#WC-2026-884",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Claim #WC-2026-884",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claimed_sensor_record",
+      "value": "S-402",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Sensor: S-402",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "reported_failure_date",
+      "value": "2026-09-14",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Reported failure date: 2026-09-14",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "stated_line_equipment",
+      "value": "Line 3 Hydraulic Press",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Equipment: Line 3 Hydraulic Press",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claimed_cause_text",
+      "value": "thermal overload exceeding the rated operating temperature",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The damage is consistent with thermal overload exceeding the rated operating temperature.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "disputed_amount_chf",
+      "value": "CHF 18,500",
+      "numeric_value": 18500.0,
+      "unit": "CHF",
+      "verbatim_quote": "The amount in dispute is CHF 18,500.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {},
+  "generated_code": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nRATED = FACTS[\"max_operating_ambient_c\"][\"numeric_value\"]      # 85.0 degC rated operating maximum\nABS_MAX = FACTS[\"absolute_max_temp_c\"][\"numeric_value\"]        # 95.0 degC (<5 min) absolute maximum\nAMBIENT_MIN = FACTS[\"min_operating_ambient_c\"][\"numeric_value\"]\nCLAIM_SENSOR = FACTS[\"claimed_sensor_record\"][\"value\"]         # S-402\n\nFILES = {\"S-401\": \"tables/production_sensor_s401.parquet\",\n         \"S-402\": \"tables/production_sensor_s402.parquet\",\n         \"S-403\": \"tables/production_sensor_s403.parquet\"}\n\nstart, end = \"2026-09-01\", \"2026-10-01\"\n\n\ndef key_of(rec):\n    return rec.replace(\"-\", \"_\").lower()\n\n\nframes, peaks, last_ts = [], {}, {}\nfor rec, path in FILES.items():\n    d = pd.read_parquet(DATA_DIR / path)\n    full_last = str(d[\"time\"].max())\n    d = d[(d[\"record\"] == rec) & (d[\"time\"] >= start) & (d[\"time\"] < end)].copy()\n    print(rec, \"rows September:\", len(d), \"| range\", d[\"time\"].min(), \"->\", d[\"time\"].max(),\n          \"| raw log ends\", full_last)\n    last_ts[rec] = full_last\n    p = d.loc[d[\"temperature_c\"].idxmax()]\n    above = (d[\"temperature_c\"] > RATED).tolist()\n    over_abs = (d[\"temperature_c\"] > ABS_MAX).tolist()\n    runs, cur = [], 0\n    for flag in above:\n        if flag:\n            cur += 1\n        else:\n            if cur:\n                runs.append(cur)\n            cur = 0\n    if cur:\n        runs.append(cur)\n    hot_rows = d[above].sort_values(\"time\")\n    peaks[rec] = dict(peak_temperature_c=float(p[\"temperature_c\"]), peak_time=str(p[\"time\"]),\n                      peak_status=p[\"status\"],\n                      min_temperature_c=float(d[\"temperature_c\"].min()),\n                      mean_temperature_c=float(d[\"temperature_c\"].mean()),\n                      p99_temperature_c=float(d[\"temperature_c\"].quantile(0.99)),\n                      over_temp_status_rows=int((d[\"status\"] == \"OVER_TEMP\").sum()),\n                      rows_above_rated=int(sum(above)),\n                      rows_above_abs_max=int(sum(over_abs)),\n                      n_runs_above_rated=len(runs),\n                      longest_run_readings=max(runs) if runs else 0,\n                      longest_run_hours_above_rated=(max(runs) if runs else 0) * 0.25,\n                      first_over_time=None if not len(hot_rows) else str(hot_rows[\"time\"].iloc[0]),\n                      last_over_time=None if not len(hot_rows) else str(hot_rows[\"time\"].iloc[-1]),\n                      n_rows_in_september=int(len(d)))\n    frames.append(d)\n\nsensors = pd.concat(frames, ignore_index=True)\nprint(\"total sensor rows September:\", len(sensors))\n\nvals = {\"rated_limit_c\": RATED, \"absolute_max_limit_c\": ABS_MAX, \"min_operating_ambient_c\": AMBIENT_MIN,\n        \"disputed_amount_chf\": FACTS[\"disputed_amount_chf\"][\"numeric_value\"],\n        \"claimed_sensor_record\": CLAIM_SENSOR,\n        \"claim_number\": FACTS[\"claim_number\"][\"value\"],\n        \"reported_failure_date\": FACTS[\"reported_failure_date\"][\"value\"],\n        \"stated_line_equipment\": FACTS[\"stated_line_equipment\"][\"value\"],\n        \"claimed_cause_text\": FACTS[\"claimed_cause_text\"][\"value\"]}\n\nexceeders, non_exceeders = [], []\nfor rec, s in peaks.items():\n    k = key_of(rec)\n    vals[f\"{k}_rows_in_september\"] = s[\"n_rows_in_september\"]\n    vals[f\"{k}_log_last_timestamp\"] = last_ts[rec]\n    vals[f\"{k}_peak_temperature_c\"] = s[\"peak_temperature_c\"]\n    vals[f\"{k}_peak_time\"] = s[\"peak_time\"]\n    vals[f\"{k}_peak_status\"] = s[\"peak_status\"]\n    vals[f\"{k}_min_temperature_c\"] = s[\"min_temperature_c\"]\n    vals[f\"{k}_mean_temperature_c\"] = s[\"mean_temperature_c\"]\n    vals[f\"{k}_p99_temperature_c\"] = s[\"p99_temperature_c\"]\n    vals[f\"{k}_over_temp_status_rows\"] = s[\"over_temp_status_rows\"]\n    vals[f\"{k}_readings_above_rated_count\"] = s[\"rows_above_rated\"]\n    vals[f\"{k}_readings_above_absolute_max_count\"] = s[\"rows_above_abs_max\"]\n    vals[f\"{k}_runs_above_rated_count\"] = s[\"n_runs_above_rated\"]\n    vals[f\"{k}_longest_run_hours_above_rated\"] = s[\"longest_run_hours_above_rated\"]\n    vals[f\"{k}_first_over_rated_time\"] = s[\"first_over_time\"]\n    vals[f\"{k}_last_over_rated_time\"] = s[\"last_over_time\"]\n    signed = float(RATED - s[\"peak_temperature_c\"])          # negative = above the rating\n    if signed >= 0:\n        vals[f\"{k}_margin_below_rated_c\"] = signed\n        vals[f\"{k}_margin_above_rated_c\"] = None\n    else:\n        vals[f\"{k}_margin_below_rated_c\"] = None\n        vals[f\"{k}_margin_above_rated_c\"] = abs(signed)\n    vals[f\"{k}_exceeds_rated_limit_flag\"] = bool(s[\"peak_temperature_c\"] > RATED)\n    vals[f\"{k}_exceeds_absolute_max_flag\"] = bool(s[\"peak_temperature_c\"] > ABS_MAX)\n    top = sensors[sensors[\"record\"] == rec].nlargest(10, \"temperature_c\")\n    for n, (_, r) in enumerate(top.iterrows(), 1):\n        vals[f\"{k}_top{n}_time\"] = str(r[\"time\"])\n        vals[f\"{k}_top{n}_temperature_c\"] = float(r[\"temperature_c\"])\n        vals[f\"{k}_top{n}_status\"] = r[\"status\"]\n    if s[\"peak_temperature_c\"] > RATED:\n        exceeders.append(rec)\n    else:\n        non_exceeders.append(rec)\nprint(\"sensors crossing the rated limit:\", exceeders, \"| inside the rating:\", non_exceeders)\n\npeak_rec = max(peaks, key=lambda r: peaks[r][\"peak_temperature_c\"])\npeak_time = pd.Timestamp(peaks[peak_rec][\"peak_time\"])\nvals[\"highest_peak_sensor_record\"] = peak_rec\nvals[\"highest_peak_sensor_temperature_c\"] = peaks[peak_rec][\"peak_temperature_c\"]\nvals[\"highest_peak_sensor_time\"] = peaks[peak_rec][\"peak_time\"]\nsigned_overall = RATED - peaks[peak_rec][\"peak_temperature_c\"]\nif signed_overall >= 0:\n    vals[\"overall_margin_below_rated_limit_c\"] = float(signed_overall)\n    vals[\"overall_margin_above_rated_limit_c\"] = None\nelse:\n    vals[\"overall_margin_below_rated_limit_c\"] = None\n    vals[\"overall_margin_above_rated_limit_c\"] = float(abs(signed_overall))\n\n# ---------------- Environment cross-check (Hall_3 = Line 3 hall) ----------------\nclim = pd.read_parquet(DATA_DIR / \"tables/facilities_hall_climate.parquet\")\nclim = clim[(clim[\"time\"] >= start) & (clim[\"time\"] < end)]\nprint(\"climate rows September:\", len(clim))\nh3 = clim[clim[\"record\"] == \"Hall_3\"].sort_values(\"time\")\nh1 = clim[clim[\"record\"] == \"Hall_1\"].sort_values(\"time\")\nfor tag, h in [(\"hall3\", h3), (\"hall1\", h1)]:\n    vals[f\"{tag}_max_ambient_temp_c\"] = float(h[\"ambient_temp_c\"].max())\n    vals[f\"{tag}_mean_ambient_temp_c\"] = float(h[\"ambient_temp_c\"].mean())\n    vals[f\"{tag}_mean_humidity_pct\"] = float(h[\"humidity_pct\"].mean())\n\nambients_at_peak = {}\nfor rec, s in peaks.items():\n    pt = pd.Timestamp(s[\"peak_time\"])\n    prior = h3[h3[\"time\"] <= pt]\n    ambients_at_peak[rec] = None if not len(prior) else float(prior.iloc[-1][\"ambient_temp_c\"])\n    vals[f\"{key_of(rec)}_hall3_ambient_at_peak_c\"] = ambients_at_peak[rec]\n    vals[f\"{key_of(rec)}_hall3_ambient_at_peak_time\"] = None if not len(prior) else str(prior.iloc[-1][\"time\"])\n\nhot_recs = exceeders if exceeders else ([peak_rec] if peaks[peak_rec][\"first_over_time\"] else [])\nif hot_recs:\n    hr = hot_recs[0]\n    hs, he = pd.Timestamp(peaks[hr][\"first_over_time\"]), pd.Timestamp(peaks[hr][\"last_over_time\"])\n    win = h3[(h3[\"time\"] >= hs) & (h3[\"time\"] <= he)]\n    ctx = h3[(h3[\"time\"] >= hs - pd.Timedelta(hours=3)) & (h3[\"time\"] <= he + pd.Timedelta(hours=3))]\n    vals[\"excursion_sensor_record\"] = hr\n    vals[\"excursion_start_time\"] = str(hs)\n    vals[\"excursion_end_time\"] = str(he)\n    vals[\"hall3_ambient_at_peak_c\"] = ambients_at_peak[hr]\n    vals[\"hall3_max_ambient_in_excursion_window_c\"] = None if not len(win) else float(win[\"ambient_temp_c\"].max())\n    vals[\"hall3_mean_ambient_in_excursion_window_c\"] = None if not len(win) else float(win[\"ambient_temp_c\"].mean())\n    vals[\"hall3_mean_humidity_in_excursion_window_pct\"] = None if not len(win) else float(win[\"humidity_pct\"].mean())\n    vals[\"hall3_mean_ambient_excursion_plus_minus_3h_c\"] = None if not len(ctx) else float(ctx[\"ambient_temp_c\"].mean())\n    amb_vals = [v for v in [vals[\"hall3_ambient_at_peak_c\"], vals[\"hall3_mean_ambient_in_excursion_window_c\"]] if v is not None]\n    vals[\"ambient_in_range_flag\"] = bool(all(AMBIENT_MIN <= v <= RATED for v in amb_vals)) if amb_vals else None\n    vals[\"hall3_ambient_could_explain_excursion_flag\"] = bool(not vals[\"ambient_in_range_flag\"]) if amb_vals else None\n    print(\"excursion\", hr, str(hs), \"->\", str(he), \"| hall3 ambient at peak:\", ambients_at_peak[hr])\n\n# ---------------- Maintenance cross-check ----------------\nwo = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\nsel = wo[(wo[\"record\"].isin([\"S-401\", \"S-402\", \"S-403\"])) | (wo[\"hall\"] == \"Hall_3\")].sort_values(\"time\")\nprint(\"matching work orders:\", len(sel), \"of\", len(wo))\npat = re.search\nkw = re.compile if False else None\nthermal_kw = [\"damper\", \"HVAC\", \"filter\", \"coil\", \"calibrat\", \"reference probe\", \"air balance\"]\nhits = []\nfor _, r in sel.iterrows():\n    txt = str(r[\"notes\"]).lower()\n    if any(t.lower() in txt for t in thermal_kw):\n        hits.append(str(r[\"order_id\"]))\nvals[\"n_matching_work_orders\"] = int(len(sel))\nvals[\"thermal_or_calibration_work_order_ids\"] = \", \".join(hits) if hits else \"none\"\nvals[\"n_thermal_or_calibration_work_orders\"] = int(len(hits))\nif hot_recs:\n    vals[\"n_work_orders_before_excursion_start\"] = int((sel[\"time\"] < hs).sum())\n    vals[\"n_work_orders_after_excursion_start\"] = int((sel[\"time\"] >= hs).sum())\nsensor_wo = sel[sel[\"record\"].isin([\"S-401\", \"S-402\", \"S-403\"])]\nvals[\"n_sensor_work_orders_context\"] = int(len(sensor_wo))\nfor n, (_, r) in enumerate(sel.iterrows(), 1):\n    k = f\"wo_{n}\"\n    vals[f\"{k}_order_id\"] = r[\"order_id\"]\n    vals[f\"{k}_date\"] = str(r[\"time\"])\n    vals[f\"{k}_record\"] = r[\"record\"]\n    vals[f\"{k}_hall\"] = r[\"hall\"]\n    vals[f\"{k}_work_type\"] = r[\"work_type\"]\n    vals[f\"{k}_notes\"] = r[\"notes\"]\n    vals[f\"{k}_cost_chf\"] = float(r[\"cost_chf\"])\n    vals[f\"{k}_downtime_min\"] = float(r[\"downtime_min\"])\n\n# ---------------- Chart ----------------\nfig, axes = plt.subplots(2, 1, figsize=(9, 7), sharex=True)\nfor rec in [\"S-401\", \"S-402\", \"S-403\"]:\n    d = sensors[sensors[\"record\"] == rec]\n    axes[0].plot(d[\"time\"], d[\"temperature_c\"], lw=0.8, label=rec)\naxes[0].axhline(RATED, ls=\"--\", color=\"red\", label=f\"Rated limit {RATED:.1f} degC\")\naxes[0].axhline(ABS_MAX, ls=\":\", color=\"darkred\", label=f\"Absolute max {ABS_MAX:.1f} degC\")\nfor rec, s in peaks.items():\n    pt = pd.Timestamp(s[\"peak_time\"])\n    axes[0].scatter([pt], [s[\"peak_temperature_c\"]], zorder=5, s=22,\n                    color=\"red\" if s[\"peak_temperature_c\"] > RATED else \"black\",\n                    label=f\"{rec} peak {s['peak_temperature_c']:.1f} degC\")\naxes[0].set_ylabel(\"Sensor temperature (degC)\")\naxes[0].set_title(\"Line 3 sensor temperatures vs datasheet limits, September 2026 (logs end \" + last_ts[\"S-401\"][:16] + \")\")\naxes[0].legend(loc=\"upper left\", fontsize=7)\naxes[1].plot(h3[\"time\"], h3[\"ambient_temp_c\"], color=\"tab:green\", lw=1.0, label=\"Hall_3 ambient temp\")\naxes[1].plot(h1[\"time\"], h1[\"ambient_temp_c\"], color=\"tab:grey\", lw=0.8, alpha=0.6, label=\"Hall_1 ambient temp\")\naxes[1].axhline(RATED, ls=\"--\", color=\"red\", label=f\"Rated limit {RATED:.1f} degC\")\naxes[1].axhline(AMBIENT_MIN, ls=\"--\", color=\"steelblue\", label=f\"Min ambient {AMBIENT_MIN:.1f} degC\")\naxes[1].set_ylabel(\"Ambient temperature (degC)\")\naxes[1].set_xlabel(\"Date/time\")\naxes[1].legend(loc=\"upper left\", fontsize=7)\nsave_chart(fig)\n\n# ---------------- Verdict-driven answer ----------------\nsentences = []\nif exceeders:\n    sentences.append(\"Yes - \" + \", \".join(exceeders) + \" went past the \" + f\"{RATED:.1f}\" +\n                     \" degC datasheet limit in September 2026.\")\nelse:\n    sentences.append(\"No - no Line 3 production sensor went past the \" + f\"{RATED:.1f}\" +\n                     \" degC datasheet limit in September 2026.\")\n\nfor rec in exceeders:\n    k, s = key_of(rec), peaks[rec]\n    diff = s[\"peak_temperature_c\"] - RATED\n    direction = \"ABOVE\" if diff > 0 else \"BELOW\"\n    sentences.append(f\"{rec} is the sensor: true peak {s['peak_temperature_c']:.1f} degC at \"\n                     f\"{s['peak_time']} (status '{s['peak_status']}'), about {abs(diff):.1f} degC \"\n                     f\"{direction} the {RATED:.1f} degC rating.\")\n    run_word = \"stretch\" if s[\"runs_above_rated_count\"] == 1 else \"stretches\"\n    sentences.append(f\"It crossed the rating on {s['rows_above_rated']} readings in \"\n                     f\"{s['runs_above_rated_count']} unbroken {run_word}, longest \"\n                     f\"{s['longest_run_hours_above_rated']:.2f} h ({s['first_over_time']} to \"\n                     f\"{s['last_over_time']}), with {s['over_temp_status_rows']} OVER_TEMP status rows, \"\n                     f\"but never reached the {ABS_MAX:.1f} degC short-term surge limit \"\n                     f\"({s['rows_above_abs_max']} readings above).\")\n    if ambients_at_peak.get(rec) is not None:\n        sentences.append(f\"Hall_3 ambient at that moment was {ambients_at_peak[rec]:.1f} degC, \"\n                         f\"inside the allowed ambient range, so plant heat does not explain the excursion.\")\n    if hits:\n        sentences.append(\"Nearby damper/HVAC/filter/coil or calibration work orders: \" + \", \".join(hits) + \".\")\n\nfor rec in non_exceeders:\n    s = peaks[rec]\n    headroom = RATED - s[\"peak_temperature_c\"]\n    note = \"\"\n    if rec == CLAIM_SENSOR:\n        note = (f\" - important contrast: {rec} is the sensor named in claim \"\n                f\"{FACTS['claim_number']['value']}, and it stayed well inside the rating, so the \"\n                f\"measured thermal overload belongs to a different sensor than the disputed one \"\n                f\"(the letter's stated cause, \\\"{FACTS['claimed_cause_text']['value']}\\\", is not \"\n                f\"supported for {rec}).\")\n    sentences.append(f\"{rec} did not exceed the limit: peak {s['peak_temperature_c']:.1f} degC at \"\n                     f\"{s['peak_time']}, {headroom:.1f} degC below the rating.{note}\")\n\nif hot_recs:\n    before = pd.Timestamp(peaks[hot_recs[0]][\"first_over_time\"]) < pd.Timestamp(FACTS[\"reported_failure_date\"][\"value\"])\n    vals[\"excursion_before_reported_failure_flag\"] = bool(before)\n    when = (\"BEFORE\" if before else \"on/after\")\n    caveat = (f\"Caveat: the sensor logs stop {last_ts['S-401']}, so the reported failure date \"\n              f\"{FACTS['reported_failure_date']['value']} and the rest of September are unmeasured; \"\n              f\"the measured excursion sits {when} that date, and within the measured window the \"\n              f\"September answer above stands.\")\n    sentences.append(caveat)\nelse:\n    sentences.append(f\"Caveat: sensor logs stop {last_ts['S-401']}, so late September is unmeasured.\")\n\nfinal = \" \".join(sentences)\nvals.update({\n    \"sensors_exceeding_rated_limit_count\": len(exceeders),\n    \"sensors_exceeding_rated_limit_list\": \", \".join(exceeders) if exceeders else \"none\",\n    \"sensors_inside_rated_limit_list\": \", \".join(non_exceeders) if non_exceeders else \"none\",\n    \"readings_above_rated_total\": int(sum(peaks[r][\"rows_above_rated\"] for r in peaks)),\n    \"readings_above_absolute_max_total\": int(sum(peaks[r][\"rows_above_abs_max\"] for r in peaks)),\n    \"over_temp_status_rows_total\": int(sum(peaks[r][\"over_temp_status_rows\"] for r in peaks)),\n    \"data_gap_log_last_timestamp\": last_ts[peak_rec],\n    \"verdict\": \"YES\" if exceeders else \"NO\",\n    \"final_answer\": final,\n})\n\n\ndef unit_of(key):\n    if key.endswith(\"_pct\"):\n        return \"percent\"\n    if key.endswith(\"_chf\"):\n        return \"CHF\"\n    if key.endswith(\"_downtime_min\"):\n        return \"minute\"\n    if key.endswith(\"_hours\"):\n        return \"hour\"\n    if key.endswith(\"_c\"):\n        return \"degC\"\n    if key.endswith(\"_flag\"):\n        return \"boolean\"\n    if key.endswith(\"_count\") or key.endswith(\"_rows\") or key.endswith(\"_total\") or key.endswith(\"_orders\"):\n        return \"count\"\n    if key.endswith(\"_time\") or key.endswith(\"_timestamp\") or key.endswith(\"_date\"):\n        return \"ISO8601 datetime\"\n    return \"text\"\n\n\nvals[\"_units\"] = {k: unit_of(k) for k in vals if not k.startswith(\"_\")}\nvals[\"_sources\"] = [\"tables/production_sensor_s401.parquet\", \"tables/production_sensor_s402.parquet\",\n                    \"tables/production_sensor_s403.parquet\", \"tables/facilities_hall_climate.parquet\",\n                    \"tables/maintenance_pm_orders.parquet\", \"supplier_claim_letter.pdf\",\n                    \"S402_sensor_datasheet.pdf\"]\nsave_values(vals)\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [
+      "procurement/s402_sensor_datasheet",
+      "quality/supplier_claim_letter"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "procurement/s402_sensor_datasheet",
+        "questions": [
+          "What is the maximum rated / limit temperature stated for the TempPro S-400 series (and any per-model differences between S-401, S-402, S-403)?",
+          "Are there several thresholds in the datasheet (alarm, trip, absolute maximum, shutdown or warranty-voiding limit)? Give each value.",
+          "What ambient / surrounding conditions and operating limits does the datasheet state (allowed ambient temperature range, humidity, mounting surface, ventilation, derating rules)?",
+          "Does the datasheet say anything about what happens above the limit, and about thermal overload versus other causes of damage?"
+        ],
+        "target_keys": [
+          "max_rated_temp_c",
+          "trip_or_alarm_limit_c",
+          "absolute_max_temp_c",
+          "min_operating_ambient_c",
+          "max_operating_ambient_c",
+          "humidityOperatingCondition_pct",
+          "mounting_and_derating_notes",
+          "over_limit_behaviour_notes"
+        ]
+      },
+      {
+        "doc_id": "quality/supplier_claim_letter",
+        "questions": [
+          "What claim number, sensor ID, equipment/line and reported failure date does the letter state?",
+          "What cause does AlpenSens give for the damage (thermal overload, over-temperature, other)?",
+          "Which sensor model and which production line does the letter associate this claim with?",
+          "Does the letter mention a specific temperature value, threshold or evidence supporting its cause statement?"
+        ],
+        "target_keys": [
+          "claim_number",
+          "claimed_sensor_record",
+          "reported_failure_date",
+          "claimed_cause_text",
+          "stated_peak_temperature_c",
+          "stated_line_equipment"
+        ]
+      }
+    ],
+    "analysis_goal": "Test the plain claim that some Line 3 sensor went past the 85 degC datasheet limit in September 2026: measure every available production sensor against every limit the datasheet states, name the sensor(s) and their true peak, and set the result next to the supplier's claim and the environmental/maintenance evidence that could explain an excursion.",
+    "analysis_steps": [
+      "Step 1 - Read the two documents via doc_tasks and store every limit found: datasheet max rated temperature, any alarm/trip and absolute-maximum values, plus the allowed ambient/humidity/mounting conditions; store the claim letter's claim number, sensor (S-402), line, reported failure date and stated cause.",
+      "Step 2 - Load tables/production_sensor_s401.parquet, tables/production_sensor_s402.parquet and tables/production_sensor_s403.parquet; filter time >= 2026-09-01 and time < 2026-10-01; keep columns time, record, status, temperature_c. Report row counts and the actual last timestamp per sensor (sensor logs stop 2026-09-14, so flag that late September is not measured).",
+      "Step 3 - For each of S-401, S-402, S-403 compute max(temperature_c), the timestamp of that maximum, min, mean, p99 and count of rows where status == 'OVER_TEMP'. Save as peak_temperature_c_by_sensor and over_temp_status_rows_by_sensor.",
+      "Step 4 - Compare each sensor's max(temperature_c) with the datasheet limits collected in Step 1 (rated max, alarm/trip, absolute max): save exceeded_flag (boolean), margin_c = temperature_c - rated_max per sensor, and list exactly which sensors exceed 85 degC and by how much. Answer 'which one' and 'what was its peak' from these saved numbers only.",
+      "Step 5 - For the sensor(s) exceeding the limit, extract the top 10 individual readings (time, record, temperature_c, status) and count consecutive/quarantine-length runs above 85 degC in hours; also count hours above the datasheet's highest stated threshold if different from 85.",
+      "Step 6 - Environment cross-check: load tables/facilities_hall_climate.parquet for record == 'Hall_3' (the Line 3 hall) and Hall_1 for reference, September window, same hourly grid; join to sensor timestamps by nearest hour <= sensor time; compute hall ambient_temp_c at the moments of the peak reading(s), max/mean ambient_temp_c and mean humidity_pct during the excursion window, and compare with the datasheet's allowed ambient range and humidity condition. Save ambient_at_peak_c, humidity_during_excursion_pct, ambient_in_range_flag.",
+      "Step 7 - Maintenance cross-check: load tables/maintenance_pm_orders.parquet, September window (plus August and early October as context), and select rows where record in ('S-401','S-402','S-403') or hall == 'Hall_3'; output order_id, time, record, hall, work_type, notes, cost_chf, downtime_min ordered by time. Specifically look for damper/HVAC/filter/coil or sensor-calibration work near the peak times and report whether any work order precedes the excursion. Save matching_work_orders table.",
+      "Step 8 - Produce one chart: hourly-or-quarterly line chart of temperature_c for S-401, S-402 and S-403 over September with horizontal reference lines at the datasheet rated limit and any alarm/trip limit, plus a second panel with Hall_3 ambient_temp_c; then write a summary file with the verdict per sensor (exceeds 85 degC yes/no), the peak value and its timestamp, the data-gap caveat after 2026-09-14, and how the measurements relate to the claim letter's stated cause."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-30"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T042234Z-f9ecd4",
+  "audit": {
+    "run_id": "20261209T042234Z-f9ecd4",
+    "timestamp_utc": "2026-12-09T04:23:40+00:00",
+    "question": "Did ANY sensor on Line 3 exceed the 85°C datasheet limit in September? Which one and what was its peak?",
+    "question_id": "Q04",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "needs_analyst_review",
+    "verdict_badge": null,
+    "total_duration_sec": 65.80269700000645,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 5.01352079998469,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 4.160031400009757,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 41.62863659998402,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low->high",
+        "retries": 3
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 14.357090200006496,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00012079998850822449,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 56856,
+    "completion_tokens": 29812,
+    "code_retries": 3,
+    "verifier_loops": 1,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 9,
+    "sources_used": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders",
+      "procurement/s402_sensor_datasheet",
+      "quality/supplier_claim_letter"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 9,
+    "api_cost_usd": 0.014144,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "audit: verdict_logic fails: the narrative is hard-coded to a 'no excursion' outcome while the computed values show an excursion.\n\nRequired code changes:\n1. Delete the hard-coded final_answer string at lines 146-155 and build it from `exceeders`. When `exceeders` is non-empty it must open 'Yes' and name the offending record(s) (`', '.join(exceeders)` -> S-403) together with that sensor's peak and timestamp (`peaks['S-403']['peak_temperature_c']`, `peaks['S-403']['peak_time']`).\n2. Replace the false clause 'zero readings were above either limit and no OVER_TEMP status appears on any sensor' with the actual counts: `s_403_readings_above_rated_count` (7), `s_403_over_temp_status_rows` (7), `s_403_longest_run_hours_above_rated` (1.75), and `s_403_readings_above_absolute_max_count` (0) - i.e. 'crossed the 85.0 degC rating on 7 readings in one unbroken stretch of 1.75 hours, but never touched the 95.0 degC short-term surge limit'.\n3. Fix the margin wording: `overall_margin = RATED - max(...)` is negative (-4.2). Print it as 'about 4.2 degC ABOVE the 85.0 degC rating' (use `abs(overall_margin)` with the word 'above', or reuse `s_403_margin_below_rated_c` and branch on its sign); the current template prints '-4.2 degC below', which reads as compliance.\n4. Keep the per-sensor peaks in the answer but label them correctly: S-402, the sensor named in claim #WC-2026-884, peaked at 71.4 degC on 2026-09-12 and S-401 at 69.8 degC on 2026-09-08 - neither exceeded the rating, so the excursion belongs to a different sensor than the one in the dispute. Add this contrast explicitly instead of only listing peaks.\n5. Retain the truncation caveat verbatim ('logs stop 2026-09-14 06:00') and add that the excursion sits BEFORE the reported failure date, while the failure date itself and the rest of September are unmeasured; do not let the caveat imply the September question is unanswered.\n6. Optionally tidy `unit_of()` to map `_peak_c` / `_below_rated_c` / `_at_peak_c` keys to 'degC' so labels match units.",
+      "check gate: claim 'Amount by which S-403 passed the rating' shows '4.2 °C' but the code computed -4.2 (a claim holds exactly one number or date)",
+      "check gate: the number 4.2 in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": "validation: line 163: attribute 'compile' is not allowed"
+  }
+}

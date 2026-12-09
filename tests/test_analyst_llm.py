@@ -149,6 +149,37 @@ def test_a_reply_cut_off_by_the_token_cap_is_asked_again_with_less_reasoning():
     assert client.downgrades and "cut off" in client.downgrades[0]
 
 
+def test_a_reply_no_longer_needed_is_not_retried(monkeypatch):
+    """A spare code draft: once another draft has run, its call is not retried or asked again."""
+    import threading
+    from types import SimpleNamespace
+
+    import analyst_agents.llm as llm
+
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    cancel = threading.Event()
+    cancel.set()
+    request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+    server = FakeServer([openai.APIConnectionError(request=request), "ok"])
+    with pytest.raises(LLMError, match="could not be reached"):
+        LLMClient(cfg(CLOUD_URL, role="coder"), client=server).text("s", [{"role": "user", "content": "q"}],
+                                                                   cancel=cancel)
+    assert len(server.requests) == 1
+
+    class CutOff(FakeServer):
+        def create(self, **kwargs):
+            reply = super().create(**kwargs)
+            choice = SimpleNamespace(message=SimpleNamespace(content=""), finish_reason="length")
+            return SimpleNamespace(choices=[choice], usage=reply.usage)
+
+    cut = CutOff(["x", "x"])
+    client = LLMClient(AgentModelConfig(role="coder", backend="local", base_url=LOCAL_URL, model="m",
+                                        effort="medium"), client=cut)
+    with pytest.raises(LLMError, match="cut off"):
+        client.text("s", [{"role": "user", "content": "q"}], cancel=cancel)
+    assert len(cut.requests) == 1 and not client.downgrades
+
+
 def test_a_cut_off_at_low_effort_is_reported():
     from types import SimpleNamespace
 

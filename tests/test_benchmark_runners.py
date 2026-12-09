@@ -186,6 +186,7 @@ def test_kpi_runner_writes_results_for_two_questions(tmp_path, monkeypatch, caps
             "Q02": response(question_id="Q02", values={"limit": 85, "claim": "CHF 18,500"}, cost=0.000001),
         }[question_id]
         canned.audit.models = {role: cfg.label for role, cfg in settings.agents.items()}
+        canned.audit.fact_sheets = settings.fact_sheets      # as run_question records it
         return canned
 
     monkeypatch.setattr(orchestrator, "run_question", run)
@@ -288,7 +289,9 @@ def test_privacy_local_mock_exercises_all_agents(tmp_path, monkeypatch, capsys):
     report = json.loads((out / "privacy_check.json").read_text())
     assert report["socket_connections_observed"] > 0 and report["non_local_connections"] == []
     assert report["mode"] == "mock" and report["status"] == "answered"
-    assert report["is_local_url"] and report["external_network_calls"] == 0 and report["llm_calls"] == 4
+    # Document Reader once per hero document (its one-time fact sheet, before planning), planner, Document Reader
+    # for the plan's question (the mock's keys are not on the sheets), coder, verifier
+    assert report["is_local_url"] and report["external_network_calls"] == 0 and report["llm_calls"] == 6
     assert report["model"] == privacy.MOCK_MODEL
     assert "MOCK privacy check" in capsys.readouterr().out
     assert "<!-- PRIVACY:START -->\n## Local Privacy Check (MOCK)" in (out / common.SUMMARY_NAME).read_text()
@@ -350,12 +353,16 @@ def test_a_stated_count_must_reach_the_manager_as_a_count():
                  "stated": {"orders_before_failure": (1.0, ORDER_NOUNS)}}
     right = [response(title="1 Recalibration Before Failure", final_answer="1 work order before the failure: WO-9041"),
              response(title="Only **1** maintenance job before failure",
-                      summary="WO-9041 before the failure; 305 minutes from 2 orders in the whole month.")]
+                      summary="WO-9041 before the failure; 305 minutes from 2 orders in the whole month."),
+             response(title="Mount Recalibration Before Failure",                       # the count in words
+                      summary="Exactly one job was logged: WO-9041. Counting every job in September, 2 work orders.")]
     wrong = [response(title="2 Jobs Before Failure", final_answer="2 orders: WO-9041; WO-9048",
                       values={"by_record": ["PUMP-L3: 1 orders"]}),                  # a computed value is not stated
              response(title="2 Jobs Before Failure", summary="See page 1. 1. WO-9041 2. WO-9048"),  # stray 1s
              response(title="2 Jobs Before Failure", summary="1 recalibration and 1 removal"),      # one kind only
-             response(title="WO-9041 and WO-9048 before failure")]                                   # no count
+             response(title="WO-9041 and WO-9048 before failure"),                                   # no count
+             response(title="Two Jobs Before Failure", summary="One of the jobs was WO-9041."),       # part of a set
+             response(title="Two Jobs Before Failure", summary="WO-9041, and one other job: WO-9048.")]
     assert all(kpi.score_response(QUESTIONS[5], reference, item, []).verdict_ok for item in right)
     assert not any(kpi.score_response(QUESTIONS[5], reference, item, []).verdict_ok for item in wrong)
 

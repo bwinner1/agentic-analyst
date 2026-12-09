@@ -187,13 +187,38 @@ that honour the response format. Each `CallRecord` keeps the provider that serve
   quote (same sign), and numeric_value must be one of the quote's numbers (a date keeps its text, not a number).
 - Gate 2 (model audit) passes only if all five checks are present and passed (the model's own flag is ignored).
   A failed check with a critique goes back to Agent 3 (code fixed and re-run); a Check Gate failure goes back to
-  the writer only.
+  the writer, unless a number the answer needs is held by no computed key of its own (then to Agent 3).
 - Documents and names: below `full`, documents reach every model as `doc1`, `doc2`, ... (staged as
   `files/doc1.csv`, extractor prompt `DOCUMENT: doc1.pdf`, facts' source `doc1.pdf`, and `manifest.json` in
   `data_dir` likewise); the orchestrator maps the planner's ids back, and the manager's answer keeps real names.
-- Documents and privacy: at `full` and `masked` the selected documents' pages are sent to the extractor model; at
-  `schema` they are read only if the extractor is local (else skipped, with a gate note). Aggregated results and
-  document facts go to the verifier model at every level: for nothing to leave the machine, use local models.
+- Documents and privacy: at `full` and `masked` the pages of the pdf and text documents in the workspace (the
+  ones ticked for the question) are sent to the extractor model, each once for its fact sheet, including one the plan
+  then leaves out; at `schema` they are read only if the extractor is local (else skipped, with a gate note).
+  Document facts with their quotes go to the code writer and the verifier model at every level, and aggregated
+  results to the verifier. The full text of a short text document goes to a cloud code writer only where its pages
+  already go to a cloud extractor (`full`/`masked`); with a local extractor it stays on this computer. For nothing to
+  leave the machine, use local models.
+- Fact sheets (`AnalystSettings.fact_sheets`, env `ANALYST_FACT_SHEETS=0` turns them off): every pdf/text document
+  of the workspace is read once for all the facts it states (`doc_extractor.read_sheet_part`, parts of at most
+  8,000 characters, effort `sheet_effort`, default medium) and cached in `<store>/fact_sheets/` by SHA-256 and reader
+  (model, vision mode, effort); removing a document removes its sheets. New documents are indexed before planning
+  when that takes at most 16 model calls (else the selected ones after planning); a document whose reading fails
+  then is skipped and read again if a plan selects it. The planner sees each sheet's keys (names, no values; not at
+  `schema` with a cloud planner) and writes the ones the question needs into its steps; a doc_task whose keys are
+  all on a cached sheet is not read again.
+- Two tiers (`_is_hard`, from the plan's structure): a root-cause question, or one with 4+ selected sources, gets
+  every fact of its documents, coder effort medium and, with a cloud coder, two scripts written at once
+  (`hard_drafts`, env `ANALYST_HARD_DRAFTS`; one with a local coder): the first to arrive runs at once, the other
+  only if it fails, and a failed pair costs one repair. This is a crash fallback, not a comparison of two answers.
+  Any other question gets the facts its plan names (doc_task target keys, keys written in the goal or steps; all of
+  a selected document's facts when the plan names none and gives it no doc_task).
+- Every question that selects short text documents (rules, definitions; `max_text_doc_chars`, 30,000 in all) gets
+  their full text. The coder sees each fact's quote. A table's or JSON list's profile counts empty lists/texts and
+  distinct values and, at `full`, lists all values of a column with at most 12. A dataset column the import dropped
+  for having one value in every row is named in the catalog (with the import's note at `full`).
+- Verify loop: a failed claim whose number the code computed but saved only inside a text or list, or only printed,
+  goes back to the code writer (told where it is, not the number), to save it under its own key; a number found
+  nowhere in the results is the writer's to fix. The verifier sees the facts the code used first, the others apart.
 
 CLI (the live smoke test): `python -m analyst_agents "question" [--backend local --model ... --privacy ...]`.
 

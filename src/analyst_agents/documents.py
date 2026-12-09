@@ -27,9 +27,12 @@ _KINDS: dict[str, SourceKind] = {
     ".json": "json", ".jsonl": "json",
 }
 _PAGE_LIMIT = 4000
+MAX_PROFILE_VALUES = 12       # a column with at most this many distinct values lists them all
+PROFILE_VERSION = 1           # raise when _table changes: a table or JSON file added again is profiled anew
 _BLANK_LINES = re.compile(r"\n[ \t]*\n(?:[ \t]*\n)*")
 _HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)", re.MULTILINE)
 _STORE_LOCK = RLock()
+_RENDER_LOCK = RLock()
 
 
 def _slug(text: str) -> str:
@@ -77,15 +80,28 @@ def _table(frame: pd.DataFrame, sheet: str | None = None) -> TableInfo:
     for name, series in frame.items():
         dtype = str(series.dtype)
         values = series.dropna()
-        if dtype == "object" and any(isinstance(value, list) for value in values):
+        is_list = dtype == "object" and any(isinstance(value, list) for value in values)
+        if is_list:
             dtype = "list"
         try:
             examples = [str(value)[:80] for value in values.drop_duplicates().head(3)]
         except TypeError:
             unique = dict.fromkeys(str(value) for value in values)
             examples = [value[:80] for value in list(unique)[:3]]
+        n_empty = sum(1 for value in values if (isinstance(value, (list, str)) and len(value) == 0))
+        if is_list:
+            items = (item for value in values for item in (value if isinstance(value, list) else [value]))
+        else:
+            try:
+                items = iter(values.unique())       # hashing first: a large table is not turned into text cell by cell
+            except TypeError:
+                items = iter(values)
+        # an empty text, like an empty list, is counted in n_empty and is not a value
+        distinct = list(dict.fromkeys(str(item) for item in items if not (isinstance(item, str) and not item)))
+        few = len(distinct) <= MAX_PROFILE_VALUES and all(len(value) <= 80 for value in distinct)
         columns.append(ColumnInfo(name=str(name), dtype=dtype, n_missing=len(series) - len(values),
-                                  examples=examples))
+                                  examples=examples, n_empty=n_empty, n_distinct=len(distinct),
+                                  values=sorted(distinct) if few else []))
     return TableInfo(n_rows=len(frame), columns=columns, sheet=sheet)
 
 
@@ -159,7 +175,9 @@ class DocumentStore:
                 except KeyError:
                     existing = None
                 if existing is not None and existing.sha256 == digest:
-                    return existing
+                    if existing.kind not in ("table", "json") or existing.profile_version >= PROFILE_VERSION:
+                        return existing
+                    break       # the same file with an older profile: profile it again under the same id
                 number += 1
                 doc_id = f"{base_id}_{number}"
 
@@ -167,7 +185,7 @@ class DocumentStore:
             tables: list[TableInfo] = []
             summary = None
             if kind == "pdf":
-                with pymupdf.open(path) as pdf:
+                with _RENDER_LOCK, pymupdf.open(path) as pdf:     # after _STORE_LOCK: one order, no deadlock
                     pages = [page.get_text("text") for page in pdf]
                     if title is None:
                         metadata_title = ((pdf.metadata or {}).get("title") or "").strip()
@@ -188,7 +206,7 @@ class DocumentStore:
                                     title=title, page_count=len(pages), pages=pages, sha256=digest,
                                     size_bytes=path.stat().st_size, added_at=datetime.now(timezone.utc).isoformat(),
                                     stored_path=stored_path.as_posix(), preview=preview, tables=tables,
-                                    json_summary=summary)
+                                    json_summary=summary, profile_version=PROFILE_VERSION)
             self._store(path, record)
             return record
 
@@ -267,15 +285,17 @@ class DocumentStore:
             raise ValueError(f"document {doc_id!r} is not a PDF")
         return self.root / record.stored_path
 
+    # MuPDF is not thread-safe and documents are read in parallel: one rendering at a time (pages without a text
+    # layer only, so this is rarely contended)
     def render_page_png(self, doc_id: str, page: int, dpi: int = 150) -> bytes:
-        with pymupdf.open(self._pdf_path(doc_id)) as pdf:
+        with _RENDER_LOCK, pymupdf.open(self._pdf_path(doc_id)) as pdf:
             if not 1 <= page <= len(pdf):
                 raise IndexError(f"page {page} is out of range")
             return pdf[page - 1].get_pixmap(matrix=pymupdf.Matrix(dpi / 72, dpi / 72)).tobytes("png")
 
     def render_pages_b64(self, doc_id: str, pages: list[int], dpi: int = 150, max_pages: int = 4) -> list[str]:
         rendered = []
-        with pymupdf.open(self._pdf_path(doc_id)) as pdf:
+        with _RENDER_LOCK, pymupdf.open(self._pdf_path(doc_id)) as pdf:
             matrix = pymupdf.Matrix(dpi / 72, dpi / 72)
             for page in pages:
                 if len(rendered) >= max_pages:
@@ -293,3 +313,9 @@ class DocumentStore:
                 stored.unlink(missing_ok=True)
                 if stored.parent.exists() and not any(stored.parent.iterdir()):
                     stored.parent.rmdir()
+                # the document's cached fact sheets (named by its content), unless another document has that content
+                prefix, kept = stored.parent.name, {record.sha256 for record in self.list()}
+                if re.fullmatch(r"[0-9a-f]{16}", prefix):
+                    for sheet in (self.root / "fact_sheets").glob(f"{prefix}*.json"):
+                        if sheet.name.split("_")[0] not in kept:
+                            sheet.unlink(missing_ok=True)

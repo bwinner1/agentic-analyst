@@ -126,6 +126,12 @@ class AnalystSettings:
     max_verify_loops: int = 2           # Check Gate failures fed back to Agent 3, per run (hard cap)
     sandbox_timeout_sec: float = 30.0
     max_doc_workers: int = 4
+    fact_sheets: bool = True            # read each pdf/text document once for all its facts, cached by content
+    sheet_effort: str = "medium"        # effort of that one-time reading (it is cached, so thoroughness is cheap)
+    max_text_doc_chars: int = 30_000    # selected text documents up to this size (in all) go to the coder verbatim
+                                        # (to a cloud coder only with a cloud extractor, not at schema)
+    hard_drafts: int | None = None      # scripts written at once for a hard question; None: 2 with a cloud coder, 1
+                                        # with a local one (one GPU may serve them one after the other)
     est_cost_chf: float = EST_LOCAL_COST_CHF
     registry: Path = field(default_factory=default_registry)
     runs_dir: Path | None = None        # default: analysis_runs/ in the repository
@@ -173,7 +179,10 @@ class AnalystSettings:
                 api_key=_api_key(role_backend),
                 vision=os.environ.get("ANALYST_VISION", "auto") if role == "extractor" else "never",   # type: ignore[arg-type]
             )
-        return cls(privacy=privacy or os.environ.get("ANALYST_PRIVACY", "masked"), agents=agents)   # type: ignore[arg-type]
+        drafts = os.environ.get("ANALYST_HARD_DRAFTS", "").strip()
+        return cls(privacy=privacy or os.environ.get("ANALYST_PRIVACY", "masked"), agents=agents,   # type: ignore[arg-type]
+                   fact_sheets=os.environ.get("ANALYST_FACT_SHEETS", "1").strip() != "0",
+                   hard_drafts=max(1, int(drafts)) if drafts.isdigit() else None)
 
 
 def _default_model(backend: str) -> str:

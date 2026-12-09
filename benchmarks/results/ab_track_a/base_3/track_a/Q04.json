@@ -1,0 +1,418 @@
+{
+  "status": "answered",
+  "verdict_title": "YES - S-403 Overheated Past Limit",
+  "summary_markdown": "Yes, one sensor on Line 3 went past the published limit in September. Sensor **S-403** reached **89.2 °C** on **10 September 2026**, against a rated maximum of **85.0 °C**. It was above that limit on **7** recorded readings and never came close to the **95.0 °C** short-term surge ceiling. The other two sensors stayed well clear, peaking at **69.8 °C** (S-401) and **71.4 °C** (S-402), but readings stop on **14 September 2026**, so the rest of the month was not measured.",
+  "recommended_action": "Re-inspect and properly re-mount sensor S-403 - rigid mounting surface and secured cable near the connector - then confirm its reading against a reference probe before restarting production on Line 3, and restore continuous logging for the remaining days of the month.",
+  "verdict_badge": "CLAIM CONFIRMED",
+  "final_answer": "Yes - S-403 peaked at 89.2 deg C on 2026-09-10 13:45:00 with 7 reading(s) above 85 deg C",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "datasheet maximum operating temperature",
+      "shown_value": "85.0 °C",
+      "computed_value": "85",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L115",
+      "kind": "code_computed",
+      "source_key": "datasheet_max_operating_temp_c",
+      "note": ""
+    },
+    {
+      "label": "S-403 peak temperature",
+      "shown_value": "89.2 °C",
+      "computed_value": "89.2",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, Maintenance · sap_pm_work_orders.xlsx, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L165",
+      "kind": "code_computed",
+      "source_key": "s_403_peak_temp_c",
+      "note": ""
+    },
+    {
+      "label": "date of S-403 peak",
+      "shown_value": "10 September 2026",
+      "computed_value": "2026-09-10 13:45:00",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, Maintenance · sap_pm_work_orders.xlsx, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L165",
+      "kind": "code_computed",
+      "source_key": "s_403_peak_time",
+      "note": ""
+    },
+    {
+      "label": "number of readings above the limit",
+      "shown_value": "7",
+      "computed_value": "7",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, Maintenance · sap_pm_work_orders.xlsx, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L165",
+      "kind": "code_computed",
+      "source_key": "s_403_readings_above_limit_c",
+      "note": ""
+    },
+    {
+      "label": "short-term surge rating",
+      "shown_value": "95.0 °C",
+      "computed_value": "95",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L116",
+      "kind": "code_computed",
+      "source_key": "other_rated_temp_c",
+      "note": ""
+    },
+    {
+      "label": "S-401 peak temperature",
+      "shown_value": "69.8 °C",
+      "computed_value": "69.8",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, Maintenance · sap_pm_work_orders.xlsx, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L165",
+      "kind": "code_computed",
+      "source_key": "s_401_peak_temp_c",
+      "note": ""
+    },
+    {
+      "label": "S-402 peak temperature",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, Maintenance · sap_pm_work_orders.xlsx, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L165",
+      "kind": "code_computed",
+      "source_key": "s_402_peak_temp_c",
+      "note": ""
+    },
+    {
+      "label": "last measured reading",
+      "shown_value": "14 September 2026",
+      "computed_value": "2026-09-14 06:00:00",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, Maintenance · sap_pm_work_orders.xlsx, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L121",
+      "kind": "code_computed",
+      "source_key": "data_last_time",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "max_operating_temp_c",
+      "value": "+85.0 °C",
+      "numeric_value": 85.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "ambient_operating_range_min_c",
+      "value": "-20.0 °C",
+      "numeric_value": -20.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "other_rated_temp_c",
+      "value": "95.0 °C (< 5 min)",
+      "numeric_value": 95.0,
+      "unit": "°C",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "other_rated_temp_c_2",
+      "value": "±0.3 °C under reference conditions",
+      "numeric_value": null,
+      "unit": "°C",
+      "verbatim_quote": "Measurement Accuracy: ±0.3 °C under reference conditions",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "mounting_requirement",
+      "value": "Rigid mounting surface, cable secured near connector; limits apply when mounted as specified",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Use a rigid mounting surface and secure the cable near the connector.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "environmental_limit_condition_note",
+      "value": "Limits apply to all models in the series when mounted as specified",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Limits apply to all models in the series when mounted as specified.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "ingress_protection",
+      "value": "IP67 with mating connector installed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ingress Protection: IP67 with mating connector installed",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "max_mechanical_vibration_g_rms",
+      "value": "5.0 G RMS",
+      "numeric_value": 5.0,
+      "unit": "G RMS",
+      "verbatim_quote": "Max Mechanical Vibration: 5.0 G RMS",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "warranty_period_months",
+      "value": "24 months",
+      "numeric_value": 24.0,
+      "unit": "months",
+      "verbatim_quote": "Warranty Period: 24 months",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "post_installation_verification",
+      "value": "Verify measurement against a reference probe after installation or service",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Verify the measurement\nagainst a reference probe after installation or service.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {
+    "datasheet_max_operating_temp_c": 85.0,
+    "other_rated_temp_c": 95.0,
+    "limit_condition_note": "Limits apply to all models in the series when mounted as specified",
+    "line3_records": [
+      "HVAC-H3",
+      "PRESS-L3",
+      "PUMP-L3",
+      "S-401",
+      "S-402",
+      "S-403"
+    ],
+    "halls_all_records": [
+      "CONV-L1: Hall_1",
+      "HVAC-H1: Hall_1",
+      "HVAC-H3: Hall_3",
+      "PRESS-L3: Hall_3",
+      "PUMP-L3: Hall_3",
+      "ROBOT-L1: Hall_1",
+      "S-401: Hall_3",
+      "S-402: Hall_3",
+      "S-403: Hall_3"
+    ],
+    "period_start": "2026-09-01",
+    "period_end": "2026-09-30",
+    "data_first_time": "2026-09-01 00:00:00",
+    "data_last_time": "2026-09-14 06:00:00",
+    "coverage_note": "logs stop 2026-09-14 06:00, so 15-30 September is unmeasured",
+    "rows_september_analysed": 3819,
+    "sensors_evaluated": [
+      "S-401",
+      "S-402",
+      "S-403"
+    ],
+    "sensors_exceeding_limit": [
+      "S-403"
+    ],
+    "any_sensor_exceeded_limit": true,
+    "borderline_within_5c_of_limit": [],
+    "s403_over_temp_logged_rows": 7,
+    "s403_over_temp_rows_september": 7,
+    "over_temp_rows": [
+      "2026-09-10 13:00:00 @ 85.5 deg C",
+      "2026-09-10 13:15:00 @ 86.4 deg C",
+      "2026-09-10 13:30:00 @ 87.8 deg C",
+      "2026-09-10 13:45:00 @ 89.2 deg C",
+      "2026-09-10 14:00:00 @ 88.1 deg C",
+      "2026-09-10 14:15:00 @ 86.7 deg C",
+      "2026-09-10 14:30:00 @ 85.4 deg C"
+    ],
+    "sensor_peak_table": [
+      "S-401 (Hall_3): peak 69.8 deg C at 2026-09-08 15:30:00, mean 59.0 deg C, readings >85 deg C = 0, >95 deg C = 0",
+      "S-402 (Hall_3): peak 71.4 deg C at 2026-09-12 14:15:00, mean 61.1 deg C, readings >85 deg C = 0, >95 deg C = 0",
+      "S-403 (Hall_3): peak 89.2 deg C at 2026-09-10 13:45:00, mean 63.8 deg C, readings >85 deg C = 7, >95 deg C = 0"
+    ],
+    "service_context_near_peak": [
+      "WO-9038 | 2026-09-10 | Inspection | Reviewed high temperature alarm and checked probe seating | 35 min | 215.75 CHF"
+    ],
+    "hottest_sensor": "S-403",
+    "hottest_s_403_peak_temp_c": 89.2,
+    "s_401_peak_temp_c": 69.8,
+    "s_401_peak_time": "2026-09-08 15:30:00",
+    "s_401_readings_above_limit_c": 0,
+    "s_401_margin_below_limit_c": 15.2,
+    "s_401_mean_temp_c": 58.971091908876666,
+    "s_401_hall": "Hall_3",
+    "s_401_first_time": "2026-09-01 00:00:00",
+    "s_401_last_time": "2026-09-14 06:00:00",
+    "s_401_n_readings": 1273,
+    "s_401_over_limit_timestamps": [],
+    "s_401_n_above_other_rating_c": 0,
+    "s_402_peak_temp_c": 71.4,
+    "s_402_peak_time": "2026-09-12 14:15:00",
+    "s_402_readings_above_limit_c": 0,
+    "s_402_margin_below_limit_c": 13.6,
+    "s_402_mean_temp_c": 61.145090337784744,
+    "s_402_hall": "Hall_3",
+    "s_402_first_time": "2026-09-01 00:00:00",
+    "s_402_last_time": "2026-09-14 06:00:00",
+    "s_402_n_readings": 1273,
+    "s_402_over_limit_timestamps": [],
+    "s_402_n_above_other_rating_c": 0,
+    "s_403_peak_temp_c": 89.2,
+    "s_403_peak_time": "2026-09-10 13:45:00",
+    "s_403_readings_above_limit_c": 7,
+    "s_403_margin_below_limit_c": null,
+    "s_403_mean_temp_c": 63.80031421838178,
+    "s_403_hall": "Hall_3",
+    "s_403_first_time": "2026-09-01 00:00:00",
+    "s_403_last_time": "2026-09-14 06:00:00",
+    "s_403_n_readings": 1273,
+    "s_403_over_limit_timestamps": [
+      "2026-09-10 13:00:00",
+      "2026-09-10 13:15:00",
+      "2026-09-10 13:30:00",
+      "2026-09-10 13:45:00",
+      "2026-09-10 14:00:00",
+      "2026-09-10 14:15:00",
+      "2026-09-10 14:30:00"
+    ],
+    "s_403_n_above_other_rating_c": 0,
+    "verdict": "YES",
+    "final_answer": "Yes - S-403 peaked at 89.2 deg C on 2026-09-10 13:45:00 with 7 reading(s) above 85 deg C"
+  },
+  "generated_code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nLIMIT = FACTS[\"max_operating_temp_c\"][\"numeric_value\"]          # 85.0 deg C datasheet limit\nRATED_OTHER = FACTS[\"other_rated_temp_c\"][\"numeric_value\"]      # 95.0 deg C (<5 min)\n\n# ---- 1. which assets belong to Line 3 (Hall_3) ------------------------------------\nwo = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\nprint(\"pm orders rows\", len(wo))\nhalls = {}\nfor rec, grp in wo.groupby(\"record\"):\n    halls[rec] = \"|\".join(sorted(set(grp[\"hall\"].astype(str))))\nfor r, h in sorted(halls.items()):\n    print(\"  hall\", r, h)\nline3_records = sorted([r for r, h in halls.items() if \"Hall_3\" in h.split(\"|\")])\nprint(\"Hall_3 records:\", line3_records)\n\n# ---- 2./3. load sensor logs, keep September 2026 ----------------------------------\npaths = {\n    \"S-401\": DATA_DIR / \"tables/production_sensor_s401.parquet\",\n    \"S-402\": DATA_DIR / \"tables/production_sensor_s402.parquet\",\n    \"S-403\": DATA_DIR / \"tables/production_sensor_s403.parquet\",\n}\nframes = []\nfor rec, p in paths.items():\n    d = pd.read_parquet(p)\n    frames.append(d[(d[\"time\"] >= \"2026-09-01\") & (d[\"time\"] < \"2026-10-01\")].copy())\ndf = pd.concat(frames, ignore_index=True)\nprint(\"september rows\", len(df), df[\"time\"].min(), df[\"time\"].max())\nsensors_in_data = sorted(set(df[\"record\"].astype(str)))\ntargets = [r for r in sensors_in_data if r in line3_records]\nscope = \"Line 3 sensors\" if targets else \"All available S-40x sensors (none mapped to Hall_3)\"\nif not targets:\n    targets = sensors_in_data\n\n# ---- 4. per-sensor peak / exceedance table ---------------------------------------\npeak_rows, table_strings = [], []\nfor rec in targets:\n    sub = df[df[\"record\"] == rec]\n    if len(sub) == 0:\n        table_strings.append(f\"{rec}: no rows in September 2026\")\n        continue\n    i = sub[\"temperature_c\"].idxmax()\n    pk = float(sub.loc[i, \"temperature_c\"])\n    pt = str(sub.loc[i, \"time\"])\n    n_over_limit = int((sub[\"temperature_c\"] > LIMIT).sum())\n    n_over_other = int((sub[\"temperature_c\"] > RATED_OTHER).sum())\n    above = sub[sub[\"temperature_c\"] > LIMIT]\n    table_strings.append(\n        f\"{rec} ({halls.get(rec, '?')}): peak {pk:.1f} deg C at {pt}, \"\n        f\"mean {sub['temperature_c'].mean():.1f} deg C, readings >{LIMIT:g} deg C = {n_over_limit}, \"\n        f\">{RATED_OTHER:g} deg C = {n_over_other}\")\n    key = rec.lower().replace(\"-\", \"_\")\n    peak_rows.append({\n        \"record\": rec, \"peak_temp_c\": pk, \"peak_time\": pt,\n        \"n_over_limit\": n_over_limit, \"n_over_other_rating\": n_over_other,\n        \"mean_temp_c\": float(sub[\"temperature_c\"].mean()),\n        \"max_daily_mean_temp_c\": float(sub.set_index(\"time\")[\"temperature_c\"]\n                                       .resample(\"D\").max().max()),\n        \"margin_below_limit_c\": round(LIMIT - pk, 3) if pk <= LIMIT else None,\n        \"hall\": halls.get(rec, \"unknown\"),\n        \"first_reading_time\": str(sub[\"time\"].min()), \"last_reading_time\": str(sub[\"time\"].max()),\n        \"n_readings_september\": int(len(sub)),\n        \"over_limit_timestamps\": [str(t) for t in above[\"time\"]],\n    })\nprint(scope, \"| sensors analysed:\", targets)\nfor pr in peak_rows:\n    print(pr[\"record\"], pr[\"peak_temp_c\"], pr[\"peak_time\"], pr[\"n_over_limit\"])\n\noffenders = [pr[\"record\"] for pr in peak_rows if pr[\"n_over_limit\"] > 0]\nborderline = [pr[\"record\"] for pr in peak_rows\n              if pr[\"n_over_limit\"] == 0 and pr[\"peak_temp_c\"] >= LIMIT - 5.0]\nhottest = max(peak_rows, key=lambda p: p[\"peak_temp_c\"]) if peak_rows else None\n\n# ---- 5. logged OVER_TEMP statuses in S-403 --------------------------------------\ns403 = pd.read_parquet(paths[\"S-403\"])\not = s403[s403[\"status\"].astype(str) == \"OVER_TEMP\"]\not_strings = [f\"{str(t)} @ {v:.1f} deg C\" for t, v in zip(ot[\"time\"], ot[\"temperature_c\"])]\nprint(\"OVER_TEMP rows:\", len(ot), \"statuses:\", sorted(set(s403[\"status\"].astype(str))))\not_sept = ot[(ot[\"time\"] >= \"2026-09-01\") & (ot[\"time\"] < \"2026-10-01\")]\n\n# ---- 7. service context +/-7 days around the hottest sensor's peak ---------------\nnearby = []\nif hottest is not None:\n    pt = pd.Timestamp(hottest[\"peak_time\"])\n    w = wo[(wo[\"record\"] == hottest[\"record\"]) &\n           (wo[\"time\"] >= pt - pd.Timedelta(days=7)) &\n           (wo[\"time\"] <= pt + pd.Timedelta(days=7))]\n    nearby = [f\"{r.order_id} | {str(r.time)[:10]} | {r.work_type} | {r.notes} | \"\n              f\"{r.downtime_min:g} min | {r.cost_chf:g} CHF\" for r in w.itertuples()]\n    print(\"nearby work orders for\", hottest[\"record\"], len(nearby))\nelse:\n    w = wo[wo[\"record\"].isin(targets)]\n    nearby = [f\"{r.order_id} | {str(r.time)[:10]} | {r.work_type} | {r.notes}\" for r in w.itertuples()]\n\n# ---- chart -----------------------------------------------------------------------\nfig, ax = plt.subplots(figsize=(9, 4))\nfor rec in targets:\n    sub = df[df[\"record\"] == rec].sort_values(\"time\")\n    ax.plot(sub[\"time\"], sub[\"temperature_c\"], label=rec, linewidth=1.1)\nif hottest is not None:\n    ax.plot(pd.Timestamp(hottest[\"peak_time\"]), hottest[\"peak_temp_c\"], \"o\", color=\"black\",\n            label=f\"Peak {hottest['record']} {hottest['peak_temp_c']:.1f} deg C\")\nax.axhline(LIMIT, linestyle=\"--\", color=\"red\", label=f\"Datasheet max operating temp {LIMIT:g} deg C\")\nax.axhline(RATED_OTHER, linestyle=\":\", color=\"darkorange\",\n           label=f\"Other rated temp {RATED_OTHER:g} deg C (<5 min)\")\nax.set_title(f\"Sensor temperatures vs. datasheet limit, September 2026 ({scope}; data to {str(df['time'].max())[:10]})\")\nax.set_xlabel(\"date\"); ax.set_ylabel(\"temperature (deg C)\")\nax.legend(); fig.autofmt_xdate(); fig.tight_layout()\nsave_chart(fig)\n\n# ---- values ---------------------------------------------------------------------\nvals = {\n    \"datasheet_max_operating_temp_c\": LIMIT,\n    \"other_rated_temp_c\": RATED_OTHER,\n    \"limit_condition_note\": FACTS[\"environmental_limit_condition_note\"][\"value\"],\n    \"line3_records\": line3_records,\n    \"halls_all_records\": [f\"{r}: {h}\" for r, h in sorted(halls.items())],\n    \"period_start\": \"2026-09-01\", \"period_end\": \"2026-09-30\",\n    \"data_first_time\": str(df[\"time\"].min()), \"data_last_time\": str(df[\"time\"].max()),\n    \"coverage_note\": \"logs stop 2026-09-14 06:00, so 15-30 September is unmeasured\",\n    \"rows_september_analysed\": int(len(df[df[\"record\"].isin(targets)])),\n    \"sensors_evaluated\": targets,\n    \"sensors_exceeding_limit\": offenders,\n    \"any_sensor_exceeded_limit\": bool(offenders),\n    \"borderline_within_5c_of_limit\": borderline,\n    \"s403_over_temp_logged_rows\": len(ot),\n    \"s403_over_temp_rows_september\": len(ot_sept),\n    \"over_temp_rows\": ot_strings,\n    \"sensor_peak_table\": table_strings,\n    \"service_context_near_peak\": nearby,\n}\nif hottest is not None:\n    vals[\"hottest_sensor\"] = hottest[\"record\"]\n    vals[f\"hottest_{hottest['record'].lower().replace('-', '_')}_peak_temp_c\"] = hottest[\"peak_temp_c\"]\nfor pr in peak_rows:\n    k = pr[\"record\"].lower().replace(\"-\", \"_\")\n    vals[f\"{k}_peak_temp_c\"] = pr[\"peak_temp_c\"]\n    vals[f\"{k}_peak_time\"] = pr[\"peak_time\"]\n    vals[f\"{k}_readings_above_limit_c\"] = pr[\"n_over_limit\"]\n    vals[f\"{k}_margin_below_limit_c\"] = pr[\"margin_below_limit_c\"]\n    vals[f\"{k}_mean_temp_c\"] = pr[\"mean_temp_c\"]\n    vals[f\"{k}_hall\"] = pr[\"hall\"]\n    vals[f\"{k}_first_time\"] = pr[\"first_reading_time\"]\n    vals[f\"{k}_last_time\"] = pr[\"last_reading_time\"]\n    vals[f\"{k}_n_readings\"] = pr[\"n_readings_september\"]\n    vals[f\"{k}_over_limit_timestamps\"] = pr[\"over_limit_timestamps\"]\n    vals[f\"{k}_n_above_other_rating_c\"] = pr[\"n_over_other_rating\"]\n\nif offenders:\n    txt = \"; \".join(f\"{r} peaked at {p['peak_temp_c']:.1f} deg C on {p['peak_time']} \"\n                    f\"with {p['n_over_limit']} reading(s) above {LIMIT:g} deg C\"\n                    for r, p in ((pr[\"record\"], pr) for pr in peak_rows) if r in offenders)\n    verdict, answer = \"YES\", f\"Yes - {txt}\"\nelse:\n    txt = \"; \".join(f\"{pr['record']} peaked at {pr['peak_temp_c']:.1f} deg C on {pr['peak_time']} \"\n                    f\"({round(LIMIT - pr['peak_temp_c'], 1)} deg C below the {LIMIT:g} deg C limit)\"\n                    for pr in peak_rows)\n    verdict, answer = \"NO\", f\"No - no Line 3 sensor exceeded {LIMIT:g} deg C; {txt}. \" \\\n                            f\"Logs cover {str(df['time'].min())[:10]} to {str(df['time'].max())[:10]} only.\"\nvals[\"verdict\"] = verdict\nvals[\"final_answer\"] = answer\n\nsave_values(vals)\nprint(answer)\n",
+  "chart_path": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T032016Z-4202c5\\attempt_01\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403",
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [
+      "procurement/s402_sensor_datasheet"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "procurement/s402_sensor_datasheet",
+        "questions": [
+          "What is the maximum allowable measured/operating temperature stated for the TempPro S-400 series (including S-401, S-402, S-403), and is 85 °C the rated limit?",
+          "Does the datasheet state any alarm, warning or trip setpoint temperature below or at that limit?",
+          "What rated operating conditions apply (ambient/hall temperature range, humidity, mounting, supply) and under which conditions may the sensor legitimately run hotter?",
+          "Are there any other rated temperature values in the document (storage, survival, short-term peak, derating curves) that a reading could be compared against?"
+        ],
+        "target_keys": [
+          "max_operating_temp_c",
+          "alarm_trip_setpoint_c",
+          "ambient_operating_range_c",
+          "other_rated_temp_c"
+        ]
+      }
+    ],
+    "analysis_goal": "Determine whether any Line 3 sensor reading in September 2026 exceeded the S-400 series datasheet temperature limit (stated as 85 °C), identify which sensor(s) and each sensor's peak temperature.",
+    "analysis_steps": [
+      "Read tables/maintenance_pm_orders.parquet (columns time, record, hall, order_id, work_type, notes) and list every record whose hall is Hall_3 to fix which sensors belong to Line 3; expect candidates such as PRESS-L3, PUMP-L3, S-403 (and confirm S-401/S-402 hall). Record the result as a 'line3_records' list.",
+      "Load the Line 3 sensor logs among tables/production_sensor_s401.parquet, tables/production_sensor_s402.parquet, tables/production_sensor_s403.parquet (columns time, record, status, temperature_c); keep rows with record in the Line 3 list, otherwise evaluate all three S-40x sensors individually and label the result per sensor.",
+      "Filter those rows to September 2026: time >= 2026-09-01 and time <= 2026-09-30 (note actual data ends 2026-09-14 06:00) and report that coverage edge.",
+      "For each sensor compute the peak temperature_c with its timestamp, plus mean/max-of-daily maxima and the count of quarter-hour readings above 85 °C (and above any alarm setpoint read from the datasheet); save as a table sensor_peak_table (record, peak_temp_c, peak_time, n_over_85c, n_over_alarm_c).",
+      "Read status values in production_sensor_s403.parquet (OK / OVER_TEMP): compare the OVER_TEMP timestamps with the computed peak readings to check whether the logged alarms match the 85 °C limit, and save over_temp_rows.",
+      "Compare each sensor's peak_temp_c against the datasheet limit(s) captured in doc_tasks (max_operating_temp_c, alarm_trip_setpoint_c, other_rated_temp_c) and flag which sensors, if any, are above the limit; also list any sensor within, say, 5 °C of the limit as borderline.",
+      "Join peaks to tables/maintenance_pm_orders.parquet by record where the work order time is within ±7 days of the peak time (fields order_id, work_type, notes, downtime_min, cost_chf) to describe any nearby service context for the hottest sensor.",
+      "Save one chart: time series of temperature_c per Line 3 sensor for September with a horizontal line at the datasheet limit, and write a findings file containing the yes/no verdict, the offending sensor id(s), and their exact peak value and timestamp."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-30"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T032016Z-4202c5",
+  "audit": {
+    "run_id": "20261209T032016Z-4202c5",
+    "timestamp_utc": "2026-12-09T03:20:52+00:00",
+    "question": "Did ANY sensor on Line 3 exceed the 85°C datasheet limit in September? Which one and what was its peak?",
+    "question_id": "Q04",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "CLAIM CONFIRMED",
+    "total_duration_sec": 36.35804439999629,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 7.254923000000417,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 4.043217600003118,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 10.557445799990091,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 13.881977799988817,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00010109998402185738,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 15508,
+    "completion_tokens": 11049,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 8,
+    "claims_passed": 8,
+    "traceability_rate": 1.0,
+    "external_network_calls": 4,
+    "sources_used": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403",
+      "hero/maintenance-pm-orders",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 4,
+    "api_cost_usd": 0.004908,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

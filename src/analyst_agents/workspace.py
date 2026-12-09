@@ -6,8 +6,9 @@ Two views of the same selection:
     masked  as full, but sample values and categories only as shapes, file names only as their type, no
             document text, no dataset descriptions, no import intent. Record labels (sensor ids, halls) stay
             readable: they are what a manager names in a question, like column names (a documented trade-off).
-            This is the catalog only: at 'masked' a cloud Agent 2 still reads the ticked documents' pages
-            (orchestrator; run locally or at 'schema' to keep them in).
+            This is the catalog only: at 'masked' a cloud Agent 2 still reads the ticked documents' pages, and
+            a cloud Agent 3 then gets short selected text documents in full (orchestrator; run locally or at
+            'schema' to keep them in).
     schema  names, columns, units, periods and counts only: no values, shapes, record labels, file names,
             descriptions or document titles.
   Dataset ids are always sent: the agents refer to sources by them. A doc_id is built from the file's name, so
@@ -180,6 +181,13 @@ class Workspace:
             lines.append(f"  description: {info.description}")
         if imported.get("intent") and privacy == "full":
             lines.append(f"  intent at import: {imported['intent']}")
+        # a column with one value for every row is left out of the series, but that value describes every row
+        constant = [d for d in (imported.get("plan") or {}).get("dropped_columns") or []
+                    if isinstance(d, dict) and d.get("reason") == "constant" and d.get("column")]
+        if constant:
+            shown = [f"{d['column']} ({' '.join(str(d['note']).split())})" if privacy == "full" and d.get("note")
+                     else str(d["column"]) for d in constant]
+            lines.append("  left out at import, one value in every row: " + "; ".join(shown))
         if privacy == "schema":
             lines.append(f"  records (column `record`): {len(data.records)} (labels not shown at privacy level schema)")
         else:
@@ -231,9 +239,15 @@ class Workspace:
             where = f"sheet '{table.sheet}', " if table.sheet else ""
             lines.append(f"  table: {where}{table.n_rows:,} rows, {len(table.columns)} columns")
             for col in table.columns:
-                examples = _masked(col.examples, privacy)
-                lines.append(f"    - {col.name} ({col.dtype}, {col.n_missing} missing)"
-                             + (f" e.g. {' | '.join(examples)}" if examples else ""))
+                counts = f"{col.n_missing} missing" + (f", {col.n_empty} empty" if col.n_empty else "")
+                counts += f", {col.n_distinct} distinct" + (" items" if col.dtype == "list" else "") \
+                    if col.n_distinct is not None else ""
+                if col.values and privacy == "full":     # the complete set of values, not a sample
+                    shown = f" values: {' | '.join(col.values)}"
+                else:
+                    examples = _masked(col.examples, privacy)
+                    shown = f" e.g. {' | '.join(examples)}" if examples else ""
+                lines.append(f"    - {col.name} ({col.dtype}, {counts}){shown}")
         return "\n".join(lines)
 
     @staticmethod
@@ -261,6 +275,10 @@ class Workspace:
         if privacy == "full":
             return name
         return {alias: doc_id for doc_id, alias in self.doc_aliases(privacy).items()}.get(name.strip(), name)
+
+    def staged_path(self, doc_id: str, privacy: Privacy = "full") -> str:
+        """The path an attached file or text document has in DATA_DIR (e.g. files/doc2.md below 'full')."""
+        return f"files/{self._staged_name(self.docs[doc_id], privacy)}"
 
     def _staged_name(self, doc: DocumentRecord, privacy: Privacy = "full") -> str:
         if privacy != "full":      # the original name is not sent below 'full', and the code needs the path
@@ -314,7 +332,8 @@ def _manifest_at(manifest: DataManifest, privacy: Privacy, aliases: dict[str, st
         department, _, filename = t.source_label.partition(" · ")
         table = t.table
         if table is not None:
-            table = table.model_copy(update={"columns": [c.model_copy(update={"examples": _masked(c.examples, privacy)})
+            table = table.model_copy(update={"columns": [c.model_copy(update={"examples": _masked(c.examples, privacy),
+                                                                              "values": _masked(c.values, privacy)})
                                                          for c in table.columns]})
         tables.append(t.model_copy(update={
             "source_id": aliases.get(t.source_id, t.source_id),

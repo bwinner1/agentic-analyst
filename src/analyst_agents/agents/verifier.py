@@ -59,12 +59,55 @@ BADGE_CONFLICTS = {"REJECTED": {"CLAIM CONFIRMED"}, "CONFIRMED": {"CLAIM REJECTE
                    "FALSE": {"CLAIM CONFIRMED"}, "TRUE": {"CLAIM REJECTED"}, "INCONCLUSIVE": _DECISIVE}
 
 
-def facts_block(facts: list[ExtractedFact]) -> str:
+def facts_used(code: str) -> set[str] | None:
+    """The FACTS keys the script reads (FACTS["k"], FACTS.get("k")), or None when it may read any of them: any other
+    use of FACTS (a loop, a computed key, a method such as copy or pop, FACTS passed whole or bound to another
+    name), or a script that does not parse. A test such as `"k" in FACTS` reads nothing."""
+    try:
+        tree = ast.parse(code or "")
+    except SyntaxError:
+        return None
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    keys: set[str] = set()
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Name) and node.id == "FACTS"):
+            continue
+        parent = parents.get(node)
+        if isinstance(parent, ast.Subscript) and parent.value is node:
+            key = parent.slice
+        elif isinstance(parent, ast.Attribute) and parent.attr == "get" and \
+                isinstance(call := parents.get(parent), ast.Call) and call.func is parent and call.args:
+            key = call.args[0]
+        elif isinstance(parent, ast.Compare) and node in parent.comparators and \
+                all(isinstance(op, (ast.In, ast.NotIn)) for op in parent.ops):
+            continue
+        else:
+            return None
+        if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+            return None
+        keys.add(key.value)
+    return keys
+
+
+def facts_block(facts: list[ExtractedFact], code: str | None = None) -> str:
+    """The document facts; when the script read only some of them, those first and the others apart. The audit
+    sees them all under its own rules (unchanged); the answer mentions the others only when they bear on the
+    question."""
     if not facts:
         return "DOCUMENT FACTS: (none)"
-    return "DOCUMENT FACTS:\n" + "\n".join(
-        f"- fact:{f.key} = {f.value!r} (numeric {f.numeric_value}, unit {f.unit!r}) - {f.source_file} page "
-        f"{f.page_number}: \"{f.verbatim_quote}\"" for f in facts)
+
+    def line(f: ExtractedFact) -> str:
+        return (f"- fact:{f.key} = {f.value!r} (numeric {f.numeric_value}, unit {f.unit!r}) - {f.source_file} page "
+                f"{f.page_number}: \"{f.verbatim_quote}\"")
+
+    used = facts_used(code) if code is not None else None
+    if used is None or all(f.key in used for f in facts):
+        return "DOCUMENT FACTS:\n" + "\n".join(line(f) for f in facts)
+    first = [f for f in facts if f.key in used]
+    rest = [f for f in facts if f.key not in used]
+    return ("DOCUMENT FACTS THE CODE USED:\n" + ("\n".join(line(f) for f in first) or "(none)")
+            + "\n\nOTHER DOCUMENT FACTS (the code did not use these; in the answer mention one only if it bears on "
+              "the question):\n" + "\n".join(line(f) for f in rest))
 
 
 def synthesize(client: LLMClient, *, question: str, plan: InvestigationPlan, facts: list[ExtractedFact], code: str,
@@ -73,7 +116,7 @@ def synthesize(client: LLMClient, *, question: str, plan: InvestigationPlan, fac
     parts = [f"QUESTION: {question}",
              f"PLAN: {plan.analysis_goal} (answer type {plan.expected_verdict_type}; period "
              f"{plan.question_period_start or 'not named'} to {plan.question_period_end or 'not named'})",
-             facts_block(facts), f"CODE:\n{numbered(code)}",
+             facts_block(facts, code), f"CODE:\n{numbered(code)}",
              f"PRINTED BY THE CODE:\n{(stdout or '(nothing)').strip()[-3000:]}",
              f"COMPUTED VALUES:\n{values_text(computed_values)}"]
     if notes:
@@ -432,6 +475,48 @@ def check_claims(output: VerifierOutput, *, computed_values: dict, facts: list[E
     if not computed_values:
         notes.append("the code saved no values")
     return GateResult(passed=not notes, claims=claims, notes=list(dict.fromkeys(notes)))
+
+
+def unsaved_numbers(gate: GateResult, computed_values: dict, *, facts=(), stdout: str = "",
+                    mask=()) -> list[str]:
+    """The failed claims whose number or date the code computed but saved only inside a text or list, or only
+    printed: no key holds it on its own, so the writer cannot cite it and the code must save it. Returned as
+    "label (where it is)", without the value, so the code saves what it computed and does not type a number in.
+    A claim needs that evidence: a number found nowhere in the results (a misreading or a miscalculation), one a
+    key or a document fact holds, or a key that holds a single other value, is the writer's to fix."""
+    keyed = {k: v for k, v in computed_values.items() if not str(k).startswith("_")}
+    texts = {k: (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, default=str))
+             for k, v in keyed.items() if isinstance(v, (str, list))}
+    out = []
+    for claim in gate.claims:
+        if claim.passed or claim.kind != "code_computed":
+            continue
+        if claim.source_key in keyed and claim.source_key not in texts:
+            continue        # the key holds a single other value: the writer misread it
+        if any(_matches(claim.shown_value, v, percent_unit=_percent_key(k, computed_values), mask=mask)[0]
+               for k, v in keyed.items()):
+            continue        # a key holds it: the writer named the wrong key
+        if any(_matches(claim.shown_value, f.numeric_value if f.numeric_value is not None else f.value,
+                        percent_unit=is_percent_unit(f.unit), mask=mask)[0] for f in facts):
+            continue        # a document fact: cite it as one
+        where = [f"inside {k}" for k, text in texts.items() if _written_in(claim.shown_value, text, mask)]
+        if not where and stdout and _written_in(claim.shown_value, stdout, mask):
+            where = ["printed only"]
+        if where:
+            out.append(f"{claim.label} ({', '.join(where[:3])})")
+    return list(dict.fromkeys(out))
+
+
+def _written_in(shown: str, text: str, mask) -> bool:
+    """`shown` holds exactly one number or date, and `text` writes it (a number rounded to the precision `shown`
+    writes it with)."""
+    numbers, dates = number_tokens(shown, mask=mask), date_tokens(shown)
+    if len(numbers) + len(dates) != 1:
+        return False
+    if dates:
+        return bool(date_tokens(text)) and _dates_backed(shown, text)
+    # a number the text writes as a percent is in percent; a bare one may be the fraction (0.125 for 12.5%)
+    return any(matches_number(numbers[0], h.value, percent_unit=h.percent) for h in number_tokens(text, mask=mask))
 
 
 def render_claims(claims: list[VerifiedClaim]) -> str:

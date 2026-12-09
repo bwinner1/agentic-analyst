@@ -167,12 +167,20 @@ def no_hallucinated_numbers(question: str, response: AnalystResponse, coverage_d
                     for value in values if isinstance(value, str) for token in date_tokens(value)))
 
 
+COUNT_WORDS = {word: float(value) for value, word in enumerate(
+    ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"))}
+
+
 def stated_count(count: float, nouns: str, response: AnalystResponse) -> bool:
-    """The text the manager reads states the count as a number directly before what it counts ("1 work order",
-    "only 1 maintenance job"); a stray number ("page 1", a list's "1.") is not a count. Other counts of the same
-    thing may appear for another scope (2 orders in the whole month). A narrative that never states it fails."""
-    found = [float(match.group(1)) for text in _narrative(response)
-             for match in re.finditer(rf"(?<![\w.,])(\d+)\s+(?:[A-Za-z-]+\s+){{0,3}}?(?:{nouns})\b",
+    """The text the manager reads states the count, in digits or in words, directly before what it counts
+    ("1 work order", "exactly one maintenance job"); a stray number ("page 1", a list's "1.") is not a count, and
+    neither is a part of a set ("one of the jobs", "one other job", "one more job"). Other counts of the same thing
+    may appear for another scope (2 orders in the whole month). A narrative that never states it fails."""
+    amount = rf"\d+|{'|'.join(COUNT_WORDS)}"
+    part = r"(?:of|other|more|additional|further)\b"
+    found = [COUNT_WORDS.get(match.group(1).lower(), None) if match.group(1).isalpha() else float(match.group(1))
+             for text in _narrative(response)
+             for match in re.finditer(rf"(?<![\w.,])({amount})\s+(?:(?!{part})[A-Za-z-]+\s+){{0,3}}?(?:{nouns})\b",
                                       text.replace("**", ""), flags=re.IGNORECASE)]
     return any(abs(value - count) < 1e-9 for value in found)
 
@@ -283,7 +291,7 @@ _INTS = ("nums_correct", "nums_total", "external_calls", "claims_passed", "claim
 def _finished_rows(out: Path, folder: Path, settings: config.AnalystSettings, questions: list,
                    references: dict, workspace: Workspace) -> tuple[list[dict], str | None] | None:
     """Rows of an earlier invocation that finished (any status but "error"), re-scored from their saved responses
-    with the current scorer. None if one was run with other models, efforts or privacy than `settings`."""
+    with the current scorer. None if one was run with other models, efforts, privacy or fact sheets than `settings`."""
     path = out / "kpi_results.csv"
     if not path.is_file():
         return [], None
@@ -297,7 +305,8 @@ def _finished_rows(out: Path, folder: Path, settings: config.AnalystSettings, qu
             saved = json.loads((folder / f"{row['id']}.json").read_text(encoding="utf-8"))
             response = AnalystResponse.model_validate(saved)
             audit = response.audit
-            if audit.models != labels or audit.privacy_level != settings.privacy:
+            if audit.models != labels or audit.privacy_level != settings.privacy or \
+                    bool(audit.fact_sheets) != settings.fact_sheets:     # a record from before them: off
                 return None
             started = min(started or audit.timestamp_utc, audit.timestamp_utc)
             for key in _FLOATS:
@@ -352,8 +361,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.resume:
         finished = _finished_rows(args.out, folder, settings, questions, references, workspace)
         if finished is None:
-            print("Cannot --resume: the finished questions were run with other models, efforts or privacy; "
-                  "start a fresh run instead.", file=sys.stderr)
+            print("Cannot --resume: the finished questions were run with other models, efforts, privacy or fact "
+                  "sheets; start a fresh run instead.", file=sys.stderr)
             return 2
         kept, first = finished
         if kept:

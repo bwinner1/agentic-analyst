@@ -93,6 +93,38 @@ def test_the_writer_fixes_a_wrong_number_after_the_check_gate_says_so(hero, tmp_
     assert len(script.servers["coder"].requests) == 1               # the code was right: not rewritten
 
 
+def test_a_number_the_code_saved_only_inside_a_text_goes_back_to_the_code(hero, tmp_path):
+    registry, ws = hero
+    cfg = settings(tmp_path, registry)
+    hidden = CODE_Q01.replace('save_values({"peak_temp_c": float(peak["temperature_c"]), ',
+                              'save_values({"per_sensor": "S-402: max=" + str(float(peak["temperature_c"])) + "C", ')
+    assert hidden != CODE_Q01
+    script = Script(planner=[PLAN_Q01], extractor=extractor_q01, coder=[hidden, CODE_Q01],
+                    verifier=[verifier_q01(), verifier_q01()])
+    response = run_question(Q01, ws, settings=cfg, client_factory=script.factory)
+    assert response.status == "answered" and response.audit.verifier_loops == 1
+    # the writer could not cite the peak: the code was asked to save it under its own key, told where it is, and
+    # not handed the number to type in
+    repair = script.servers["coder"].prompts()[1]
+    assert "saved only inside a text or list" in repair and "(inside per_sensor)" in repair
+    assert "71.4 °C" not in repair.split("saved only inside a text or list")[1].split("```")[0]
+
+
+def test_a_number_the_writer_got_wrong_goes_back_to_the_writer_not_the_code(hero, tmp_path):
+    registry, ws = hero
+    cfg = settings(tmp_path, registry)
+    wrong = verifier_q01()
+    peak = next(c for c in wrong["claims"] if c["source_key"] == "peak_temp_c")
+    wrong["claims"] = [c for c in wrong["claims"] if c is not peak] + [
+        {**peak, "shown_value": "74.9 °C", "source_key": "peak_temperature_c"}]    # a key that does not exist
+    script = Script(planner=[PLAN_Q01], extractor=extractor_q01, coder=[CODE_Q01],
+                    verifier=[wrong, verifier_q01()])
+    response = run_question(Q01, ws, settings=cfg, client_factory=script.factory)
+    assert response.status == "answered" and response.audit.verifier_loops == 1
+    assert len(script.servers["coder"].requests) == 1         # the code was not asked to save the writer's number
+    assert "74.9" in script.servers["verifier"].prompts()[1]  # the writer was told what failed
+
+
 def test_an_audit_failure_sends_the_critique_back_to_the_code(hero, tmp_path):
     registry, ws = hero
     cfg = settings(tmp_path, registry)

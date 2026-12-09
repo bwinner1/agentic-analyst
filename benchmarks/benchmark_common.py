@@ -81,7 +81,9 @@ def utc_now() -> str:
 
 def settings_lines(settings: AnalystSettings) -> str:
     agents = ", ".join(f"{role} `{cfg.label}`" for role, cfg in settings.agents.items())
-    return f"Backend and model@effort by agent — {agents}\n\nPrivacy level — `{settings.privacy}`"
+    sheets = "on (each document read once for all its facts, cached)" if settings.fact_sheets else "off"
+    return (f"Backend and model@effort by agent — {agents}\n\nPrivacy level — `{settings.privacy}`\n\n"
+            f"Document fact sheets — {sheets}")
 
 
 def atomic_write(path: Path, content: str) -> None:
