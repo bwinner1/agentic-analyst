@@ -60,15 +60,33 @@ BADGE_CONFLICTS = {"REJECTED": {"CLAIM CONFIRMED"}, "CONFIRMED": {"CLAIM REJECTE
 
 
 def facts_used(code: str) -> set[str] | None:
-    """The FACTS keys the script reads (FACTS["k"], FACTS.get("k")), or None when it may read them all or by a key
-    it computes: a loop over FACTS, FACTS passed whole to a function, unpacked or bound to another name. A test
-    such as `"k" in FACTS` reads nothing."""
-    whole = (r"FACTS\s*\.\s*(?:items|values|keys)\s*\(|\bfor\b[^\n:]*?\bin\s+FACTS\b|\(\s*FACTS\s*[,)]"
-             r"|,\s*FACTS\s*[,)]|\*\*\s*FACTS\b|=\s*FACTS\s*(?:$|[^\s\[.])|FACTS\s*\[\s*[^\"'\s]"
-             r"|FACTS\s*\.\s*get\s*\(\s*[^\"'\s]")
-    if re.search(whole, code or "", re.M):
+    """The FACTS keys the script reads (FACTS["k"], FACTS.get("k")), or None when it may read any of them: any other
+    use of FACTS (a loop, a computed key, a method such as copy or pop, FACTS passed whole or bound to another
+    name), or a script that does not parse. A test such as `"k" in FACTS` reads nothing."""
+    try:
+        tree = ast.parse(code or "")
+    except SyntaxError:
         return None
-    return set(re.findall(r"FACTS\s*(?:\[|\.\s*get\s*\()\s*[\"']([^\"']+)[\"']", code or ""))
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    keys: set[str] = set()
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Name) and node.id == "FACTS"):
+            continue
+        parent = parents.get(node)
+        if isinstance(parent, ast.Subscript) and parent.value is node:
+            key = parent.slice
+        elif isinstance(parent, ast.Attribute) and parent.attr == "get" and \
+                isinstance(call := parents.get(parent), ast.Call) and call.func is parent and call.args:
+            key = call.args[0]
+        elif isinstance(parent, ast.Compare) and node in parent.comparators and \
+                all(isinstance(op, (ast.In, ast.NotIn)) for op in parent.ops):
+            continue
+        else:
+            return None
+        if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+            return None
+        keys.add(key.value)
+    return keys
 
 
 def facts_block(facts: list[ExtractedFact], code: str | None = None) -> str:
@@ -479,7 +497,7 @@ def unsaved_numbers(gate: GateResult, computed_values: dict, *, facts=(), stdout
                for k, v in keyed.items()):
             continue        # a key holds it: the writer named the wrong key
         if any(_matches(claim.shown_value, f.numeric_value if f.numeric_value is not None else f.value,
-                        mask=mask)[0] for f in facts):
+                        percent_unit=is_percent_unit(f.unit), mask=mask)[0] for f in facts):
             continue        # a document fact: cite it as one
         where = [f"inside {k}" for k, text in texts.items() if _written_in(claim.shown_value, text, mask)]
         if not where and stdout and _written_in(claim.shown_value, stdout, mask):
@@ -497,7 +515,8 @@ def _written_in(shown: str, text: str, mask) -> bool:
         return False
     if dates:
         return bool(date_tokens(text)) and _dates_backed(shown, text)
-    return any(matches_number(numbers[0], h.value) for h in number_tokens(text, mask=mask))
+    # a number the text writes as a percent is in percent; a bare one may be the fraction (0.125 for 12.5%)
+    return any(matches_number(numbers[0], h.value, percent_unit=h.percent) for h in number_tokens(text, mask=mask))
 
 
 def render_claims(claims: list[VerifiedClaim]) -> str:

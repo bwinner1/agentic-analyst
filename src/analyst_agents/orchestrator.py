@@ -18,6 +18,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime, timezone
 from pathlib import Path
@@ -534,6 +535,9 @@ UNSAVED_CRITIQUE = ("The answer needs these values, which the script computed bu
                     "Keep the rest of the script as it is: ")
 HARD_SOURCES = 4     # a question that needs this many sources joins several files: the code gets more thought
 HARD_DRAFTS = 2       # scripts written at once for a hard question; the first that runs is kept
+SPARE_WAIT_SEC = 20.0  # how long a finished answer waits for a spare draft still being written
+SPARE_NOTE = ("coder: a spare code draft was still being written when the answer was given; its tokens "
+              "are not counted in this record")
 
 
 def _is_hard(plan: InvestigationPlan) -> bool:
@@ -564,21 +568,25 @@ def _drafts(run: _Run, coder: LLMClient, ask: dict, n: int) -> Iterator[str]:
     if n == 1:
         yield code_analyst.generate(coder, **ask)
         return
+    cancel = threading.Event()      # set once the caller stops asking: a draft still being written is not retried
     pool = ThreadPoolExecutor(max_workers=n)
-    futures = [pool.submit(code_analyst.generate, coder, **ask) for _ in range(n)]
+    futures = [pool.submit(code_analyst.generate, coder, **ask, cancel=cancel) for _ in range(n)]
     pool.shutdown(wait=False)
     run.background.extend(futures)
     error: LLMError | None = None
     arrived = 0
-    for future in as_completed(futures):
-        try:
-            script = future.result()
-        except LLMError as exc:
-            error = error or exc
-            run.event("draft_failed", error=str(exc)[:300])
-            continue
-        arrived += 1
-        yield script
+    try:
+        for future in as_completed(futures):
+            try:
+                script = future.result()
+            except LLMError as exc:
+                error = error or exc
+                run.event("draft_failed", error=str(exc)[:300])
+                continue
+            arrived += 1
+            yield script
+    finally:
+        cancel.set()
     if not arrived and error is not None:
         raise error
 
@@ -598,7 +606,8 @@ def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, fact
         base_effort = "medium"
     drafts = 1
     if hard:
-        drafts = settings.hard_drafts or (1 if settings.agents["coder"].is_local else HARD_DRAFTS)
+        drafts = max(1, settings.hard_drafts) if settings.hard_drafts is not None else \
+            (1 if settings.agents["coder"].is_local else HARD_DRAFTS)
     code, error = previous_code, None
     result: SandboxResult | None = None
     run.status("analysis", "running", label="Writing and running the analysis code" if critique is None
@@ -612,24 +621,26 @@ def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, fact
                    effort=effort, documents=documents)
         failed: tuple[str, SandboxResult] | None = None
         mark = t0       # the model time of a draft is the wait for it after the previous one ran
-        for draft, script in enumerate(_drafts(run, coder, ask, drafts), start=1):
-            llm_seconds = time.perf_counter() - mark
-            attempt += 1
-            out_dir = run.run_dir / f"attempt_{attempt:02d}"
-            result = sandbox.execute(script, data_dir, out_dir, timeout_sec=settings.sandbox_timeout_sec,
-                                     cache_dir=run.run_dir / ".mpl")
-            run.timed("analysis", "coder", llm_seconds + result.duration_sec, effort=effort)
-            run.event("sandbox", attempt=attempt, draft=draft, effort=effort, success=result.success,
-                      error=result.error, seconds=round(result.duration_sec, 3), stdout=result.stdout[-2000:],
-                      stderr=result.stderr[-2000:])
-            if not (out_dir / "analysis.py").exists():      # refused before it ran: keep the script for the trace
-                out_dir.mkdir(parents=True, exist_ok=True)
-                (out_dir / "analysis.py").write_text(script, encoding="utf-8")
-            code = script
-            mark = time.perf_counter()
-            if result.success:
-                break
-            failed = failed or (script, result)     # the first draft's failure is the one fed back
+        # closing: once a draft has run, the spare is told to stop (no retry), see _drafts
+        with closing(_drafts(run, coder, ask, drafts)) as arriving:
+            for draft, script in enumerate(arriving, start=1):
+                llm_seconds = time.perf_counter() - mark
+                attempt += 1
+                out_dir = run.run_dir / f"attempt_{attempt:02d}"
+                result = sandbox.execute(script, data_dir, out_dir, timeout_sec=settings.sandbox_timeout_sec,
+                                         cache_dir=run.run_dir / ".mpl")
+                run.timed("analysis", "coder", llm_seconds + result.duration_sec, effort=effort)
+                run.event("sandbox", attempt=attempt, draft=draft, effort=effort, success=result.success,
+                          error=result.error, seconds=round(result.duration_sec, 3), stdout=result.stdout[-2000:],
+                          stderr=result.stderr[-2000:])
+                if not (out_dir / "analysis.py").exists():      # refused before it ran: keep the script for the trace
+                    out_dir.mkdir(parents=True, exist_ok=True)
+                    (out_dir / "analysis.py").write_text(script, encoding="utf-8")
+                code = script
+                mark = time.perf_counter()
+                if result.success:
+                    break
+                failed = failed or (script, result)     # the first draft's failure is the one fed back
         if result.success:
             break
         if run.code_retries >= settings.max_code_retries:
@@ -686,7 +697,8 @@ def _response(run: _Run, status: str, title: str, summary: str, action: str | No
 
 
 def _finalize(run: _Run, draft: dict, question_id: str | None) -> AnalystResponse:
-    wait(run.background)     # a spare draft still being written: its cost belongs to this run
+    # a spare draft still being written: its cost belongs to this run, but the answer does not wait long for it
+    pending = wait(run.background, timeout=SPARE_WAIT_SEC).not_done
     t0 = time.perf_counter()
     run.status("finalize", "running")
     settings, meter = run.settings, run.meter
@@ -709,7 +721,9 @@ def _finalize(run: _Run, draft: dict, question_id: str | None) -> AnalystRespons
         models={role: cfg.label for role, cfg in settings.agents.items()},
         fact_sheets=settings.fact_sheets,
         gate_notes=list(dict.fromkeys(run.gate_notes)),
-        model_notes=list(dict.fromkeys(note for client in run.clients.values() for note in getattr(client, "downgrades", []))),
+        model_notes=list(dict.fromkeys([note for client in run.clients.values()
+                                        for note in getattr(client, "downgrades", [])]
+                                       + ([SPARE_NOTE] if pending else []))),
         error=error)
     response = AnalystResponse(**draft, audit=record)
     # MANDATORY TIME KPI: the whole run, question in to answer out (time.perf_counter); the export below is extra.

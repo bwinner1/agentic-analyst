@@ -295,6 +295,23 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D48. Neon's round 2 (docs/reviews/context_depth2_review.md): PASS, no BLOCKING; MERGE: not yet (measure first).
+    Neon accepted the three points D47 kept (indexing the ticked documents, keys at 'masked', quotes to the code
+    writer) and called D46 + D47 honest. All findings checked and fixed:
+    - I1: a spare draft no longer outlives its use. The drafts share a cancel event, set as soon as one has run
+      (the loop is closed); the client checks it before every retry and before asking a cut-off reply again, so a
+      spare is never retried. The answer waits at most SPARE_WAIT_SEC (20 s) for a spare still being written; if
+      it is still running, the audit record says its tokens are not counted.
+    - I2: the evidence rule compares a number the text writes as a percent in percent units, and a document fact
+      with its own unit (the gate's own rule). Test: 0.504% in a text supports "0.5%" and not "50%".
+    - M1: facts_used reads the script's syntax tree instead of a regex: FACTS["k"] and FACTS.get("k") with a
+      written key count; `in` tests read nothing; any other use (copy, pop, a computed key, an alias) or a script
+      that does not parse means every fact may be used. M2: a record from before fact sheets counts as "off" for
+      --resume. M3: adding a PDF opens it under the render lock too (always after the store lock: one order).
+      M4: same key and same value is one fact also for dates and texts. M5: tests for the Windows save retry,
+      the oversized page and hard_drafts=0 (one draft).
+    Windows 454 passed / 24 skipped plus the runner test fixed after that run (its file: 31 passed); Linux 453
+    passed / 26 skipped. The --resume test needed the canned audit to record fact_sheets, as run_question does.
 D47. Neon's review of the context-depth branch (docs/reviews/context_depth_review.md, FAIL: 2 BLOCKING,
     7 IMPORTANT, 5 MINOR; MERGE: not yet). Every finding was checked against the code; all were real except where
     noted. Fixed:

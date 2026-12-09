@@ -166,7 +166,8 @@ class LLMClient:
                              "schema:\n" + json.dumps(strict_json_schema(schema_model), ensure_ascii=False))
         return system
 
-    def _create(self, system: str, messages: list[dict], effort: str, schema_model: type[BaseModel] | None):
+    def _create(self, system: str, messages: list[dict], effort: str, schema_model: type[BaseModel] | None,
+                cancel: threading.Event | None = None):
         """One completion, stepping down a mode or dropping reasoning_effort when the server rejects it. The
         step-down is decided under a lock against the settings the request was sent with, so two parallel requests
         that are both rejected step down once, not twice. Returns (response, mode used)."""
@@ -198,7 +199,7 @@ class LLMClient:
                                "Set OPENROUTER_API_KEY, or switch to a local model.") from exc
             except TRANSIENT as exc:
                 transient += 1
-                if transient > self.max_transient_retries:
+                if transient > self.max_transient_retries or (cancel is not None and cancel.is_set()):
                     raise LLMError(f"{self.cfg.label}: the model could not be reached: {exc}") from exc
                 time.sleep(2.0 * transient)
                 continue
@@ -210,9 +211,10 @@ class LLMClient:
             return response, mode
 
     def _complete(self, system: str, messages: list[dict], effort: str,
-                  schema_model: type[BaseModel] | None) -> tuple[str, dict]:
+                  schema_model: type[BaseModel] | None, cancel: threading.Event | None = None) -> tuple[str, dict]:
+        """`cancel`: set when the reply is no longer needed (a spare draft): no retry is made after that."""
         started = time.perf_counter()
-        response, mode = self._create(system, messages, effort, schema_model)
+        response, mode = self._create(system, messages, effort, schema_model, cancel)
         usage = response.usage
         call = CallRecord(role=self.cfg.role, model=self.cfg.model, effort=effort,
                           seconds=time.perf_counter() - started,
@@ -227,13 +229,13 @@ class LLMClient:
         content = choice.message.content or ""
         if getattr(choice, "finish_reason", None) == "length":
             lower = LOWER_EFFORT.get(effort)
-            if lower is not None and self.send_effort:
+            if lower is not None and self.send_effort and not (cancel is not None and cancel.is_set()):
                 # The reasoning used up the token budget before the answer was complete: ask again with less
                 # reasoning, which leaves room for the answer (the gates still check whatever comes back).
                 with self._state:
                     self.downgrades.append(f"{self.cfg.role}: reply cut off at {self.cfg.max_tokens} tokens at "
                                            f"effort {effort}; asked again at effort {lower}")
-                return self._complete(system, messages, lower, schema_model)
+                return self._complete(system, messages, lower, schema_model, cancel)
             if not content.strip():
                 raise LLMError(f"{self.cfg.label}: the reply was cut off at {self.cfg.max_tokens} tokens")
         return content, {"role": "assistant", "content": content}
@@ -261,6 +263,7 @@ class LLMClient:
         raise LLMError(f"{self.cfg.label}: no valid {schema_model.__name__} after "
                        f"{self.max_format_attempts} tries ({problem})")
 
-    def text(self, system: str, messages: list[dict], *, effort: str | None = None) -> str:
-        content, _ = self._complete(system, messages, effort or self.cfg.effort, None)
+    def text(self, system: str, messages: list[dict], *, effort: str | None = None,
+             cancel: threading.Event | None = None) -> str:
+        content, _ = self._complete(system, messages, effort or self.cfg.effort, None, cancel)
         return strip_thinking(content)

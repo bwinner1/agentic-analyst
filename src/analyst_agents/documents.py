@@ -185,7 +185,7 @@ class DocumentStore:
             tables: list[TableInfo] = []
             summary = None
             if kind == "pdf":
-                with pymupdf.open(path) as pdf:
+                with _RENDER_LOCK, pymupdf.open(path) as pdf:     # after _STORE_LOCK: one order, no deadlock
                     pages = [page.get_text("text") for page in pdf]
                     if title is None:
                         metadata_title = ((pdf.metadata or {}).get("title") or "").strip()

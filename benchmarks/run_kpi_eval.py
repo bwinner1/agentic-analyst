@@ -298,7 +298,7 @@ def _finished_rows(out: Path, folder: Path, settings: config.AnalystSettings, qu
             response = AnalystResponse.model_validate(saved)
             audit = response.audit
             if audit.models != labels or audit.privacy_level != settings.privacy or \
-                    (audit.fact_sheets is not None and audit.fact_sheets != settings.fact_sheets):
+                    bool(audit.fact_sheets) != settings.fact_sheets:     # a record from before them: off
                 return None
             started = min(started or audit.timestamp_utc, audit.timestamp_utc)
             for key in _FLOATS:
@@ -353,8 +353,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.resume:
         finished = _finished_rows(args.out, folder, settings, questions, references, workspace)
         if finished is None:
-            print("Cannot --resume: the finished questions were run with other models, efforts or privacy; "
-                  "start a fresh run instead.", file=sys.stderr)
+            print("Cannot --resume: the finished questions were run with other models, efforts, privacy or fact "
+                  "sheets; start a fresh run instead.", file=sys.stderr)
             return 2
         kept, first = finished
         if kept:

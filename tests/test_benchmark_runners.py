@@ -186,6 +186,7 @@ def test_kpi_runner_writes_results_for_two_questions(tmp_path, monkeypatch, caps
             "Q02": response(question_id="Q02", values={"limit": 85, "claim": "CHF 18,500"}, cost=0.000001),
         }[question_id]
         canned.audit.models = {role: cfg.label for role, cfg in settings.agents.items()}
+        canned.audit.fact_sheets = settings.fact_sheets      # as run_question records it
         return canned
 
     monkeypatch.setattr(orchestrator, "run_question", run)

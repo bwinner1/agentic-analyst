@@ -138,8 +138,10 @@ def plan_text(plan: InvestigationPlan) -> str:
 
 def generate(client: LLMClient, *, question: str, plan: InvestigationPlan, catalog: str, files: str,
              facts: list[ExtractedFact], previous_code: str | None = None, error: str | None = None,
-             critique: str | None = None, effort: str | None = None, documents: dict[str, str] | None = None) -> str:
-    """A script for the plan; with previous_code plus an error or critique, the corrected script."""
+             critique: str | None = None, effort: str | None = None, documents: dict[str, str] | None = None,
+             cancel=None) -> str:
+    """A script for the plan; with previous_code plus an error or critique, the corrected script. `cancel`: an
+    event set when the script is no longer needed (a spare draft), so the call is not retried."""
     parts = [catalog, files, facts_text(facts)] + ([documents_text(documents)] if documents else []) \
         + [plan_text(plan), f"QUESTION: {question}"]
     if previous_code is None:
@@ -152,7 +154,8 @@ def generate(client: LLMClient, *, question: str, plan: InvestigationPlan, catal
         if critique:
             parts.append(f"THE AUDITOR FOUND THIS PROBLEM IN THE RESULT:\n{critique}")
         parts.append("Fix the cause and return the complete corrected script.")
-    return extract_code(client.text(SYSTEM, [{"role": "user", "content": "\n\n".join(parts)}], effort=effort))
+    return extract_code(client.text(SYSTEM, [{"role": "user", "content": "\n\n".join(parts)}], effort=effort,
+                                    cancel=cancel))
 
 
 def sandbox_error(result) -> str:

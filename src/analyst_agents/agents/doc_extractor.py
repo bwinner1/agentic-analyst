@@ -255,4 +255,5 @@ def same_fact(a: ExtractedFact, b: ExtractedFact) -> bool:
         return False
     if normalize(a.verbatim_quote) == normalize(b.verbatim_quote) and normalize(a.value) == normalize(b.value):
         return True
-    return a.key == b.key and a.numeric_value is not None and a.numeric_value == b.numeric_value
+    return a.key == b.key and ((a.numeric_value is not None and a.numeric_value == b.numeric_value)
+                               or normalize(a.value) == normalize(b.value))

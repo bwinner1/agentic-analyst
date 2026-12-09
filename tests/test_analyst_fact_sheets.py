@@ -21,6 +21,7 @@ pytest.importorskip("pymupdf")
 from analyst_agents.agents import doc_extractor  # noqa: E402
 from analyst_agents.config import AgentModelConfig  # noqa: E402
 from analyst_agents.documents import PROFILE_VERSION, DocumentStore, _table  # noqa: E402
+from analyst_agents import orchestrator  # noqa: E402
 from analyst_agents.orchestrator import run_question  # noqa: E402
 from analyst_agents.schemas import DocumentRecord, ExtractedFact  # noqa: E402
 from analyst_agents.workspace import Workspace  # noqa: E402
@@ -262,6 +263,111 @@ def test_a_local_coder_writes_one_draft_even_for_a_hard_question(hero, tmp_path)
     assert [r.get("reasoning_effort") for r in script.servers["coder"].requests] == ["medium"]
 
 
+def _cloud_coder(cfg, **changes):
+    coder = AgentModelConfig(role="coder", backend="openrouter", base_url=CLOUD_URL, model="fake-model", effort="low")
+    return replace(cfg, agents=cfg.agents | {"coder": coder}, **changes)
+
+
+def _spare_after(seconds, spare):
+    """A coder whose first call returns the Q01 script at once and whose second (the spare) returns or raises
+    `spare` after `seconds`."""
+    lock, calls = threading.Lock(), []
+
+    def reply(request):
+        with lock:
+            calls.append(request)
+            n = len(calls)
+        if n == 1:
+            return CODE_Q01
+        time.sleep(seconds)
+        if isinstance(spare, Exception):
+            raise spare
+        return spare
+    return reply
+
+
+def test_a_spare_draft_is_not_retried_once_the_other_has_run(hero, tmp_path):
+    registry, ws = hero
+    plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
+    lost = openai.APIConnectionError(request=httpx.Request("POST", CLOUD_URL))
+    script = q01_script(planner=[plan], coder=_spare_after(5.0, lost))
+    cfg = _cloud_coder(settings(tmp_path, registry))
+    response = run_question(Q01, ws, settings=cfg, client_factory=script.factory)
+    assert response.status == "answered", (response.summary_markdown, response.audit.gate_notes)
+    assert len(script.servers["coder"].requests) == 2       # the spare's lost connection was not retried
+    assert orchestrator.SPARE_NOTE not in response.audit.model_notes
+
+
+def test_an_answer_does_not_wait_long_for_a_spare_draft(hero, tmp_path, monkeypatch):
+    registry, ws = hero
+    monkeypatch.setattr(orchestrator, "SPARE_WAIT_SEC", 0.5)
+    plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
+    script = q01_script(planner=[plan], coder=_spare_after(4.0, CODE_Q01))
+    started = time.perf_counter()
+    response = run_question(Q01, ws, settings=_cloud_coder(settings(tmp_path, registry)),
+                            client_factory=script.factory)
+    assert response.status == "answered"
+    assert orchestrator.SPARE_NOTE in response.audit.model_notes       # its tokens are not in the record: said so
+    assert time.perf_counter() - started < 60
+
+
+def test_zero_drafts_means_one(hero, tmp_path):
+    registry, ws = hero
+    plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
+    script = q01_script(planner=[plan], coder=lambda request: CODE_Q01)
+    run_question(Q01, ws, settings=_cloud_coder(settings(tmp_path, registry), hard_drafts=0),
+                 client_factory=script.factory)
+    assert len(script.servers["coder"].requests) == 1           # a cloud coder would otherwise write two
+
+
+def test_a_number_saved_only_in_a_text_is_found_as_written_there():
+    from analyst_agents.agents.verifier import GateResult, unsaved_numbers
+    from analyst_agents.schemas import VerifiedClaim
+
+    def gate(shown):
+        return GateResult(passed=False, claims=[VerifiedClaim(
+            label="Rate", shown_value=shown, computed_value="", passed=False, source_file="", reference="",
+            kind="code_computed", source_key="rate_pct")])
+
+    # the code wrote the rate more precisely than the answer (written exactly, the gate would accept the text key)
+    values = {"summary": "rate: 0.504%, share 0.1253"}
+    assert unsaved_numbers(gate("0.5%"), values) == ["Rate (inside summary)"]
+    assert unsaved_numbers(gate("50%"), values) == []          # 100 times the written rate: the writer's mistake
+    assert unsaved_numbers(gate("12.5%"), values) == ["Rate (inside summary)"]   # the fraction 0.1253
+    assert unsaved_numbers(gate("7.5%"), values) == []          # found nowhere: back to the writer
+
+
+def test_saving_a_sheet_waits_for_a_reader_on_windows_and_keeps_a_sheet_another_run_wrote(tmp_path, monkeypatch):
+    doc = DocumentRecord(doc_id="d/x", filename="x.pdf", kind="pdf", page_count=1, pages=["p"], size_bytes=1,
+                         added_at="2026-12-09T00:00:00+00:00", sha256="a" * 64,
+                         stored_path="files/aaaaaaaaaaaaaaaa/x.pdf")
+    path = doc_extractor.sheet_path(tmp_path, doc, "m", "auto", "medium")
+    fact = ExtractedFact.model_validate(FACT_VIBRATION)
+    real, refusals = doc_extractor.os.replace, []
+
+    def busy_twice(src, dst):
+        if len(refusals) < 2:
+            refusals.append(dst)
+            raise PermissionError("in use")
+        real(src, dst)
+
+    monkeypatch.setattr(doc_extractor.time, "sleep", lambda s: None)
+    monkeypatch.setattr(doc_extractor.os, "replace", busy_twice)
+    doc_extractor.save_sheet(path, doc, [fact], [])
+    assert len(refusals) == 2 and doc_extractor.cached_sheet(path, doc)
+
+    def always_busy(src, dst):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(doc_extractor.os, "replace", always_busy)
+    doc_extractor.save_sheet(path, doc, [], [])            # another run's valid sheet is there: it is kept
+    assert len(doc_extractor.cached_sheet(path, doc)) == 1
+    other = doc_extractor.sheet_path(tmp_path, doc, "another", "auto", "medium")
+    with pytest.raises(PermissionError):
+        doc_extractor.save_sheet(other, doc, [], [])
+    assert not list(tmp_path.glob("*.tmp"))                # no temporary file is left behind
+
+
 def test_a_column_left_out_for_having_one_value_still_describes_every_row(hero):
     _, ws = hero
     full = ws.describe_catalog("full")
@@ -276,6 +382,8 @@ def test_sheet_parts_keep_each_call_small():
                          pages=["a" * 5000, "b" * 2000, "c" * 1500, "d" * 9000], sha256="0" * 64, size_bytes=1,
                          added_at="2026-12-09T00:00:00+00:00", stored_path="files/0000000000000000/x.md")
     assert doc_extractor.sheet_parts(doc) == [[1, 2], [3], [4]]
+    huge = doc.model_copy(update={"pages": ["a" * 100, "b" * (doc_extractor.MAX_DOC_CHARS + 1), "c" * 100]})
+    assert doc_extractor.sheet_parts(huge) == [[1, 3]]       # a page the question-time reader leaves out
 
 
 def test_a_document_that_cannot_be_indexed_does_not_stop_a_question_that_does_not_need_it(hero, tmp_path):
