@@ -148,8 +148,8 @@ def fig_time_vs_manual(rows: list[dict], table: list[list]) -> None:
     low, high = MANUAL_WAIT_WEEKS
     fig = _figure(f"Answers in about {median_s:.0f} seconds instead of {low} to {high} weeks",
                   f"Today a request often waits {low} to {high} weeks for an analyst (Sigma Computing, 2020).\n"
-                  f"OpenAnalyst: median of {len(rows)} answers to the 10 demo questions, with the cloud model, "
-                  f"measured on {MEASURED_ON}.")
+                  f"OpenAnalyst: median of {len(rows)} answers to the 10 demo questions, measured on {MEASURED_ON}. "
+                  "Model: Qwen4 35B-A3B.")
     ax = fig.add_axes([0.2, 0.15, 0.72, 0.6])
     ax.set_xlim(0, high * 1.12)
     ax.set_ylim(1.6, -0.6)
@@ -353,9 +353,9 @@ def fig_benchmarks(table: list[list]) -> None:
     kinds = [kind for kind in kinds if any(counts[kind[0]] for _, counts in bars)]
     right = [f"{counts['correct']} of {sum(counts.values())}" for _, counts in bars]
     fig = _figure("",
-                  "With the paid cloud model (Qwen4 35B-A3B). An answer is shown only when its numbers match the "
-                  "computed data; otherwise\nit is held back for an analyst. Demo case: both runs, and DABStep: one "
-                  "run, of the current version on 9 Dec.\nOur benchmark: one run on 8 Dec, the version before it.",
+                  "Model: Qwen4 35B-A3B. An answer is shown only when its numbers match the computed data; otherwise "
+                  "it is held back\nfor an analyst. Demo case: both runs, and DABStep: one run, of the current version "
+                  "on 9 Dec.\nOur benchmark: one run on 8 Dec, the version before it.",
                   height=6.0)
     _legend(fig, [(color, label) for _, label, color in kinds], y=0.77)
     ax = fig.add_axes([0.25, 0.11, 0.56, 0.56])
