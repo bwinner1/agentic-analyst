@@ -135,36 +135,43 @@ def cost_panel() -> None:
 
 
 def security_panel() -> None:
+    """Figure 07's matrix at card size: each attack against no sandbox, each layer alone, and the full sandbox."""
     report = json.loads((mf.RESULTS / "sandbox_redteam.json").read_text(encoding="utf-8"))
     attacks = report["attacks"]
-    layers = [("none", "No sandbox"), ("static", "Static code check"), ("guards", "Python guards"),
-              ("appcontainer", "Windows AppContainer"), ("full", "Full sandbox, as shipped")]
+    columns = [("none", "No\nsandbox"), ("static", "Static\ncheck"), ("guards", "Python\nguards"),
+               ("appcontainer", "Windows\nAppContainer"), ("full", "Full sandbox\n(as shipped)")]
+    width_pt, height_pt = SIZE[0] * 72, SIZE[1] * 72
     fig = _panel()
-    ax = fig.add_axes([0.33, 0.06, 0.5, 0.74])
-    total = len(attacks)
-    ax.set_xlim(0, total)
-    ax.set_ylim(len(layers) - 0.5, -0.5)
-    thick = mf._thickness(ax, 11, "y")
-    gap = mf._thickness(ax, 2, "x")
-    for i, (key, _) in enumerate(layers):
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_axis_off()
+    ax.set_xlim(0, width_pt)
+    ax.set_ylim(height_pt, 0)                     # laid out in slide points, top down
+    label_right, head, foot = 170.0, 20.0, 12.0
+    col = (width_pt - label_right - 4) / len(columns)
+    row = (height_pt - head - foot) / len(attacks)
+    small = TEXT - 1
+    for j, (key, name) in enumerate(columns):
+        ax.text(label_right + (j + 0.5) * col, head / 2, name, ha="center", va="center", fontsize=small - 0.5,
+                color=mf.INK, linespacing=1.1, fontweight="bold" if key == "full" else "normal")
+    for i, attack in enumerate(attacks):
+        y = head + i * row
+        ax.text(label_right - 4, y + row / 2, attack["label"], ha="right", va="center", fontsize=small, color=mf.INK)
+        for j, (key, _) in enumerate(columns):
+            blocked = attack["layers"][key]["outcome"] == "blocked"
+            color, text = (mf.GOOD, "✓ blocked") if blocked else (mf.CRITICAL, "✗ works")
+            ax.add_patch(mf.FancyBboxPatch((label_right + j * col + 1.5, y + 1), col - 3, row - 2,
+                                           boxstyle="round,pad=0,rounding_size=1.5", facecolor=color, linewidth=0))
+            ax.text(label_right + (j + 0.5) * col, y + row / 2, text, ha="center", va="center", fontsize=small - 0.5,
+                    color="#ffffff", fontweight="bold")
+    total_y = head + len(attacks) * row + foot / 2
+    ax.text(label_right - 4, total_y, "Total", ha="right", va="center", fontsize=small, color=mf.INK_2)
+    for j, (key, _) in enumerate(columns):
         blocked = sum(a["layers"][key]["outcome"] == "blocked" for a in attacks)
-        works = total - blocked
-        if blocked:
-            mf._hbar(ax, i, 0, blocked - (gap if works else 0), thick, mf.GOOD, round_end=not works)
-        if works:
-            mf._hbar(ax, i, blocked, works, thick, mf.CRITICAL, round_end=True)
-        ax.text(total * 1.03, i, f"{blocked} of {total} blocked", va="center", fontsize=TEXT,
-                fontweight="bold" if key == "full" else "normal", color=mf.INK)
-    ax.set_yticks(range(len(layers)), [label for _, label in layers], color=mf.INK)
-    ax.set_xticks([])
-    ax.spines["bottom"].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    ax.spines["left"].set_visible(False)
-    for i, (color, label) in enumerate([(mf.GOOD, "✓ Blocked"), (mf.CRITICAL, "✗ The attack works")]):
-        x = 0.03 + i * 0.22
-        fig.patches.append(Rectangle((x, 0.875), 0.018, 0.07, facecolor=color, linewidth=0,
-                                     transform=fig.transFigure, figure=fig))
-        fig.text(x + 0.03, 0.91, label, va="center", fontsize=TEXT, color=mf.INK)
+        ax.text(label_right + (j + 0.5) * col, total_y, f"{blocked}/{len(attacks)} blocked", ha="center",
+                va="center", fontsize=small, color=mf.INK, fontweight="bold")
+    full = [j for j, (key, _) in enumerate(columns) if key == "full"][0]
+    ax.add_patch(Rectangle((label_right + full * col + 0.4, 0.6), col - 0.8, height_pt - 1.2, facecolor="none",
+                           edgecolor=mf.INK, linewidth=0.9))
     _save(fig, "security.png")
 
 
