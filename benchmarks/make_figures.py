@@ -138,31 +138,29 @@ def track_a(run: Path) -> tuple[list[dict], dict[str, dict]]:
 # plan). This is waiting time; the analyst's own work is about 2 hours, the basis of the cost figure.
 MANUAL_WAIT_WEEKS = (1, 4)
 WEEK_SEC = 7 * 24 * 3600
+MEASURED_ON = "9 Dec 2026"         # the clean runs of the current version (TRACK_A_RUNS, run 5 of DABStep)
+MIN_BAR_PX = 4                     # a value too small to see at the chart's scale is still drawn as a line
 
 
 def fig_time_vs_manual(rows: list[dict], table: list[list]) -> None:
     median_s = statistics.median(float(r["agent_sec"]) for r in rows)
     low, high = MANUAL_WAIT_WEEKS
-    fig = _figure(f"Answers in about {median_s:.0f} seconds instead of {low}–{high} weeks",
-                  "Time until the manager has the answer. Today a request waits 1 to 4 weeks for an analyst, with "
-                  "rounds of back and forth\n(Sigma survey, cited in the business plan); the analyst's own work is "
-                  f"about 2 hours. Agent: median over the 10 Sensor Hero\nCase questions, two runs of the current "
-                  f"engine ({len(rows)} answers), measured.")
-    ax = fig.add_axes([0.2, 0.15, 0.72, 0.56])
+    fig = _figure(f"Answers in about {median_s:.0f} seconds instead of {low} to {high} weeks",
+                  f"Today a request often waits {low} to {high} weeks for an analyst (Sigma Computing, 2020).\n"
+                  f"OpenAnalyst: median of {len(rows)} answers to the 10 demo questions, with the cloud model, "
+                  f"measured on {MEASURED_ON}.")
+    ax = fig.add_axes([0.2, 0.15, 0.72, 0.6])
     ax.set_xlim(0, high * 1.12)
     ax.set_ylim(1.6, -0.6)
     thick = _thickness(ax, 24 * 1.6, "y")
     gap = _thickness(ax, 2, "x")
     _hbar(ax, 0, 0, low - gap, thick, NEUTRAL, round_end=False)                    # at least this long
     _hbar(ax, 0, low, high - low, thick, "#e2e2e2", round_end=True)                # up to this long
-    ax.text(low / 2, 0, "at least", ha="center", va="center", fontsize=11, color=INK)
-    ax.text((low + high) / 2, 0, "up to", ha="center", va="center", fontsize=11, color=INK_2)
-    ax.text(high + high * 0.015, 0, f"{low}–{high} weeks", va="center", fontsize=16, fontweight="semibold")
-    agent_weeks = median_s / WEEK_SEC
-    _hbar(ax, 1, 0, agent_weeks, thick, SERIES[0], round_end=True)
-    ax.text(max(agent_weeks, 0) + high * 0.015, 1, f"{median_s:.0f} s", va="center", fontsize=16,
-            fontweight="semibold")
-    ax.set_yticks([0, 1], ["Ask an analyst", "Agentic Analyst"], fontsize=14, color=INK)
+    ax.text(high + high * 0.015, 0, f"{low} to {high} weeks", va="center", fontsize=16, fontweight="semibold")
+    agent_weeks = max(median_s / WEEK_SEC, _thickness(ax, MIN_BAR_PX, "x"))     # too short to see: drawn as a line
+    _hbar(ax, 1, 0, agent_weeks, thick, SERIES[0], round_end=False)
+    ax.text(agent_weeks + high * 0.015, 1, f"{median_s:.0f} s", va="center", fontsize=16, fontweight="semibold")
+    ax.set_yticks([0, 1], ["Ask an analyst", "OpenAnalyst"], fontsize=14, color=INK)
     ax.set_xticks(range(0, high + 1), ["0"] + [f"{w} week" + ("s" if w > 1 else "") for w in range(1, high + 1)])
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
@@ -170,8 +168,8 @@ def fig_time_vs_manual(rows: list[dict], table: list[list]) -> None:
     _grid(ax, "x")
     fig.savefig(OUT / "01_time_vs_manual.png")
     plt.close(fig)
-    table += [["01_time_vs_manual", "ask an analyst (Sigma survey)", "weeks", f"{low}–{high}"],
-              ["01_time_vs_manual", "agentic analyst (median)", "seconds", round(median_s, 1)]]
+    table += [["01_time_vs_manual", "ask an analyst (Sigma Computing, 2020)", "weeks", f"{low} to {high}"],
+              ["01_time_vs_manual", "OpenAnalyst (median)", "seconds", round(median_s, 1)]]
 
 
 def fig_time_per_question(rows: list[dict], responses: dict[str, dict], table: list[list]) -> None:
@@ -433,7 +431,7 @@ def fig_sandbox(table: list[list]) -> None:
 
 # Cost per answer: the business plan's hosting options (estimates, benchmarks/cost_assumptions.csv) and the manual
 # baseline, with what the cloud API of the demo actually billed (results/api_spend.json) for reference.
-COST_LABELS = {"tier1": "Pilot workstation\n(RTX 5090)", "tier2": "Own server (L40S)\nrecommended",
+COST_LABELS = {"tier1": "Pilot workstation\n(RTX 5090)", "tier2": "Own server\n(L40S)",
                "tier3": "Rented private\nSwiss GPU"}
 
 
@@ -454,24 +452,24 @@ def fig_cost(table: list[list]) -> None:
     options, manual = _cost_options()
     spend = json.loads((RESULTS / "api_spend.json").read_text(encoding="utf-8"))
     cloud_usd = (spend["usd_after"] - spend["usd_before"]) / spend["answers"]
-    own = next(o for o in options if o["option"] == "tier2")
-    questions = int(float(own["questions_per_year"]))
-    fig = _figure(f"Cost per answer: CHF {own['total']:.2f} on our own server, instead of CHF {manual:.0f} by hand",
-                  f"Business-plan estimates, not measurements: a 500-person firm asking {questions:,} questions a year, "
-                  "hardware and setup spread over\n3 years. By hand: the plan's 2 analyst hours at CHF 100. For "
-                  f"reference, the cloud API used in this demo billed US${cloud_usd:.3f} per answer\n(measured, "
-                  f"{spend['answers']} answers on 9 Dec), but it sends the question and data summaries out of the "
-                  "company.", height=6.75)
+    cheapest, dearest = min(o["total"] for o in options), max(o["total"] for o in options)
+    questions = int(float(options[0]["questions_per_year"]))
+    fig = _figure(f"Cost per answer: CHF {cheapest:.2f} to {dearest:.2f} instead of CHF {manual:.0f} by hand",
+                  f"Estimates for a 500-person firm asking {questions:,} questions a year, with hardware and setup spread "
+                  "over 3 years. By hand: 2 analyst\nhours at CHF 100. The cloud API used in this demo billed "
+                  f"USD {cloud_usd:.3f} per answer ({spend['answers']} answers on 9 Dec), but it sends the question "
+                  "and\nsummaries of the data out of the company.", height=6.75)
 
     left = fig.add_axes([0.14, 0.1, 0.25, 0.5])
     fig.text(0.04, 0.7, "Against the analyst", fontsize=13.5, fontweight="semibold", va="center")
     bars = [("By hand", manual, NEUTRAL, f"CHF {manual:.0f}"),
-            ("Own server", own["total"], SERIES[0], f"CHF {own['total']:.2f}")]
+            ("OpenAnalyst", dearest, SERIES[0], f"CHF {cheapest:.2f} to {dearest:.2f}")]
     left.set_xlim(0, manual * 1.3)
     left.set_ylim(len(bars) - 0.4, -0.6)
     thick = _thickness(left, 30, "y")
     for i, (label, value, color, text) in enumerate(bars):
-        _hbar(left, i, 0, value, thick, color, round_end=True)
+        value = max(value, _thickness(left, MIN_BAR_PX, "x"))                 # too short to see: drawn as a line
+        _hbar(left, i, 0, value, thick, color, round_end=value > _thickness(left, 3 * MIN_BAR_PX, "x"))
         left.text(value + manual * 0.03, i, text, va="center", fontsize=13, fontweight="semibold")
         table.append(["08_cost_per_answer", label, "CHF per answer", round(value, 2)])
     left.set_yticks(range(len(bars)), [b[0] for b in bars], fontsize=12.5, color=INK)
@@ -479,13 +477,13 @@ def fig_cost(table: list[list]) -> None:
     left.set_xlabel("CHF per answer")
 
     right = fig.add_axes([0.62, 0.1, 0.33, 0.5])
-    fig.text(0.47, 0.7, "The agent's options, zoomed in", fontsize=13.5, fontweight="semibold", va="center")
+    fig.text(0.47, 0.7, "Three ways to host OpenAnalyst, zoomed in", fontsize=13.5, fontweight="semibold", va="center")
     items = [(SERIES[0], "Hardware and setup (over 3 years)"), (SERIES[1], "Power, upkeep or rent")]
     fig.legend([Rectangle((0, 0), 1, 1, facecolor=color, linewidth=0) for color, _ in items],
                [label for _, label in items], loc="upper left", bbox_to_anchor=(0.465, 0.675), ncol=2, frameon=False,
                fontsize=11.5, handlelength=1.0, handleheight=1.0, columnspacing=1.4, labelcolor=INK)
     rows = [(COST_LABELS[o["option"]], [(o["fixed"], SERIES[0]), (o["running"], SERIES[1])], f"CHF {o['total']:.2f}")
-            for o in options] + [("Cloud API\n(this demo)", [(cloud_usd, NEUTRAL)], f"US${cloud_usd:.3f}")]
+            for o in options] + [("Cloud API\n(this demo)", [(cloud_usd, NEUTRAL)], f"USD {cloud_usd:.3f}")]
     longest = max(sum(v for v, _ in parts) for _, parts, _ in rows)
     right.set_xlim(0, longest * 1.3)
     right.set_ylim(len(rows) - 0.4, -0.6)
@@ -495,7 +493,9 @@ def fig_cost(table: list[list]) -> None:
         start = 0.0
         for k, (value, color) in enumerate(parts):
             outer = k == len(parts) - 1
-            _hbar(right, i, start, max(value - (0 if outer else gap), 0), thick, color, round_end=outer)
+            value = max(value, _thickness(right, MIN_BAR_PX, "x"))            # too short to see: drawn as a line
+            _hbar(right, i, start, max(value - (0 if outer else gap), 0), thick, color,
+                  round_end=outer and value > _thickness(right, 3 * MIN_BAR_PX, "x"))
             start += value
         right.text(start + longest * 0.03, i, text, va="center", fontsize=12, fontweight="semibold")
         table.append(["08_cost_per_answer", label.replace("\n", " "), "per answer", text])

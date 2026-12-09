@@ -211,5 +211,6 @@ repetitions that day are under `ab_track_a/` (`base_*`) and `ab_context/` (`base
   survey, cited in the business plan). The speedup KPI above compares with the analyst's own work (2 hours).
   `08_cost_per_answer.png`: cost per answer from the business plan's hosting options
   (`benchmarks/cost_assumptions.csv`, estimates: CHF 1.50 / 3.22 / 5.14 against CHF 200 by hand), and what the
-  cloud API of the demo billed on 9 Dec (`api_spend.json`: US$0.71 for 49 answers, measured).
+  cloud API of the demo billed on 9 Dec (`api_spend.json`: US$0.71 for 49 answers, measured). No option is
+  singled out. In 01 and 08 a bar too short to see at the chart's scale is drawn 4 px wide, with its value as label.
 <!-- RUN-HISTORY:END -->
