@@ -57,13 +57,18 @@ def test_a_document_is_read_once_and_its_sheet_serves_later_questions(hero, tmp_
     assert len(prompts) == 2 and all(SHEET_ASK in p for p in prompts)    # both target keys are on the sheets
     assert "INDEXED DOCUMENT FACTS" in first.servers["planner"].prompts()[0]
     assert {r.get("reasoning_effort") for r in first.servers["extractor"].requests} == {"medium"}   # thorough, once
+    # a question that is not hard gets the facts its plan names, not the whole sheet
     keys = [f.key for f in response.extracted_facts]
-    assert sorted(keys) == ["claim_amount_chf", "max_operating_temp_c", "max_vibration_g_rms"]
+    assert sorted(keys) == ["claim_amount_chf", "max_operating_temp_c"]
     sheets = list((ws.store.root / "fact_sheets").glob("*.json"))
     assert len(sheets) == 2
     sheet = json.loads(next(p for p in sheets if "vibration" in p.read_text(encoding="utf-8")).read_text("utf-8"))
     assert sheet["sha256"] == ws.docs[DATASHEET].sha256 and len(sheet["facts"]) == 2
-    assert ("documents", "3 facts from 2 indexed document(s)", "complete") in steps
+    assert ("documents", "2 facts from 2 indexed document(s)", "complete") in steps
+    # the writer sees which facts the analysis used, the others apart
+    shown = first.servers["verifier"].prompts()[0]
+    assert (shown.index("DOCUMENT FACTS THE CODE USED") < shown.index("fact:max_operating_temp_c")
+            < shown.index("OTHER DOCUMENT FACTS") < shown.index("fact:claim_amount_chf"))
 
     second = q01_script()
     again = run_question(Q01, ws, settings=cfg, client_factory=second.factory)
@@ -74,11 +79,25 @@ def test_a_document_is_read_once_and_its_sheet_serves_later_questions(hero, tmp_
     assert "5.0 G RMS" not in planner_prompt                 # keys only, no values
     assert sorted(f.key for f in again.extracted_facts) == sorted(keys)
     # the code writer sees what each document says, not only the value
-    assert "Max Mechanical Vibration: 5.0 G RMS" in second.servers["coder"].prompts()[0]
-    # the writer sees which facts the analysis used; the others stay visible for the audit, apart
-    shown = second.servers["verifier"].prompts()[0]
-    assert (shown.index("DOCUMENT FACTS THE CODE USED") < shown.index("fact:max_operating_temp_c")
-            < shown.index("OTHER DOCUMENT FACTS") < shown.index("fact:max_vibration_g_rms"))
+    assert "Continuous Operating Temperature: -20.0 °C to +85.0 °C" in second.servers["coder"].prompts()[0]
+
+
+def test_a_hard_question_gets_every_fact_of_its_documents(hero, tmp_path):
+    registry, ws = hero
+    cfg = settings(tmp_path, registry, fact_sheets=True)
+    plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
+    script = q01_script(planner=[plan], coder=lambda request: CODE_Q01)
+    response = run_question(Q01, ws, settings=cfg, client_factory=script.factory)
+    assert response.status == "answered", (response.summary_markdown, response.audit.gate_notes)
+    assert sorted(f.key for f in response.extracted_facts) == ["claim_amount_chf", "max_operating_temp_c",
+                                                                "max_vibration_g_rms"]
+    assert "Max Mechanical Vibration: 5.0 G RMS" in script.servers["coder"].prompts()[0]
+    # a selected document whose facts a plain plan names nowhere gives them all
+    plain = json.loads(json.dumps(PLAN_Q01))
+    plain["doc_tasks"] = plain["doc_tasks"][1:]                # no task for the datasheet, and no key named
+    script = q01_script(planner=[plain])
+    keys = [f.key for f in run_question(Q01, ws, settings=cfg, client_factory=script.factory).extracted_facts]
+    assert sorted(keys) == ["claim_amount_chf", "max_operating_temp_c", "max_vibration_g_rms"]
 
 
 def test_the_facts_a_script_reads_are_found_in_its_code():
@@ -115,7 +134,7 @@ def test_documents_too_long_to_index_before_planning_are_indexed_once_selected(h
     prompts = script.servers["extractor"].prompts()
     assert sum(SHEET_ASK in p for p in prompts) == 2 and len(prompts) == 4   # two sheets and two doc_tasks at once
     keys = [f.key for f in response.extracted_facts]
-    assert keys.count("max_operating_temp_c") == 1 and "max_vibration_g_rms" in keys
+    assert keys.count("max_operating_temp_c") == 1 and "max_vibration_g_rms" not in keys   # not named by the plan
 
 
 def test_at_schema_a_cloud_model_gets_neither_sheet_keys_nor_document_text(hero, tmp_path):
@@ -135,15 +154,21 @@ def test_short_text_documents_reach_the_code_writer_in_full(hero, tmp_path):
     note.write_text("# Fee rules\n\nA field left empty or null applies to every value.\n", encoding="utf-8")
     doc = ws.store.add_file(note, department="Finance")
     ws = Workspace(ws.dataset_ids, ws.doc_ids + [doc.doc_id], registry=registry, store=ws.store)
-    plan = PLAN_Q01 | {"selected_documents": PLAN_Q01["selected_documents"] + [doc.doc_id]}
-    script = q01_script(planner=[plan])
+    plan = PLAN_Q01 | {"selected_documents": PLAN_Q01["selected_documents"] + [doc.doc_id],
+                       "expected_verdict_type": "root_cause"}           # full text goes to hard questions
+    script = q01_script(planner=[plan], coder=lambda request: CODE_Q01)
     cfg = settings(tmp_path, registry, fact_sheets=True)
     run_question(Q01, ws, settings=cfg, client_factory=script.factory)
     coder_prompt = script.servers["coder"].prompts()[0]
     assert "DOCUMENT TEXT" in coder_prompt and "applies to every value" in coder_prompt
     assert f"=== {ws.staged_path(doc.doc_id, 'masked')} ===" in coder_prompt and "fee_rules" not in coder_prompt
+    narrow = plan | {"expected_verdict_type": "binary_claim", "selected_documents": [DATASHEET, doc.doc_id],
+                     "doc_tasks": PLAN_Q01["doc_tasks"][:1]}               # three sources: not hard
+    plain = q01_script(planner=[narrow], verifier=lambda request: verifier_q01())
+    run_question(Q01, ws, settings=cfg, client_factory=plain.factory)
+    assert "DOCUMENT TEXT" not in plain.servers["coder"].prompts()[0]      # a plain question: the file list only
 
-    cloud = settings(tmp_path, registry, base_url=CLOUD_URL, privacy="schema", fact_sheets=True)
+    cloud =settings(tmp_path, registry, base_url=CLOUD_URL, privacy="schema", fact_sheets=True)
     script = q01_script(planner=[plan], coder=lambda request: CODE_Q01, verifier=lambda request: verifier_q01())
     run_question(Q01, ws, settings=cloud, client_factory=script.factory)
     assert "applies to every value" not in script.servers["coder"].prompts()[0]

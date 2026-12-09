@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 import threading
 import time
@@ -162,7 +163,8 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
     # 2 documents (parallel)
     data_dir = run.run_dir / "data"
     manifest = ws.stage(data_dir, plan.selected_datasets, plan.selected_documents, privacy=settings.privacy)
-    facts = _read_documents(run, plan)
+    hard = _is_hard(plan)
+    facts = _read_documents(run, plan, hard=hard)
     # What the models see of the facts: below 'full' a document is named by its alias, not its file name. The real
     # name stays on `facts`, which only the local Check Gate and the manager's answer use.
     model_facts = _facts_for_models(facts, ws, plan, settings.privacy)
@@ -180,8 +182,7 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
             for key in dict.fromkeys((d, ws.doc_alias(d, settings.privacy))):    # below 'full' it knows doc1
                 source_labels |= {key: name, key + Path(name).suffix.lower(): name, key + Path(name).suffix: name}
 
-    documents = _text_documents(run, plan)
-    hard = _is_hard(plan)
+    documents = _text_documents(run, plan) if hard else {}
     run.event("difficulty", hard=hard, verdict_type=plan.expected_verdict_type,
               sources=len(plan.selected_datasets) + len(plan.selected_documents), text_documents=list(documents))
 
@@ -400,10 +401,23 @@ def _index_documents(run: _Run) -> None:
     run.timed("documents", "extractor", time.perf_counter() - t0)
 
 
-def _read_documents(run: _Run, plan: InvestigationPlan) -> list[ExtractedFact]:
-    """The facts of the selected documents: each pdf or text document's fact sheet (cached by its content; built
-    now when missing), plus what the plan's doc_tasks ask for that a cached sheet does not already hold. All model
-    calls run in parallel."""
+def _sheet_facts(plan: InvestigationPlan, doc_id: str, sheet: list[ExtractedFact], hard: bool) -> list[ExtractedFact]:
+    """What a document's sheet adds to the analysis. A hard question gets every fact; any other the facts its plan
+    names (a doc_task's target key, or a key written in the goal or steps), so a narrow question stays narrow. A
+    selected document whose facts the plan names nowhere gives them all: it was chosen for a reason."""
+    if hard:
+        return sheet
+    named = {k for t in plan.doc_tasks for k in t.target_keys}
+    named |= set(re.findall(r"[a-z][a-z0-9_]+", " ".join([plan.analysis_goal, *plan.analysis_steps]).lower()))
+    picked = [f for f in sheet if f.key in named]
+    has_task = any(t.doc_id == doc_id for t in plan.doc_tasks)
+    return picked if picked or has_task else sheet
+
+
+def _read_documents(run: _Run, plan: InvestigationPlan, *, hard: bool = False) -> list[ExtractedFact]:
+    """The facts of the selected documents: from each pdf or text document's fact sheet (cached by its content;
+    built now when missing) all facts for a hard question, else those the plan names; plus what the plan's
+    doc_tasks ask for that a cached sheet does not already hold. All model calls run in parallel."""
     ws, settings = run.workspace, run.settings
     tasks = _merge_tasks(plan.doc_tasks)
     readable = [d for d in plan.selected_documents if d in ws.docs and ws.docs[d].kind in ("pdf", "text")] \
@@ -444,7 +458,8 @@ def _read_documents(run: _Run, plan: InvestigationPlan) -> list[ExtractedFact]:
             run.gate_notes += [f"document {task.doc_id}: {n}" for n in notes]
         run.event("document", doc_id=task.doc_id, facts=[f.model_dump() for f in doc_facts], dropped=notes)
     # the plan's own keys first (its steps name them); a sheet fact that states the same thing is not repeated
-    facts = doc_extractor.unique_keys(targeted + [f for doc_id in readable for f in sheets[doc_id]
+    from_sheets = [f for doc_id in readable for f in _sheet_facts(plan, doc_id, sheets[doc_id], hard)]
+    facts = doc_extractor.unique_keys(targeted + [f for f in from_sheets
                                                   if not any(doc_extractor.same_fact(f, t) for t in targeted)])
     seconds = time.perf_counter() - t0
     run.timed("documents", "extractor", seconds)
