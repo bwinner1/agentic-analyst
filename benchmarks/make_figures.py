@@ -76,8 +76,9 @@ def _read_csv(path: Path) -> list[dict]:
 
 def _figure(title: str, subtitle: str, *, height: float = 6.75):
     fig = plt.figure(figsize=(12, height), dpi=DPI)
-    fig.text(0.04, 0.95, title, fontsize=22, fontweight="semibold", va="top")
-    fig.text(0.04, 0.885, subtitle, fontsize=12.5, color=INK_2, va="top", linespacing=1.4)
+    if title:                       # no title: the slide carries it, and the grey text moves up
+        fig.text(0.04, 0.95, title, fontsize=22, fontweight="semibold", va="top")
+    fig.text(0.04, 0.885 if title else 0.95, subtitle, fontsize=12.5, color=INK_2, va="top", linespacing=1.4)
     return fig
 
 
@@ -351,13 +352,13 @@ def fig_benchmarks(table: list[list]) -> None:
             ("DABStep (public)\n15 tasks on payment data", _outcomes(_read_csv(DABSTEP_CURRENT), track_a=False))]
     kinds = [kind for kind in kinds if any(counts[kind[0]] for _, counts in bars)]
     right = [f"{counts['correct']} of {sum(counts.values())}" for _, counts in bars]
-    fig = _figure(f"Three benchmarks: {', '.join(right[:-1])} and {right[-1]} right",
+    fig = _figure("",
                   "With the paid cloud model (Qwen4 35B-A3B). An answer is shown only when its numbers match the "
                   "computed data; otherwise\nit is held back for an analyst. Demo case: both runs, and DABStep: one "
                   "run, of the current version on 9 Dec.\nOur benchmark: one run on 8 Dec, the version before it.",
-                  height=6.75)
-    _legend(fig, [(color, label) for _, label, color in kinds], y=0.72)
-    ax = fig.add_axes([0.25, 0.1, 0.56, 0.52])
+                  height=6.0)
+    _legend(fig, [(color, label) for _, label, color in kinds], y=0.77)
+    ax = fig.add_axes([0.25, 0.11, 0.56, 0.56])
     ax.set_xlim(0, 100)
     ax.set_ylim(len(bars) - 0.4, -0.6)
     thick = _thickness(ax, 30, "y")
