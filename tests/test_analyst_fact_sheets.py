@@ -161,6 +161,15 @@ def test_when_one_draft_crashes_the_other_is_used_without_a_repair_round(hero, t
     assert response.computed_values["peak_temp_c"] == pytest.approx(71.4)
 
 
+def test_a_column_left_out_for_having_one_value_still_describes_every_row(hero):
+    _, ws = hero
+    full = ws.describe_catalog("full")
+    assert full.count("left out at import, one value in every row: line (All readings are on Line 3.)") == 3
+    masked = ws.describe_catalog("masked")
+    assert masked.count("left out at import, one value in every row: line\n") == 3
+    assert "All readings are on Line 3" not in masked
+
+
 def test_sheet_parts_keep_each_call_small():
     doc = DocumentRecord(doc_id="d/x", filename="x.md", kind="text", page_count=4,
                          pages=["a" * 5000, "b" * 2000, "c" * 1500, "d" * 9000], sha256="0" * 64, size_bytes=1,

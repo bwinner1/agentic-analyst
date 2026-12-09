@@ -180,6 +180,13 @@ class Workspace:
             lines.append(f"  description: {info.description}")
         if imported.get("intent") and privacy == "full":
             lines.append(f"  intent at import: {imported['intent']}")
+        # a column with one value for every row is left out of the series, but that value describes every row
+        constant = [d for d in (imported.get("plan") or {}).get("dropped_columns") or []
+                    if isinstance(d, dict) and d.get("reason") == "constant" and d.get("column")]
+        if constant:
+            shown = [f"{d['column']} ({' '.join(str(d['note']).split())})" if privacy == "full" and d.get("note")
+                     else str(d["column"]) for d in constant]
+            lines.append("  left out at import, one value in every row: " + "; ".join(shown))
         if privacy == "schema":
             lines.append(f"  records (column `record`): {len(data.records)} (labels not shown at privacy level schema)")
         else:

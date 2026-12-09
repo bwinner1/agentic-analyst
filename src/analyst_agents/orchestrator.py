@@ -230,8 +230,12 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
         run.verify_loops += 1
         run.timings["verify"].retries += 1
         run.status("verify", "running", seconds, label=f"Fixing what the check found (loop {run.verify_loops})")
-        if not audit_ok and audit_critique:
-            critique, writer_notes = audit_critique, None      # the code is wrong: fix it, run it, write again
+        unsaved = verifier.unsaved_numbers(gate, result.computed_values, mask=sorted(entities))
+        if (not audit_ok and audit_critique) or unsaved:
+            # the code is wrong, or it did not save a number the answer needs: fix it, run it, write again
+            critique = "\n\n".join(([audit_critique] if not audit_ok and audit_critique else [])
+                                   + ([UNSAVED_CRITIQUE + "; ".join(unsaved)] if unsaved else []))
+            writer_notes = None
         else:
             writer_notes = gate.notes or ["the audit was incomplete: give all five checks"]
 
@@ -489,7 +493,11 @@ def _write_facts(data_dir: Path, facts: list[ExtractedFact]) -> None:
     os.chmod(path, stat.S_IREAD)
 
 
-HARD_SOURCES = 4      # a question that needs this many sources joins several files: the code gets more thought
+UNSAVED_CRITIQUE = ("The answer needs these numbers, but the script saved none of them as a value of its own (they "
+                    "are missing, or only inside a text or list), so they cannot be checked. Save each one under its "
+                    "own lower_snake_case key in save_values (a number, or a date as text) and keep the rest of the "
+                    "script as it is: ")
+HARD_SOURCES = 4     # a question that needs this many sources joins several files: the code gets more thought
 HARD_DRAFTS = 2       # scripts written at once for a hard question; the first that runs is kept
 
 

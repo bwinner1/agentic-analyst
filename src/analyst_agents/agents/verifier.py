@@ -434,5 +434,23 @@ def check_claims(output: VerifierOutput, *, computed_values: dict, facts: list[E
     return GateResult(passed=not notes, claims=claims, notes=list(dict.fromkeys(notes)))
 
 
+def unsaved_numbers(gate: GateResult, computed_values: dict, mask=()) -> list[str]:
+    """The numbers and dates the answer states that no computed value holds on its own: the key it cites is
+    missing or holds a text or list, and no other key holds the value. The writer cannot cite these, so the code
+    must save each under a key of its own. A key that holds a single other value is the writer's misreading."""
+    values = [v for k, v in computed_values.items() if not str(k).startswith("_")]
+    out = []
+    for claim in gate.claims:
+        if claim.passed or claim.kind != "code_computed":
+            continue
+        cited = computed_values.get(claim.source_key)
+        if claim.source_key in computed_values and not isinstance(cited, (str, list)):
+            continue
+        if any(_matches(claim.shown_value, value, mask=mask)[0] for value in values):
+            continue        # another key holds it: the writer named the wrong key
+        out.append(f"{claim.label} ({claim.shown_value})")
+    return list(dict.fromkeys(out))
+
+
 def render_claims(claims: list[VerifiedClaim]) -> str:
     return json.dumps([c.model_dump() for c in claims], ensure_ascii=False, indent=1)
