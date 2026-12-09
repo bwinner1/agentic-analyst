@@ -283,7 +283,7 @@ _INTS = ("nums_correct", "nums_total", "external_calls", "claims_passed", "claim
 def _finished_rows(out: Path, folder: Path, settings: config.AnalystSettings, questions: list,
                    references: dict, workspace: Workspace) -> tuple[list[dict], str | None] | None:
     """Rows of an earlier invocation that finished (any status but "error"), re-scored from their saved responses
-    with the current scorer. None if one was run with other models, efforts or privacy than `settings`."""
+    with the current scorer. None if one was run with other models, efforts, privacy or fact sheets than `settings`."""
     path = out / "kpi_results.csv"
     if not path.is_file():
         return [], None
@@ -297,7 +297,8 @@ def _finished_rows(out: Path, folder: Path, settings: config.AnalystSettings, qu
             saved = json.loads((folder / f"{row['id']}.json").read_text(encoding="utf-8"))
             response = AnalystResponse.model_validate(saved)
             audit = response.audit
-            if audit.models != labels or audit.privacy_level != settings.privacy:
+            if audit.models != labels or audit.privacy_level != settings.privacy or \
+                    (audit.fact_sheets is not None and audit.fact_sheets != settings.fact_sheets):
                 return None
             started = min(started or audit.timestamp_utc, audit.timestamp_utc)
             for key in _FLOATS:

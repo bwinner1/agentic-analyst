@@ -4,7 +4,13 @@ empty and distinct counts; hard questions get more careful code. Models are scri
 Check Gate are real."""
 
 import json
+import threading
+import time
+from dataclasses import replace
+from pathlib import Path
 
+import httpx
+import openai
 import pandas as pd
 import pytest
 from timenet_import.privacy import shape
@@ -13,6 +19,7 @@ pytest.importorskip("timenet")
 pytest.importorskip("pymupdf")
 
 from analyst_agents.agents import doc_extractor  # noqa: E402
+from analyst_agents.config import AgentModelConfig  # noqa: E402
 from analyst_agents.documents import PROFILE_VERSION, DocumentStore, _table  # noqa: E402
 from analyst_agents.orchestrator import run_question  # noqa: E402
 from analyst_agents.schemas import DocumentRecord, ExtractedFact  # noqa: E402
@@ -105,6 +112,11 @@ def test_the_facts_a_script_reads_are_found_in_its_code():
     assert facts_used('a = FACTS["limit_c"]["numeric_value"]\nb = FACTS.get( \'claim_no\' )') == {"limit_c", "claim_no"}
     assert facts_used("for key, fact in FACTS.items():\n    print(key)") is None
     assert facts_used("x = 1") == set()
+    # a test reads nothing; a computed key, an alias or FACTS passed whole may read any fact
+    assert facts_used('if "b" in FACTS and FACTS["a"]:\n    pass') == {"a"}
+    for whole in ('v = [FACTS[k] for k in keys]', 'f = FACTS\nz = f["a"]', 'g(1, FACTS)', 'h(**FACTS)',
+                  'v = FACTS.get(name)', 'n = len(FACTS)'):
+        assert facts_used(whole) is None, whole
 
 
 def test_a_doc_task_for_a_fact_the_sheet_lacks_is_still_read(hero, tmp_path):
@@ -155,7 +167,7 @@ def test_short_text_documents_reach_the_code_writer_in_full(hero, tmp_path):
     doc = ws.store.add_file(note, department="Finance")
     ws = Workspace(ws.dataset_ids, ws.doc_ids + [doc.doc_id], registry=registry, store=ws.store)
     plan = PLAN_Q01 | {"selected_documents": PLAN_Q01["selected_documents"] + [doc.doc_id],
-                       "expected_verdict_type": "root_cause"}           # full text goes to hard questions
+                       "expected_verdict_type": "root_cause"}
     script = q01_script(planner=[plan], coder=lambda request: CODE_Q01)
     cfg = settings(tmp_path, registry, fact_sheets=True)
     run_question(Q01, ws, settings=cfg, client_factory=script.factory)
@@ -166,7 +178,14 @@ def test_short_text_documents_reach_the_code_writer_in_full(hero, tmp_path):
                      "doc_tasks": PLAN_Q01["doc_tasks"][:1]}               # three sources: not hard
     plain = q01_script(planner=[narrow], verifier=lambda request: verifier_q01())
     run_question(Q01, ws, settings=cfg, client_factory=plain.factory)
-    assert "DOCUMENT TEXT" not in plain.servers["coder"].prompts()[0]      # a plain question: the file list only
+    assert "applies to every value" in plain.servers["coder"].prompts()[0]   # rules reach a plain question too
+    # a local document reader and a cloud code writer: the document stays on this computer, at every level
+    cloud_coder = AgentModelConfig(role="coder", backend="openrouter", base_url=CLOUD_URL, model="fake-model",
+                                   effort="low")
+    hybrid = replace(cfg, agents=cfg.agents | {"coder": cloud_coder}, hard_drafts=1)
+    mixed = q01_script(planner=[plan], coder=lambda request: CODE_Q01)
+    run_question(Q01, ws, settings=hybrid, client_factory=mixed.factory)
+    assert "DOCUMENT TEXT" not in mixed.servers["coder"].prompts()[0]
 
     cloud =settings(tmp_path, registry, base_url=CLOUD_URL, privacy="schema", fact_sheets=True)
     script = q01_script(planner=[plan], coder=lambda request: CODE_Q01, verifier=lambda request: verifier_q01())
@@ -178,7 +197,7 @@ def test_a_root_cause_question_gets_two_more_careful_drafts(hero, tmp_path):
     registry, ws = hero
     plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
     script = q01_script(planner=[plan], coder=lambda request: CODE_Q01)
-    response = run_question(Q01, ws, settings=settings(tmp_path, registry), client_factory=script.factory)
+    response = run_question(Q01, ws, settings=replace(settings(tmp_path, registry), hard_drafts=2), client_factory=script.factory)
     assert response.status == "answered"
     assert [r.get("reasoning_effort") for r in script.servers["coder"].requests] == ["medium", "medium"]
     plain = q01_script()
@@ -186,15 +205,61 @@ def test_a_root_cause_question_gets_two_more_careful_drafts(hero, tmp_path):
     assert [r.get("reasoning_effort") for r in plain.servers["coder"].requests] == ["low"]
 
 
+def _drafts_arriving(first, second):
+    """A coder whose first call returns `first` at once and whose second returns `second` a moment later, so the
+    first draft arrives (and runs) first. An exception is raised instead of returned."""
+    lock, calls = threading.Lock(), []
+
+    def reply(request):
+        with lock:
+            calls.append(request)
+            n = len(calls)
+        if n == 2:
+            time.sleep(1.5)
+        content = first if n == 1 else second
+        if isinstance(content, Exception):
+            raise content
+        return content
+    return reply
+
+
+def _sandbox_events(response):
+    trace = json.loads((Path(response.run_dir) / "trace.json").read_text(encoding="utf-8"))
+    return [e for e in trace["events"] if e.get("kind") == "sandbox"]
+
+
 def test_when_one_draft_crashes_the_other_is_used_without_a_repair_round(hero, tmp_path):
     registry, ws = hero
-    replies = ["```python\nraise ValueError('a slip in a long script')\n```", CODE_Q01]
+    crash = "```python\nraise ValueError('a slip in a long script')\n```"
     plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
-    script = q01_script(planner=[plan], coder=lambda request: replies.pop(0))
-    response = run_question(Q01, ws, settings=settings(tmp_path, registry), client_factory=script.factory)
+    script = q01_script(planner=[plan], coder=_drafts_arriving(crash, CODE_Q01))
+    response = run_question(Q01, ws, settings=replace(settings(tmp_path, registry), hard_drafts=2), client_factory=script.factory)
     assert response.status == "answered", (response.summary_markdown, response.audit.gate_notes)
     assert response.audit.code_retries == 0 and len(script.servers["coder"].requests) == 2
+    assert [(e["draft"], e["success"]) for e in _sandbox_events(response)] == [(1, False), (2, True)]
     assert response.computed_values["peak_temp_c"] == pytest.approx(71.4)
+
+
+def test_when_one_drafts_model_call_fails_the_other_draft_is_used(hero, tmp_path):
+    registry, ws = hero
+    request = httpx.Request("POST", CLOUD_URL)
+    plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
+    script = q01_script(planner=[plan], coder=_drafts_arriving(openai.AuthenticationError(
+        "refused", response=httpx.Response(401, request=request), body=None), CODE_Q01))
+    response = run_question(Q01, ws, settings=replace(settings(tmp_path, registry), hard_drafts=2), client_factory=script.factory)
+    assert response.status == "answered", (response.summary_markdown, response.audit.gate_notes)
+    assert [(e["draft"], e["success"]) for e in _sandbox_events(response)] == [(1, True)]
+
+
+def test_a_local_coder_writes_one_draft_even_for_a_hard_question(hero, tmp_path):
+    registry, ws = hero
+    cfg = settings(tmp_path, registry)
+    assert cfg.agents["coder"].is_local          # the fakes run as a local server
+    cfg = replace(cfg, hard_drafts=None)
+    plan = PLAN_Q01 | {"expected_verdict_type": "root_cause"}
+    script = q01_script(planner=[plan], coder=lambda request: CODE_Q01)
+    run_question(Q01, ws, settings=cfg, client_factory=script.factory)
+    assert [r.get("reasoning_effort") for r in script.servers["coder"].requests] == ["medium"]
 
 
 def test_a_column_left_out_for_having_one_value_still_describes_every_row(hero):
@@ -213,19 +278,60 @@ def test_sheet_parts_keep_each_call_small():
     assert doc_extractor.sheet_parts(doc) == [[1, 2], [3], [4]]
 
 
+def test_a_document_that_cannot_be_indexed_does_not_stop_a_question_that_does_not_need_it(hero, tmp_path):
+    registry, ws = hero
+    note = tmp_path / "shift_notes.md"
+    note.write_text("# Shift notes\n\nNothing unusual on the night shift.\n", encoding="utf-8")
+    extra = ws.store.add_file(note, department="Operations")
+    ws = Workspace(ws.dataset_ids, ws.doc_ids + [extra.doc_id], registry=registry, store=ws.store)
+    request = httpx.Request("POST", CLOUD_URL)
+
+    def flaky(request_):
+        prompt = request_["messages"][-1]["content"]
+        prompt = prompt if isinstance(prompt, str) else prompt[0]["text"]
+        if "night shift" in prompt:
+            raise openai.AuthenticationError("refused", response=httpx.Response(401, request=request), body=None)
+        return reader(request_)
+
+    script = q01_script(extractor=flaky)
+    response = run_question(Q01, ws, settings=settings(tmp_path, registry, fact_sheets=True),
+                            client_factory=script.factory)
+    assert response.status == "answered", (response.summary_markdown, response.audit.gate_notes)
+    trace = json.loads((Path(response.run_dir) / "trace.json").read_text(encoding="utf-8"))
+    failed = [e for e in trace["events"] if e.get("kind") == "fact_sheet" and e.get("error")]
+    assert [e["doc_id"] for e in failed] == [extra.doc_id]
+
+
+def test_removing_a_document_removes_its_cached_sheets_unless_a_copy_remains(tmp_path):
+    store = DocumentStore(tmp_path / "docs")
+    one, two = tmp_path / "a.md", tmp_path / "b.md"
+    one.write_text("# Rules\n\nSame text.\n", encoding="utf-8")
+    two.write_text("# Rules\n\nSame text.\n", encoding="utf-8")
+    first, second = store.add_file(one, department="Ops"), store.add_file(two, department="Ops")
+    sheet = doc_extractor.sheet_path(store.root / "fact_sheets", first, "m", "auto", "medium")
+    doc_extractor.save_sheet(sheet, first, [], [])
+    store.remove(first.doc_id)
+    assert sheet.exists()                   # the copy under another name still has this content
+    store.remove(second.doc_id)
+    assert not sheet.exists()
+
+
 def test_a_cached_sheet_is_used_only_for_the_same_content(tmp_path):
     base = dict(doc_id="d/x", filename="x.pdf", kind="pdf", page_count=1, pages=["p"], size_bytes=1,
                 added_at="2026-12-09T00:00:00+00:00")
     doc = DocumentRecord(**base, sha256="a" * 64, stored_path="files/aaaaaaaaaaaaaaaa/x.pdf")
-    path = doc_extractor.sheet_path(tmp_path, doc, "qwen/qwen4-35b-a3b", "auto")
+    path = doc_extractor.sheet_path(tmp_path, doc, "qwen/qwen4-35b-a3b", "auto", "medium")
     fact = ExtractedFact.model_validate(FACT_VIBRATION | {"source_file": "x.pdf"})
     doc_extractor.save_sheet(path, doc, [fact], [])
     renamed = doc.model_copy(update={"filename": "renamed.pdf"})
     assert [f.source_file for f in doc_extractor.cached_sheet(path, renamed)] == ["renamed.pdf"]
     changed = DocumentRecord(**base, sha256="b" * 64, stored_path="files/bbbbbbbbbbbbbbbb/x.pdf")
-    assert doc_extractor.sheet_path(tmp_path, changed, "qwen/qwen4-35b-a3b", "auto") != path
+    assert doc_extractor.sheet_path(tmp_path, changed, "qwen/qwen4-35b-a3b", "auto", "medium") != path
     assert doc_extractor.cached_sheet(path, changed) is None
-    assert doc_extractor.sheet_path(tmp_path, doc, "another-model", "auto") != path
+    assert doc_extractor.sheet_path(tmp_path, doc, "another-model", "auto", "medium") != path
+    assert doc_extractor.sheet_path(tmp_path, doc, "qwen/qwen4-35b-a3b", "auto", "high") != path
+    long = "x" * 70
+    assert doc_extractor.sheet_path(tmp_path, doc, long, "auto", "medium") !=         doc_extractor.sheet_path(tmp_path, doc, long, "always", "medium")      # a long model name keeps vision apart
     path.write_text("{not json", encoding="utf-8")
     assert doc_extractor.cached_sheet(path, doc) is None
 

@@ -17,8 +17,8 @@ import stat
 import threading
 import time
 import uuid
-from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -64,6 +64,7 @@ class _Run:
         self.gate_notes: list[str] = []
         self.code_retries = 0
         self.verify_loops = 0
+        self.background: list[Future] = []     # model calls left running (a spare code draft)
 
     # --- progress and timing -------------------------------------------------------------------------------
 
@@ -182,7 +183,7 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
             for key in dict.fromkeys((d, ws.doc_alias(d, settings.privacy))):    # below 'full' it knows doc1
                 source_labels |= {key: name, key + Path(name).suffix.lower(): name, key + Path(name).suffix: name}
 
-    documents = _text_documents(run, plan) if hard else {}
+    documents = _text_documents(run, plan)     # rules and definitions: every question that selects them
     run.event("difficulty", hard=hard, verdict_type=plan.expected_verdict_type,
               sources=len(plan.selected_datasets) + len(plan.selected_documents), text_documents=list(documents))
 
@@ -231,7 +232,8 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
         run.verify_loops += 1
         run.timings["verify"].retries += 1
         run.status("verify", "running", seconds, label=f"Fixing what the check found (loop {run.verify_loops})")
-        unsaved = verifier.unsaved_numbers(gate, result.computed_values, mask=sorted(entities))
+        unsaved = verifier.unsaved_numbers(gate, result.computed_values, facts=facts, stdout=result.stdout,
+                                           mask=sorted(entities))
         if (not audit_ok and audit_critique) or unsaved:
             # the code is wrong, or it did not save a number the answer needs: fix it, run it, write again
             critique = "\n\n".join(([audit_critique] if not audit_ok and audit_critique else [])
@@ -319,10 +321,14 @@ def _checked_clarification(question: str, asked_back: str, catalog: str) -> str:
             "so I analyse the right data.")
 
 
+def _sheet_effort(run: _Run) -> str:
+    return "high" if run.settings.agents["extractor"].effort == "high" else run.settings.sheet_effort
+
+
 def _sheet_file(run: _Run, doc_id: str) -> Path:
     cfg = run.settings.agents["extractor"]
     return doc_extractor.sheet_path(run.workspace.store.root / "fact_sheets", run.workspace.docs[doc_id],
-                                    cfg.model, cfg.vision)
+                                    cfg.model, cfg.vision, _sheet_effort(run))
 
 
 def _indexed_facts_text(run: _Run) -> str:
@@ -343,7 +349,7 @@ def _indexed_facts_text(run: _Run) -> str:
                          + (f", ... ({len(keys)} in all)" if len(keys) > 80 else ""))
     if not lines:
         return ""
-    return ("\n\nINDEXED DOCUMENT FACTS (read earlier; every fact of a selected document reaches the code):\n"
+    return ("\n\nINDEXED DOCUMENT FACTS (read earlier; the keys the plan writes reach the code):\n"
             + "\n".join(lines))
 
 
@@ -358,18 +364,32 @@ def _sheets_allowed(run: _Run) -> bool:
 def _submit_sheet_parts(run: _Run, pool: ThreadPoolExecutor, doc_ids: list[str]) -> list[tuple[str, Future]]:
     ws, settings = run.workspace, run.settings
     cfg = settings.agents["extractor"]
-    effort = "high" if cfg.effort == "high" else settings.sheet_effort
+    effort = _sheet_effort(run)
     return [(doc_id, pool.submit(doc_extractor.read_sheet_part, run.clients["extractor"], ws.docs[doc_id], part,
                                  ws.store, vision=cfg.vision, effort=effort,
                                  shown_name=_shown_doc_name(ws, doc_id, settings.privacy)))
             for doc_id in doc_ids for part in doc_extractor.sheet_parts(ws.docs[doc_id])]
 
 
-def _save_sheets(run: _Run, doc_ids: list[str], futures: list[tuple[str, Future]]) -> dict[str, list[ExtractedFact]]:
-    """Collect the parts of each document's sheet, in page order, and cache the sheet."""
-    results = [(doc_id, future.result()) for doc_id, future in futures]
+def _save_sheets(run: _Run, doc_ids: list[str], futures: list[tuple[str, Future]], *,
+                 skip_failed: bool = False) -> dict[str, list[ExtractedFact]]:
+    """Collect the parts of each document's sheet, in page order, and cache the sheet. With skip_failed, a
+    document a model call failed on gets no sheet (it is read again when a plan selects it); else the error stops
+    the run, as a failed document reading always has."""
+    results, failed = [], set()
+    for doc_id, future in futures:
+        try:
+            results.append((doc_id, future.result()))
+        except LLMError as exc:
+            if not skip_failed:
+                raise
+            if doc_id not in failed:
+                run.event("fact_sheet", doc_id=doc_id, built=False, error=str(exc)[:300])
+            failed.add(doc_id)
     sheets = {}
     for doc_id in doc_ids:
+        if doc_id in failed:
+            continue
         parts = [result for d, result in results if d == doc_id]
         sheet = doc_extractor.unique_keys([f for doc_facts, _ in parts for f in doc_facts])
         dropped = [n for _, notes in parts for n in notes]
@@ -397,8 +417,8 @@ def _index_documents(run: _Run) -> None:
     run.status("plan", "running", label=f"Reading {len(missing)} new document(s) once, for all their facts")
     t0 = time.perf_counter()
     with ThreadPoolExecutor(max_workers=max(1, run.settings.max_doc_workers)) as pool:
-        _save_sheets(run, missing, _submit_sheet_parts(run, pool, missing))
-    run.timed("documents", "extractor", time.perf_counter() - t0)
+        _save_sheets(run, missing, _submit_sheet_parts(run, pool, missing), skip_failed=True)
+    run.timed("documents", "extractor", time.perf_counter() - t0, effort=_sheet_effort(run))
 
 
 def _sheet_facts(plan: InvestigationPlan, doc_id: str, sheet: list[ExtractedFact], hard: bool) -> list[ExtractedFact]:
@@ -462,7 +482,7 @@ def _read_documents(run: _Run, plan: InvestigationPlan, *, hard: bool = False) -
     facts = doc_extractor.unique_keys(targeted + [f for f in from_sheets
                                                   if not any(doc_extractor.same_fact(f, t) for t in targeted)])
     seconds = time.perf_counter() - t0
-    run.timed("documents", "extractor", seconds)
+    run.timed("documents", "extractor", seconds, effort=_sheet_effort(run) if to_index else None)
     shown = len(set(readable) | {t.doc_id for t in tasks})
     label = (f"Read {len(reading)} document(s): {len(facts)} facts" if reading
              else f"{len(facts)} facts from {shown} indexed document(s)")
@@ -508,10 +528,10 @@ def _write_facts(data_dir: Path, facts: list[ExtractedFact]) -> None:
     os.chmod(path, stat.S_IREAD)
 
 
-UNSAVED_CRITIQUE = ("The answer needs these numbers, but the script saved none of them as a value of its own (they "
-                    "are missing, or only inside a text or list), so they cannot be checked. Save each one under its "
-                    "own lower_snake_case key in save_values (a number, or a date as text) and keep the rest of the "
-                    "script as it is: ")
+UNSAVED_CRITIQUE = ("The answer needs these values, which the script computed but saved only inside a text or list, "
+                    "or only printed, so they cannot be checked. Save the variable each one is computed in under its "
+                    "own lower_snake_case key in save_values (a number, or a date as text); never type a number in. "
+                    "Keep the rest of the script as it is: ")
 HARD_SOURCES = 4     # a question that needs this many sources joins several files: the code gets more thought
 HARD_DRAFTS = 2       # scripts written at once for a hard question; the first that runs is kept
 
@@ -525,13 +545,42 @@ def _is_hard(plan: InvestigationPlan) -> bool:
 
 def _text_documents(run: _Run, plan: InvestigationPlan) -> dict[str, str]:
     """The selected text documents (staged path -> full text) when together they are short enough to read in
-    full. Not at 'schema' with a cloud code writer: there document text stays on this computer."""
+    full. A cloud code writer gets them only where the pages already go to a cloud document reader (a cloud reader,
+    not at 'schema'): a document a local reader keeps on this computer stays there."""
     ws, settings = run.workspace, run.settings
-    if settings.privacy == "schema" and not settings.agents["coder"].is_local:
+    pages_leave = settings.privacy != "schema" and not settings.agents["extractor"].is_local
+    if not settings.agents["coder"].is_local and not pages_leave:
         return {}
     docs = [d for d in plan.selected_documents if d in ws.docs and ws.docs[d].kind == "text"]
     texts = {ws.staged_path(d, settings.privacy): "".join(ws.docs[d].pages) for d in docs}
     return texts if 0 < sum(len(t) for t in texts.values()) <= settings.max_text_doc_chars else {}
+
+
+def _drafts(run: _Run, coder: LLMClient, ask: dict, n: int) -> Iterator[str]:
+    """The scripts of one round, in the order they arrive. n > 1 are written at once: a draft whose model call
+    fails is skipped while another may still arrive (the first error is raised if none does), and one still being
+    written when an earlier draft has run is left to finish in the background (the run waits for it before it
+    records its cost, in _finalize)."""
+    if n == 1:
+        yield code_analyst.generate(coder, **ask)
+        return
+    pool = ThreadPoolExecutor(max_workers=n)
+    futures = [pool.submit(code_analyst.generate, coder, **ask) for _ in range(n)]
+    pool.shutdown(wait=False)
+    run.background.extend(futures)
+    error: LLMError | None = None
+    arrived = 0
+    for future in as_completed(futures):
+        try:
+            script = future.result()
+        except LLMError as exc:
+            error = error or exc
+            run.event("draft_failed", error=str(exc)[:300])
+            continue
+        arrived += 1
+        yield script
+    if not arrived and error is not None:
+        raise error
 
 
 def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, facts: list[ExtractedFact],
@@ -540,14 +589,16 @@ def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, fact
               hard: bool = False) -> tuple[str, SandboxResult, int]:
     """Write (or fix) the script and run it; on failure feed the error back. max_code_retries caps the repairs of
     the whole run (audit loops do not reset it); effort escalates to 'high' from the run's second repair on. A hard
-    question starts at 'medium' instead of 'low', and each round writes two scripts at once: the first that runs is
-    kept, so one slip in a long script does not cost a repair round."""
+    question starts at 'medium' instead of 'low', and with a cloud coder each round writes two scripts at once (see
+    _drafts): the first that runs is kept, so one slip in a long script does not cost a repair round."""
     settings = run.settings
     coder = run.clients["coder"]
     base_effort = settings.agents["coder"].effort
     if hard and base_effort in ("minimal", "low"):
         base_effort = "medium"
-    drafts = HARD_DRAFTS if hard else 1
+    drafts = 1
+    if hard:
+        drafts = settings.hard_drafts or (1 if settings.agents["coder"].is_local else HARD_DRAFTS)
     code, error = previous_code, None
     result: SandboxResult | None = None
     run.status("analysis", "running", label="Writing and running the analysis code" if critique is None
@@ -559,21 +610,15 @@ def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, fact
         ask = dict(question=run.question, plan=plan, catalog=catalog, files=files, facts=facts,
                    previous_code=code if (error or critique) else None, error=error, critique=critique,
                    effort=effort, documents=documents)
-        if drafts == 1:
-            scripts = [code_analyst.generate(coder, **ask)]
-        else:
-            with ThreadPoolExecutor(max_workers=drafts) as pool:
-                scripts = [f.result() for f in [pool.submit(code_analyst.generate, coder, **ask)
-                                                for _ in range(drafts)]]
-        llm_seconds = time.perf_counter() - t0
         failed: tuple[str, SandboxResult] | None = None
-        for draft, script in enumerate(scripts, start=1):
+        mark = t0       # the model time of a draft is the wait for it after the previous one ran
+        for draft, script in enumerate(_drafts(run, coder, ask, drafts), start=1):
+            llm_seconds = time.perf_counter() - mark
             attempt += 1
             out_dir = run.run_dir / f"attempt_{attempt:02d}"
             result = sandbox.execute(script, data_dir, out_dir, timeout_sec=settings.sandbox_timeout_sec,
                                      cache_dir=run.run_dir / ".mpl")
             run.timed("analysis", "coder", llm_seconds + result.duration_sec, effort=effort)
-            llm_seconds = 0.0
             run.event("sandbox", attempt=attempt, draft=draft, effort=effort, success=result.success,
                       error=result.error, seconds=round(result.duration_sec, 3), stdout=result.stdout[-2000:],
                       stderr=result.stderr[-2000:])
@@ -581,6 +626,7 @@ def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, fact
                 out_dir.mkdir(parents=True, exist_ok=True)
                 (out_dir / "analysis.py").write_text(script, encoding="utf-8")
             code = script
+            mark = time.perf_counter()
             if result.success:
                 break
             failed = failed or (script, result)     # the first draft's failure is the one fed back
@@ -640,6 +686,7 @@ def _response(run: _Run, status: str, title: str, summary: str, action: str | No
 
 
 def _finalize(run: _Run, draft: dict, question_id: str | None) -> AnalystResponse:
+    wait(run.background)     # a spare draft still being written: its cost belongs to this run
     t0 = time.perf_counter()
     run.status("finalize", "running")
     settings, meter = run.settings, run.meter
@@ -660,6 +707,7 @@ def _finalize(run: _Run, draft: dict, question_id: str | None) -> AnalystRespons
         sources_used=sources, est_local_cost_chf=settings.est_cost_chf, llm_calls=meter.llm_calls,
         api_cost_usd=round(meter.cost_usd, 6) if meter.cost_usd is not None else None,
         models={role: cfg.label for role, cfg in settings.agents.items()},
+        fact_sheets=settings.fact_sheets,
         gate_notes=list(dict.fromkeys(run.gate_notes)),
         model_notes=list(dict.fromkeys(note for client in run.clients.values() for note in getattr(client, "downgrades", []))),
         error=error)

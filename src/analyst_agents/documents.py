@@ -32,6 +32,7 @@ PROFILE_VERSION = 1           # raise when _table changes: a table or JSON file 
 _BLANK_LINES = re.compile(r"\n[ \t]*\n(?:[ \t]*\n)*")
 _HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)", re.MULTILINE)
 _STORE_LOCK = RLock()
+_RENDER_LOCK = RLock()
 
 
 def _slug(text: str) -> str:
@@ -88,9 +89,15 @@ def _table(frame: pd.DataFrame, sheet: str | None = None) -> TableInfo:
             unique = dict.fromkeys(str(value) for value in values)
             examples = [value[:80] for value in list(unique)[:3]]
         n_empty = sum(1 for value in values if (isinstance(value, (list, str)) and len(value) == 0))
-        items = (item for value in values for item in (value if isinstance(value, list) else [value])) if is_list \
-            else iter(values)
-        distinct = list(dict.fromkeys(str(item) for item in items))
+        if is_list:
+            items = (item for value in values for item in (value if isinstance(value, list) else [value]))
+        else:
+            try:
+                items = iter(values.unique())       # hashing first: a large table is not turned into text cell by cell
+            except TypeError:
+                items = iter(values)
+        # an empty text, like an empty list, is counted in n_empty and is not a value
+        distinct = list(dict.fromkeys(str(item) for item in items if not (isinstance(item, str) and not item)))
         few = len(distinct) <= MAX_PROFILE_VALUES and all(len(value) <= 80 for value in distinct)
         columns.append(ColumnInfo(name=str(name), dtype=dtype, n_missing=len(series) - len(values),
                                   examples=examples, n_empty=n_empty, n_distinct=len(distinct),
@@ -278,15 +285,17 @@ class DocumentStore:
             raise ValueError(f"document {doc_id!r} is not a PDF")
         return self.root / record.stored_path
 
+    # MuPDF is not thread-safe and documents are read in parallel: one rendering at a time (pages without a text
+    # layer only, so this is rarely contended)
     def render_page_png(self, doc_id: str, page: int, dpi: int = 150) -> bytes:
-        with pymupdf.open(self._pdf_path(doc_id)) as pdf:
+        with _RENDER_LOCK, pymupdf.open(self._pdf_path(doc_id)) as pdf:
             if not 1 <= page <= len(pdf):
                 raise IndexError(f"page {page} is out of range")
             return pdf[page - 1].get_pixmap(matrix=pymupdf.Matrix(dpi / 72, dpi / 72)).tobytes("png")
 
     def render_pages_b64(self, doc_id: str, pages: list[int], dpi: int = 150, max_pages: int = 4) -> list[str]:
         rendered = []
-        with pymupdf.open(self._pdf_path(doc_id)) as pdf:
+        with _RENDER_LOCK, pymupdf.open(self._pdf_path(doc_id)) as pdf:
             matrix = pymupdf.Matrix(dpi / 72, dpi / 72)
             for page in pages:
                 if len(rendered) >= max_pages:
@@ -304,3 +313,9 @@ class DocumentStore:
                 stored.unlink(missing_ok=True)
                 if stored.parent.exists() and not any(stored.parent.iterdir()):
                     stored.parent.rmdir()
+                # the document's cached fact sheets (named by its content), unless another document has that content
+                prefix, kept = stored.parent.name, {record.sha256 for record in self.list()}
+                if re.fullmatch(r"[0-9a-f]{16}", prefix):
+                    for sheet in (self.root / "fact_sheets").glob(f"{prefix}*.json"):
+                        if sheet.name.split("_")[0] not in kept:
+                            sheet.unlink(missing_ok=True)

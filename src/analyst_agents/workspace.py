@@ -6,8 +6,9 @@ Two views of the same selection:
     masked  as full, but sample values and categories only as shapes, file names only as their type, no
             document text, no dataset descriptions, no import intent. Record labels (sensor ids, halls) stay
             readable: they are what a manager names in a question, like column names (a documented trade-off).
-            This is the catalog only: at 'masked' a cloud Agent 2 still reads the ticked documents' pages
-            (orchestrator; run locally or at 'schema' to keep them in).
+            This is the catalog only: at 'masked' a cloud Agent 2 still reads the ticked documents' pages, and
+            a cloud Agent 3 then gets short selected text documents in full (orchestrator; run locally or at
+            'schema' to keep them in).
     schema  names, columns, units, periods and counts only: no values, shapes, record labels, file names,
             descriptions or document titles.
   Dataset ids are always sent: the agents refer to sources by them. A doc_id is built from the file's name, so

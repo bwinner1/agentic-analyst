@@ -184,6 +184,7 @@ class AuditRecord(Record):
     llm_calls: int = 0
     api_cost_usd: float | None = None   # token cost at the configured price, when the price is known
     models: dict[str, str] = Field(default_factory=dict)   # agent role -> "backend:model@effort"
+    fact_sheets: bool | None = None    # documents read once for all their facts (None: a record from before them)
     gate_notes: list[str] = Field(default_factory=list)    # why a gate failed, per loop
     model_notes: list[str] = Field(default_factory=list)   # what a model server made the run change (format or
                                                            # effort stepped down, a reply cut off and retried)

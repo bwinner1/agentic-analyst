@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 
+from analyst_agents import orchestrator
 from analyst_agents.agents import code_analyst, doc_extractor, planner, verifier
 from analyst_agents.schemas import DocExtractionResult, InvestigationPlan, VerifierOutput
 
@@ -23,8 +24,11 @@ HERO_AND_DABSTEP = [
 
 
 def _model_facing_text() -> str:
-    prompts = [planner.SYSTEM, planner.CLARIFY_ALLOWED, planner.CLARIFY_FORBIDDEN, doc_extractor.SYSTEM,
-               code_analyst.SYSTEM, code_analyst.EXAMPLE, verifier.SYSTEM]
+    # Every module-level string constant of the agents and the orchestrator, so a new prompt is covered without
+    # being listed here (the engine's own model-facing text is all in such constants).
+    modules = (planner, doc_extractor, code_analyst, verifier, orchestrator)
+    prompts = [value for module in modules for name, value in vars(module).items()
+               if name.isupper() and isinstance(value, str)]
     schemas = [json.dumps(model.model_json_schema(), ensure_ascii=False)
                for model in (InvestigationPlan, DocExtractionResult, VerifierOutput)]
     return "\n".join(prompts + schemas)

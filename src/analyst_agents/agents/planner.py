@@ -24,9 +24,9 @@ Rules:
 - doc_tasks: one entry per pdf or text document whose facts are needed (limits, amounts, dates, claim numbers). Ask plain
   questions and give lower_snake_case target_keys that end in the unit when there is one (_c, _bar, _eur, _min, _days).
   Attached tables and JSON files are read by the code, so they get no doc_task, but select them in selected_documents.
-- When the catalog lists INDEXED DOCUMENT FACTS, every fact of a selected document reaches the code: give that
-  document a doc_task only for a fact its list does not hold. In analysis_steps name only the listed keys the
-  question needs (the code sees all of them anyway).
+- When the catalog lists INDEXED DOCUMENT FACTS, write in analysis_steps every listed key the question needs, as
+  it is spelled there: the keys you write are the facts that reach the code. Give a document a doc_task only for a
+  fact its list does not hold.
 - Keep the plan focused on what the question needs: at most 8 analysis_steps and at most 4 questions per document.
 - analysis_steps: short, ordered, concrete steps that name the files' columns (from the catalog), the filters
   (entity, period), joins and aggregates. Include saving every number the answer needs and drawing one chart when the

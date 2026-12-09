@@ -295,11 +295,64 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D47. Neon's review of the context-depth branch (docs/reviews/context_depth_review.md, FAIL: 2 BLOCKING,
+    7 IMPORTANT, 5 MINOR; MERGE: not yet). Every finding was checked against the code; all were real except where
+    noted. Fixed:
+    - B1 (benchmark leak): the fact-sheet prompt's example keys are now from another domain (inlet pressure,
+      shipment reference). The leak test now reads every upper-case string constant of the agents and the
+      orchestrator, so a new prompt cannot be missed again; it fails on the old prompt. SHEET_VERSION 2 drops the
+      sheets read with the old prompt.
+    - B2 (the unsaved-number route): a failed claim goes to the code writer only when its number is a rounding of a
+      number the code wrote into a saved text or list, or printed. A number found nowhere (a misreading or a
+      miscalculation), one a key or a document fact holds, or a key that holds another single value goes back to
+      the writer. The critique names the claim and where the number is, never the number, and says to save the
+      variable it was computed in, never to type a number in. Percent keys are compared as percent. Test: a
+      writer's wrong number goes to the writer, and the code writer is not called again.
+    - I2: the planner prompt said every fact reaches the code (true only of the first version). It now says the
+      keys the plan writes are the facts that reach the code.
+    - I3: one draft's failed model call no longer stops the run while the other can arrive; drafts run in the order
+      they arrive; a spare draft still being written is left running, and the run waits for it before recording its
+      cost. A local coder writes one draft unless ANALYST_HARD_DRAFTS says otherwise (one GPU may serve two
+      requests one after the other; not measured). Agreed: this is not step 5's self-consistency (D46 corrected).
+    - I4, partly: short text documents go in full to every question that selects them, not only hard ones. The
+      agreed step 3 never tied them to hard questions; the evidence for the tiers concerned PDF fact sheets (Track A
+      has no text documents), while DABStep's fee errors concern manual.md's rules. The hard criteria themselves are
+      unchanged: there is no measurement to choose others by.
+    - I5: the cache name holds the reading effort, and the model's name as a hash, not cut text; the version is
+      checked; on Windows a sheet another run has open is retried, and if another run wrote a valid sheet meanwhile
+      it is kept. I6: before planning, a document whose reading fails is skipped (event) and read again only if a
+      plan selects it; a page over MAX_DOC_CHARS is left out of a sheet, as the question-time reader leaves it out.
+    - I7: D46 corrected (step 5 is a crash fallback; Track A behind over all versions, one ahead in the final two
+      repetitions, named per engine because Neon read the medians reversed; what is unmeasured; the contamination).
+    - M1: a doc_task fact and a sheet fact with the same key and number are one fact. M2: the documents stage
+      records the sheet effort. M3: page rendering under a lock (MuPDF is not thread-safe); profiling hashes before
+      turning values into text (150,000 rows in 0.33 s); an empty text, like an empty list, is counted as empty
+      and not listed as a value; removing a document removes its cached sheets unless another document has the
+      same content. M4: `"k" in FACTS` no longer counts as reading every fact; a computed key, an alias or FACTS
+      passed whole does. M5: the two-draft test is deterministic and checks the crashing draft ran first; the
+      audit record keeps fact_sheets and the Track A runner's --resume refuses rows made with the other setting.
+    Not changed, with reasons (for the next round to check):
+    - I1.2, indexing before planning: kept. The workspace is the documents the user ticked for the question
+      (app/pages/3_Discuss.py), and the workspace docstring already said "at 'masked' a cloud Agent 2 still reads
+      the ticked documents' pages". What changed is that the planner's sub-selection no longer limits which ticked
+      documents are read once; the engine doc said "selected" and now says this.
+    - I1.3, sheet keys at 'masked' and privacy not in the cache key: kept. Keys are names, like the column names the
+      catalog shows at 'masked'; the model that wrote them had read the whole document; no key goes to a cloud
+      planner at 'schema'. Re-reading a document per privacy level would send it again for no protection.
+    - I1.1, quotes: kept for the code writer at every level. The verifier model already received every fact with
+      its quote at every level before this branch (documented); the code writer now gets the same. Changed instead:
+      full document text goes to a cloud code writer only with a cloud extractor, not at 'schema' (before, a local
+      extractor with a cloud code writer at 'masked' would have sent it). Docs and the workspace docstring updated.
+    - B2(b): when the code is asked to save a number, the writer gets no notes, as after any audit critique: the
+      new run gets a fresh answer, and max_verify_loops bounds a repeat.
+    The branch measurements in D46 predate these changes and the clean prompt; they are to be repeated when
+    credits allow. Windows and Linux suites run after the fixes.
 D46. Context depth (branch context-depth, 9 Dec 2026), after the user's observation that the system "doesn't get
     all the facts" and the design discussion with Neon (docs/reviews/improvements_discussion_neon.md). The user
     approved the proposals, provided "the normal mode isn't made that much slower", and noted that the company runs
     local models (the cloud API is for the demo), so the privacy limits below matter for cloud use.
-    Built (steps 1-3 and 5 of the agreed order; step 6, a learned helper library, not started):
+    Built (steps 1-4 of the agreed order, and step 5 only as a crash fallback: the discussion's step 5 compares the
+    answers of two scripts, this keeps the first that runs; step 6, a learned helper library, not started):
     - Fact sheets: each pdf/text document is read once for every fact it states (parts of at most 8,000 characters,
       extractor effort medium, every fact quote-checked as before) and cached by SHA-256 + reader model + vision
       mode (store/fact_sheets). New documents of the workspace are indexed before planning (at most 16 calls; else
@@ -327,14 +380,19 @@ D46. Context depth (branch context-depth, 9 Dec 2026), after the user's observat
       85 °C, 5.0 G RMS reaching the code) 40% -> 100%; answered 6/15 -> 8/10, median 209 s -> 133 s (version
       before the two tiers; Q01/Q09 are hard questions, so the tiers do not change their path). Four more runs of
       the final version: 2/4. Both engines' remaining failures are verify loops that do not converge.
-    - 'full', Track A: six repetitions of the suite, base 52/60 (1 wrong answer shown, 7 withheld) vs branch 49/60
-      (5 wrong shown, 6 withheld) over all branch versions; final version (reps 5-6) 16/20 vs 15/20, median 37 s vs
-      48 s (Q01-Q09). Q06 fails the scorer's stated-count rule on the branch in 5 of 6 runs although the answer is
+    - 'full', Track A: six repetitions of the suite. Over all branch versions the branch is behind: base 52/60
+      (1 wrong answer shown, 7 withheld), branch 49/60 (5 wrong shown, 6 withheld). Final version (reps 5-6): base
+      15/20 (1 wrong shown, 4 withheld, median 48 s on Q01-Q09), branch 16/20 (1 wrong shown, 3 withheld, median
+      37 s). Two repetitions are too few to call a difference either way. Q06 fails the scorer's stated-count rule on the branch in 5 of 6 runs although the answer is
       right in substance ("only one job qualifies: WO-9041"): the writer spells the count out. The scorer was not
       changed.
-    - Not measured: DABStep on the branch; OpenRouter credits ran out (HTTP 402) during the runs.
-    Not merged into agentic-import yet: the evidence favours the branch at 'masked' and is even at 'full', but
-    DABStep is unmeasured and the published results were made with the old engine.
+    - Not measured: DABStep on the branch; token cost; the one-time cost of indexing; questions that are not hard
+      at 'masked'; latency with a local model. OpenRouter credits ran out (HTTP 402) during the runs.
+    - CONTAMINATION (found by Neon, D47): every branch run above used a fact-sheet prompt whose example keys
+      included max_operating_temp_c and claim_number, names from the Sensor Hero Case (D24 forbids them). The leak
+      test did not cover that prompt. All branch numbers above must be measured again with the clean prompt.
+    Not merged into agentic-import yet: the evidence favours the branch at 'masked' (but is contaminated), is mixed
+    at 'full', and DABStep is unmeasured; the published results were made with the old engine.
 D45. The plan against the merged UI (plan re-read in full on 8 Dec 2026, after the merge):
     - Non-negotiable 6 says not to break app/pages/1_Import.py and 2_Datasets.py. Batu's branch deleted them and
       moved import (drop zone, background imports, assumptions you can change) and datasets (chart, data, CSV

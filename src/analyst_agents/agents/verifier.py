@@ -60,9 +60,13 @@ BADGE_CONFLICTS = {"REJECTED": {"CLAIM CONFIRMED"}, "CONFIRMED": {"CLAIM REJECTE
 
 
 def facts_used(code: str) -> set[str] | None:
-    """The FACTS keys the script reads (FACTS["k"], FACTS.get("k")), or None when it reads them all (a loop over
-    FACTS) and so uses every one."""
-    if re.search(r"FACTS\s*\.\s*(?:items|values|keys)\s*\(|\bin\s+FACTS\b|\(\s*FACTS\s*\)", code or ""):
+    """The FACTS keys the script reads (FACTS["k"], FACTS.get("k")), or None when it may read them all or by a key
+    it computes: a loop over FACTS, FACTS passed whole to a function, unpacked or bound to another name. A test
+    such as `"k" in FACTS` reads nothing."""
+    whole = (r"FACTS\s*\.\s*(?:items|values|keys)\s*\(|\bfor\b[^\n:]*?\bin\s+FACTS\b|\(\s*FACTS\s*[,)]"
+             r"|,\s*FACTS\s*[,)]|\*\*\s*FACTS\b|=\s*FACTS\s*(?:$|[^\s\[.])|FACTS\s*\[\s*[^\"'\s]"
+             r"|FACTS\s*\.\s*get\s*\(\s*[^\"'\s]")
+    if re.search(whole, code or "", re.M):
         return None
     return set(re.findall(r"FACTS\s*(?:\[|\.\s*get\s*\()\s*[\"']([^\"']+)[\"']", code or ""))
 
@@ -455,22 +459,45 @@ def check_claims(output: VerifierOutput, *, computed_values: dict, facts: list[E
     return GateResult(passed=not notes, claims=claims, notes=list(dict.fromkeys(notes)))
 
 
-def unsaved_numbers(gate: GateResult, computed_values: dict, mask=()) -> list[str]:
-    """The numbers and dates the answer states that no computed value holds on its own: the key it cites is
-    missing or holds a text or list, and no other key holds the value. The writer cannot cite these, so the code
-    must save each under a key of its own. A key that holds a single other value is the writer's misreading."""
-    values = [v for k, v in computed_values.items() if not str(k).startswith("_")]
+def unsaved_numbers(gate: GateResult, computed_values: dict, *, facts=(), stdout: str = "",
+                    mask=()) -> list[str]:
+    """The failed claims whose number or date the code computed but saved only inside a text or list, or only
+    printed: no key holds it on its own, so the writer cannot cite it and the code must save it. Returned as
+    "label (where it is)", without the value, so the code saves what it computed and does not type a number in.
+    A claim needs that evidence: a number found nowhere in the results (a misreading or a miscalculation), one a
+    key or a document fact holds, or a key that holds a single other value, is the writer's to fix."""
+    keyed = {k: v for k, v in computed_values.items() if not str(k).startswith("_")}
+    texts = {k: (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, default=str))
+             for k, v in keyed.items() if isinstance(v, (str, list))}
     out = []
     for claim in gate.claims:
         if claim.passed or claim.kind != "code_computed":
             continue
-        cited = computed_values.get(claim.source_key)
-        if claim.source_key in computed_values and not isinstance(cited, (str, list)):
-            continue
-        if any(_matches(claim.shown_value, value, mask=mask)[0] for value in values):
-            continue        # another key holds it: the writer named the wrong key
-        out.append(f"{claim.label} ({claim.shown_value})")
+        if claim.source_key in keyed and claim.source_key not in texts:
+            continue        # the key holds a single other value: the writer misread it
+        if any(_matches(claim.shown_value, v, percent_unit=_percent_key(k, computed_values), mask=mask)[0]
+               for k, v in keyed.items()):
+            continue        # a key holds it: the writer named the wrong key
+        if any(_matches(claim.shown_value, f.numeric_value if f.numeric_value is not None else f.value,
+                        mask=mask)[0] for f in facts):
+            continue        # a document fact: cite it as one
+        where = [f"inside {k}" for k, text in texts.items() if _written_in(claim.shown_value, text, mask)]
+        if not where and stdout and _written_in(claim.shown_value, stdout, mask):
+            where = ["printed only"]
+        if where:
+            out.append(f"{claim.label} ({', '.join(where[:3])})")
     return list(dict.fromkeys(out))
+
+
+def _written_in(shown: str, text: str, mask) -> bool:
+    """`shown` holds exactly one number or date, and `text` writes it (a number rounded to the precision `shown`
+    writes it with)."""
+    numbers, dates = number_tokens(shown, mask=mask), date_tokens(shown)
+    if len(numbers) + len(dates) != 1:
+        return False
+    if dates:
+        return bool(date_tokens(text)) and _dates_backed(shown, text)
+    return any(matches_number(numbers[0], h.value) for h in number_tokens(text, mask=mask))
 
 
 def render_claims(claims: list[VerifiedClaim]) -> str:
