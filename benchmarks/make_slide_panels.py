@@ -2,7 +2,7 @@
 
     python benchmarks/make_slide_panels.py       # writes benchmarks/results/figures/slide_panels/*.png
 
-Each chart fills the lower part of one card in a 2 x 2 grid on a 16:9 slide (about 415 x 128 pt), so its text is
+Each chart fills the lower part of one card in a 2 x 2 grid on a 16:9 slide (about 415 x 140 pt), so its text is
 set in slide points (Arial, as the deck) and the card's surface colour. The card's own text says what it shows.
 Reads the same committed results as make_figures.py.
 """
@@ -20,7 +20,7 @@ from make_figures import plt, Rectangle  # noqa: E402
 
 OUT = mf.OUT / "slide_panels"
 CARD = "#f5f5f5"                              # the deck's card fill
-SIZE = (415 / 72, 128 / 72)                   # inches: one card's chart area
+SIZE = (415 / 72, 140 / 72)                   # inches: one card's chart area
 TEXT = 8.5                                    # pt, as the deck's small text
 
 plt.rcParams.update({"font.family": ["Arial", "Segoe UI Symbol", "DejaVu Sans"], "font.size": TEXT,
@@ -100,37 +100,74 @@ def accuracy_panel() -> None:
 
 
 def cost_panel() -> None:
+    """Figure 08 at card size: the API bill (measured) and each hosting estimate split into what it includes."""
     options, _ = mf._cost_options()
-    labels = {"tier1": "Pilot workstation (RTX 5090)", "tier2": "Own server (L40S)",
-              "tier3": "Rented private Swiss GPU"}
-    fig = _panel()
-    ax = fig.add_axes([0.37, 0.2, 0.55, 0.56])
-    longest = max(o["total"] for o in options)
-    ax.set_xlim(0, longest * 1.25)
-    ax.set_ylim(len(options) - 0.5, -0.5)
-    thick = mf._thickness(ax, 13, "y")
-    gap = mf._thickness(ax, 2, "x")
-    for i, o in enumerate(options):              # the same parts as figure 08
+    spend = json.loads((mf.RESULTS / "api_spend.json").read_text(encoding="utf-8"))
+    cloud = (spend["usd_after"] - spend["usd_before"]) / spend["answers"]
+    questions = int(float(options[0]["questions_per_year"]))
+    names = {"tier1": "Pilot workstation (RTX 5090)", "tier2": "Own server (L40S)", "tier3": "Rented Swiss GPU"}
+    machines = {"tier1": "Computer", "tier2": "Server"}
+
+    def contents(o: dict) -> tuple[str, str]:
+        hardware, setup = float(o["hardware_chf"]), float(o["setup_chf"])
+        running = float(o["running_chf_per_year"])
+        once = ([f"{machines[o['option']]} CHF {hardware:,.0f}"] if hardware else []) + [f"setup CHF {setup:,.0f}"]
+        first = " · ".join(once)
+        second = (f"Rent CHF {running / 12:,.0f} a month" if o["running_kind"] == "rent"
+                  else f"CHF {running:,.0f} a year to run")
+        return first[0].upper() + first[1:], second
+
+    rows = [("Cloud API", (f"Billed for {spend['answers']} answers", ""),
+             [(cloud, mf.NEUTRAL)], f"USD {cloud:.3f}", f"measured, about USD {cloud * questions:,.0f} a year")]
+    for o in options:
         parts = [(o["parts"][key], color) for key, _, color in mf.COST_PARTS if o["parts"][key]]
-        start = 0.0
+        rows.append((names[o["option"]], contents(o), parts, f"CHF {o['total']:.2f}", f"CHF {o['per_year']:,.0f} a year"))
+
+    width_pt, height_pt = SIZE[0] * 72, SIZE[1] * 72
+    fig = _panel()
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_axis_off()
+    ax.set_xlim(0, width_pt)
+    ax.set_ylim(height_pt, 0)                     # laid out in slide points, top down
+    small, tiny = TEXT - 1, TEXT - 2
+    label_right, bar_left, top, bottom = 150.0, 156.0, 16.0, height_pt - 13
+    longest = max(o["total"] for o in options)
+    scale = (width_pt - bar_left - 66) / longest  # points per CHF, leaving room for the totals
+    step = (bottom - top) / len(rows)
+    for tick in range(0, int(longest) + 1):       # recessive grid and the scale under it
+        x = bar_left + tick * scale
+        ax.plot([x, x], [top, bottom], color="#e2e2e2", linewidth=0.6, zorder=0)
+        ax.text(x, bottom + 6, str(tick), ha="center", va="center", fontsize=tiny, color=mf.INK_2)
+    ax.plot([bar_left, bar_left + int(longest) * scale], [bottom, bottom], color=mf.AXIS, linewidth=0.6)
+    for i, (name, (line1, line2), parts, total, note) in enumerate(rows):
+        y = top + (i + 0.5) * step
+        ax.text(label_right, y - 1, name, ha="right", va="bottom", fontsize=small, color=mf.INK)
+        ax.text(label_right, y, f"{line1}\n{line2}".strip(), ha="right", va="top", fontsize=tiny, color=mf.INK_2,
+                linespacing=1.15)
+        start = bar_left
         for k, (value, color) in enumerate(parts):
             outer = k == len(parts) - 1
-            mf._hbar(ax, i, start, value - (0 if outer else gap), thick, color, round_end=outer)
-            start += value
-        ax.text(o["total"] + longest * 0.03, i, f"CHF {o['total']:.2f}", va="center", fontsize=TEXT + 0.5,
-                fontweight="bold", color=mf.INK)
-    ax.set_yticks(range(len(options)), [labels[o["option"]] for o in options], color=mf.INK)
-    ax.set_xticks(range(0, int(longest * 1.25) + 1))
-    ax.set_xlabel("CHF per answer (estimate; hardware and setup spread over 3 years)", labelpad=2)
-    _quiet(ax, "x")
-    items = [(mf.SERIES[0], "Hardware"), (mf.SERIES[1], "Setup"), (mf.SERIES[2], "Power and upkeep"),
-             (mf.SERIES[3], "GPU rent")]
-    starts = [0.03, 0.18, 0.31, 0.56]          # each after the previous label's width
-    for i, (color, label) in enumerate(items):
-        x = starts[i]
-        fig.patches.append(Rectangle((x, 0.875), 0.018, 0.07, facecolor=color, linewidth=0,
-                                     transform=fig.transFigure, figure=fig))
-        fig.text(x + 0.03, 0.91, label, va="center", fontsize=TEXT, color=mf.INK)
+            seg = max(value * scale, 1.5)          # too short to see: drawn as a line
+            ax.add_patch(mf.FancyBboxPatch((start, y - 5), seg - (0 if outer else 1), 10,
+                                           boxstyle=f"round,pad=0,rounding_size={1.5 if outer and seg > 4 else 0}",
+                                           facecolor=color, linewidth=0))
+            if outer and seg > 4:                  # square the end at the baseline side
+                ax.add_patch(Rectangle((start, y - 5), seg - 1.5, 10, facecolor=color, linewidth=0))
+            if seg >= 17:
+                ax.text(start + seg / 2, y, f"{value:.2f}", ha="center", va="center", fontsize=tiny,
+                        fontweight="bold", color="#0b0b0b" if color in (mf.SERIES[3], mf.NEUTRAL) else "#ffffff")
+            start += seg
+        ax.text(start + 4, y - 0.5, total, ha="left", va="bottom", fontsize=TEXT, fontweight="bold", color=mf.INK)
+        ax.text(start + 4, y + 0.5, note, ha="left", va="top", fontsize=tiny, color=mf.INK_2)
+    items = [(color, label.split(",")[0]) for _, label, color in mf.COST_PARTS] + [(mf.NEUTRAL, "API fees")]
+    ax.text(4, 6.5, "CHF per answer:", ha="left", va="center", fontsize=tiny, color=mf.INK_2)
+    renderer = fig.canvas.get_renderer()
+    x = 62.0
+    for color, label in items:                     # each item starts after the previous label's measured width
+        ax.add_patch(Rectangle((x, 3), 7, 7, facecolor=color, linewidth=0))
+        text = ax.text(x + 10, 6.5, label, ha="left", va="center", fontsize=tiny, color=mf.INK)
+        box = text.get_window_extent(renderer)
+        x = ax.transData.inverted().transform((box.x1, box.y0))[0] + 11
     _save(fig, "cost.png")
 
 
