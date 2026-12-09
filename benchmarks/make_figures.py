@@ -332,28 +332,29 @@ def fig_outcomes(rows_a: list[dict], rows_masked: list[dict], table: list[list])
     plt.close(fig)
 
 
-# The best run on each benchmark. Hero Case: clean/full1, the better of the current engine's two runs (10/10).
-# DABStep: run 5, the current engine; it ties run 4 on right answers (9/15) and shows fewer wrong ones (3, not 5).
-# Batu's discussion benchmark: the counts of his 8 Dec run (results/discuss_bench_best.json says where they come from).
-BEST_HERO = TRACK_A_RUNS[0] / "kpi_results.csv"
-BEST_DABSTEP = TRACK_B_RUNS[4][1]
-BEST_DISCUSS = RESULTS / "discuss_bench_best.json"
+# One bar per benchmark, no run picked for its result. Hero Case: both runs of the current engine. DABStep: run 5,
+# the current engine's only run. Batu's discussion benchmark: his 8 Dec run, the only one (results/discuss_bench.json
+# says where the counts come from).
+HERO_RUNS = [run / "kpi_results.csv" for run in TRACK_A_RUNS]
+DABSTEP_CURRENT = TRACK_B_RUNS[4][1]
+DISCUSS_RUN = RESULTS / "discuss_bench.json"
 
 
-def fig_best_runs(table: list[list]) -> None:
+def fig_benchmarks(table: list[list]) -> None:
     kinds = [("correct", "✓ Right", GOOD), ("wrong", "✗ Wrong answer shown", CRITICAL),
              ("withheld", "⏸ Held back for an analyst", WARNING), ("declined", "– Wrongly declined", SERIOUS)]
-    discuss = json.loads(BEST_DISCUSS.read_text(encoding="utf-8"))
-    bars = [("Demo case\n10 questions, 5 departments", _outcomes(_read_csv(BEST_HERO), track_a=True)),
+    discuss = json.loads(DISCUSS_RUN.read_text(encoding="utf-8"))
+    hero = [row for path in HERO_RUNS for row in _read_csv(path)]
+    bars = [(f"Demo case\n10 questions, {len(HERO_RUNS)} runs", _outcomes(hero, track_a=True)),
             (f"Our benchmark\n{discuss['questions']} questions, {discuss['datasets']} public datasets",
              {key: int(discuss[key]) for key, _, _ in kinds}),
-            ("DABStep (public)\n15 tasks on payment data", _outcomes(_read_csv(BEST_DABSTEP), track_a=False))]
+            ("DABStep (public)\n15 tasks on payment data", _outcomes(_read_csv(DABSTEP_CURRENT), track_a=False))]
     kinds = [kind for kind in kinds if any(counts[kind[0]] for _, counts in bars)]
     right = [f"{counts['correct']} of {sum(counts.values())}" for _, counts in bars]
-    fig = _figure(f"Best runs: {', '.join(right[:-1])} and {right[-1]} right",
-                  "The best run on each benchmark, with the paid cloud model (Qwen4 35B-A3B). An answer is shown "
-                  "only when its numbers\nmatch the computed data; otherwise it is held back for an analyst. Demo "
-                  "case and DABStep: 9 Dec, the current version.\nOur benchmark: 8 Dec, the version before it.",
+    fig = _figure(f"Three benchmarks: {', '.join(right[:-1])} and {right[-1]} right",
+                  "With the paid cloud model (Qwen4 35B-A3B). An answer is shown only when its numbers match the "
+                  "computed data; otherwise\nit is held back for an analyst. Demo case: both runs, and DABStep: one "
+                  "run, of the current version on 9 Dec.\nOur benchmark: one run on 8 Dec, the version before it.",
                   height=6.75)
     _legend(fig, [(color, label) for _, label, color in kinds], y=0.72)
     ax = fig.add_axes([0.25, 0.1, 0.56, 0.52])
@@ -380,14 +381,14 @@ def fig_best_runs(table: list[list]) -> None:
                                                            ("declined", "wrongly declined")) if counts[key]]
         ax.text(103, i - 0.08, f"{right[i]} right", va="bottom", fontsize=14, fontweight="semibold", color=INK)
         ax.text(103, i + 0.08, ", ".join(rest) or "none wrong or held back", va="top", fontsize=11.5, color=INK_2)
-        table.extend(["09_best_runs", label.replace("\n", ", "), key, counts[key]] for key, _, _ in kinds)
+        table.extend(["09_benchmarks", label.replace("\n", ", "), key, counts[key]] for key, _, _ in kinds)
     ax.set_yticks(range(len(bars)), [label for label, _ in bars], fontsize=12.5, color=INK)
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
     ax.set_xticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
     ax.set_xlabel("Share of questions")
     _grid(ax, "x")
-    fig.savefig(OUT / "09_best_runs.png")
+    fig.savefig(OUT / "09_benchmarks.png")
     plt.close(fig)
 
 
@@ -582,7 +583,7 @@ def main() -> int:
     fig_before_after(table)
     fig_sandbox(table)
     fig_cost(table)
-    fig_best_runs(table)
+    fig_benchmarks(table)
     with (OUT / "figure_data.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["figure", "item", "measure", "value"])

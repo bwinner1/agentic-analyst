@@ -213,7 +213,7 @@ repetitions that day are under `ab_track_a/` (`base_*`) and `ab_context/` (`base
   (`benchmarks/cost_assumptions.csv`, estimates: CHF 1.50 / 3.22 / 5.14 against CHF 200 by hand), and what the
   cloud API of the demo billed on 9 Dec (`api_spend.json`: US$0.71 for 49 answers, measured). No option is
   singled out. In 01 and 08 a bar too short to see at the chart's scale is drawn 4 px wide, with its value as label.
-  `09_best_runs.png`: the best run on each benchmark. Hero Case `clean/full1` (10/10); DABStep run 5
-  (9/15, tied with run 4 on right answers, 3 wrong instead of 5); Batu's discussion benchmark 138/142 from his
-  8 Dec run, counts in `discuss_bench_best.json` (taken from the deck; the run's answers are not in the repo).
+  `09_benchmarks.png`: one bar per benchmark, no run picked for its result. Hero Case: both clean runs of the
+  current engine (19/20); DABStep: run 5, the current engine's only run (9/15); Batu's discussion benchmark: his
+  8 Dec run (138/142), counts in `discuss_bench.json` (taken from the deck; the run's answers are not in the repo).
 <!-- RUN-HISTORY:END -->
