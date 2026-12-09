@@ -68,8 +68,9 @@ def facts_used(code: str) -> set[str] | None:
 
 
 def facts_block(facts: list[ExtractedFact], code: str | None = None) -> str:
-    """The document facts; when the script read only some of them, those first and the others apart: the audit
-    needs them all (a limit the code ignored), the answer only those that bear on the question."""
+    """The document facts; when the script read only some of them, those first and the others apart. The audit
+    sees them all under its own rules (unchanged); the answer mentions the others only when they bear on the
+    question."""
     if not facts:
         return "DOCUMENT FACTS: (none)"
 
@@ -83,8 +84,7 @@ def facts_block(facts: list[ExtractedFact], code: str | None = None) -> str:
     first = [f for f in facts if f.key in used]
     rest = [f for f in facts if f.key not in used]
     return ("DOCUMENT FACTS THE CODE USED:\n" + ("\n".join(line(f) for f in first) or "(none)")
-            + "\n\nOTHER DOCUMENT FACTS (the code did not use these. Audit: a limit or condition here that bears on "
-              "the question and that the code ignored fails verdict_logic. Answer: mention one only if it bears on "
+            + "\n\nOTHER DOCUMENT FACTS (the code did not use these; in the answer mention one only if it bears on "
               "the question):\n" + "\n".join(line(f) for f in rest))
 
 
