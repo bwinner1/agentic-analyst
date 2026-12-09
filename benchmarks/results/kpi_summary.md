@@ -202,4 +202,7 @@ repetitions that day are under `ab_track_a/` (`base_*`) and `ab_context/` (`base
   `figure_data.csv` as the table view). Since 9 Dec they show the current engine (context depth, D49): Track A from
   `clean/full1` and `clean/full2`, DABStep run 5 from `clean/dabstep`. `06_before_after.png` compares it with the
   engine before it. The privacy tile is still the check of 8 Dec, made on the engine before context depth.
+  `07_privacy_local.png`: what each setting sends to a model (from the code), the real local check of 8 Dec, and a
+  mock local check of the current engine on 9 Dec (`clean/privacy_mock/`: 5 connections, 0 non-local, including
+  reading both PDFs into fact sheets).
 <!-- RUN-HISTORY:END -->

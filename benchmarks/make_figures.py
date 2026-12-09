@@ -369,6 +369,81 @@ def fig_before_after(table: list[list]) -> None:
     plt.close(fig)
 
 
+# What a model is sent, by setting: the engine's design, from the code (workspace.describe_catalog, the orchestrator's
+# document rules; docs/analyst-agents.md), not a measurement. S = stays on the machine, P = sent in part, X = sent.
+PRIVACY_COLUMNS = ["Local model\n(any level)", "Cloud model\n'schema'", "Cloud model\n'masked' (default)",
+                   "Cloud model\n'full'"]
+PRIVACY_ROWS = [
+    ("The question asked", "SXXX", ("", "", "")),
+    ("Column names, units, periods, counts", "SXXX", ("", "", "")),
+    ("Record labels (sensor ids, halls)", "SSXX", ("", "", "")),
+    ("Sample rows, category values", "SSPX", ("", "shapes only", "3 rows")),
+    ("File names, document titles", "SSPX", ("", "type only", "")),
+    ("Document pages (PDF, text)", "SSXX", ("", "", "")),
+    ("Document facts and their quotes", "SSXX", ("", "", "")),
+    ("Computed results (aggregates)", "SXXX", ("", "", "")),
+    ("All other data rows", "SSSS", ("", "", "")),
+]
+
+
+def fig_privacy(table: list[list]) -> None:
+    real = json.loads((RESULTS / "privacy_check.json").read_text(encoding="utf-8"))
+    mock_path = RESULTS / "clean" / "privacy_mock" / "privacy_check.json"
+    mock = json.loads(mock_path.read_text(encoding="utf-8")) if mock_path.is_file() else None
+    states = {"S": ("✓ stays", GOOD, "#ffffff"), "P": ("◐", WARNING, "#0b0b0b"), "X": ("↑ sent", SERIOUS, "#0b0b0b")}
+    fig = _figure("Privacy: with a local model, nothing leaves the machine",
+                  "What each model is sent, by setting (the engine's design, from its code). The privacy level "
+                  "matters only for a cloud model;\nwith local models every row stays on the machine. Right: "
+                  "what was measured, and the sandbox that runs the generated code.", height=7.2)
+    _legend(fig, [(GOOD, "✓ Stays on the machine"), (WARNING, "◐ Sent in part"), (SERIOUS, "↑ Sent to the cloud model")],
+            y=0.8)
+    ax = fig.add_axes([0.04, 0.05, 0.63, 0.66])
+    ax.set_axis_off()
+    ax.set_xlim(0, 7.4)
+    ax.set_ylim(len(PRIVACY_ROWS) + 0.2, -1.2)
+    left, width = 2.6, 1.2
+    for j, name in enumerate(PRIVACY_COLUMNS):
+        ax.text(left + j * width + width / 2, -0.55, name, ha="center", va="center", fontsize=10.5, color=INK,
+                linespacing=1.25, fontweight="semibold" if j == 0 else "normal")
+    for i, (label, cells, notes) in enumerate(PRIVACY_ROWS):
+        ax.text(left - 0.08, i + 0.5, label, ha="right", va="center", fontsize=11, color=INK)
+        for j, code in enumerate(cells):
+            text, color, ink = states[code]
+            if code == "P":
+                text = f"◐ {notes[j - 1]}"
+            ax.add_patch(FancyBboxPatch((left + j * width + 0.04, i + 0.08), width - 0.08, 0.84,
+                                        boxstyle="round,pad=0,rounding_size=0.06", facecolor=color, linewidth=0,
+                                        mutation_aspect=0.6))
+            ax.text(left + j * width + width / 2, i + 0.5, text, ha="center", va="center", fontsize=10.5, color=ink,
+                    fontweight="semibold")
+            table.append(["07_privacy_local", label, PRIVACY_COLUMNS[j].replace("\n", " "), text])
+    ax.add_patch(Rectangle((left + 0.02, -1.05), width - 0.04, len(PRIVACY_ROWS) + 1.12, facecolor="none",
+                           edgecolor=INK, linewidth=1.5))
+    tiles = [(f"{len(real['non_local_connections'])} of {real['socket_connections_observed']}",
+              "connections left the machine",
+              f"Real local model ({real['model']}), one question,\n{real['timestamp'][:10]}, engine before fact "
+              f"sheets.\n{real['llm_calls']} model calls, {real['total_duration_sec'] / 60:.0f} min on this laptop.")]
+    if mock:
+        tiles.append((f"{len(mock['non_local_connections'])} of {mock['socket_connections_observed']}",
+                      "connections left the machine",
+                      f"Current engine, {mock['timestamp'][:10]}, a stand-in\nlocal model server (mock replies), "
+                      "incl.\nreading both PDFs into fact sheets."))
+    tiles.append(("No network", "for the generated code",
+                  "Each run: a fresh Windows AppContainer\nwith no network capability, no child\nprocesses, "
+                  "data read-only, no API keys."))
+    for k, (value, label, note) in enumerate(tiles):
+        tile = fig.add_axes([0.7, 0.05 + (len(tiles) - 1 - k) * 0.225, 0.27, 0.205])
+        tile.set_axis_off()
+        tile.add_patch(FancyBboxPatch((0.01, 0.02), 0.98, 0.96, boxstyle="round,pad=0,rounding_size=0.04",
+                                      facecolor=SURFACE, edgecolor="#e2e2e2", linewidth=1, transform=tile.transAxes))
+        tile.text(0.06, 0.8, value, fontsize=20, fontweight="semibold", transform=tile.transAxes, va="center")
+        tile.text(0.06, 0.6, label, fontsize=11, color=INK, transform=tile.transAxes, va="center")
+        tile.text(0.06, 0.08, note, fontsize=9.5, color=INK_2, transform=tile.transAxes, va="bottom", linespacing=1.3)
+        table.append(["07_privacy_local", f"tile {k + 1}", label, value])
+    fig.savefig(OUT / "07_privacy_local.png")
+    plt.close(fig)
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     runs = [track_a(run) for run in TRACK_A_RUNS]
@@ -381,6 +456,7 @@ def main() -> int:
     fig_dabstep(table)
     fig_outcomes(rows, _read_csv(TRACK_A_MASKED / "kpi_results.csv"), table)
     fig_before_after(table)
+    fig_privacy(table)
     with (OUT / "figure_data.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["figure", "item", "measure", "value"])
