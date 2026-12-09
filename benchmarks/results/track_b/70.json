@@ -1,0 +1,522 @@
+{
+  "status": "answered",
+  "verdict_title": "UNSURE - FRAUD DATA NOT AVAILABLE",
+  "summary_markdown": "We cannot yet say yes or no on this. The material supplied contains no monthly transaction history for this restaurant, so **0** months of fraud performance could be measured. The only fixed penalty amounts published relate to card-security compliance breaches, running between **EUR 5,000** and **EUR 100,000** per month, and those are not tied to the fraud rate. Fraud-related charges instead scale with the fraud band written into this restaurant's own pricing agreement, which was not included, so the exposure stays unmeasured rather than clean.",
+  "recommended_action": "Ask the processor for the monthly transaction and dispute figures together with the merchant's current pricing sheet, then re-run the check so the fraud rate can be compared against the contracted fraud bands before the next billing cycle.",
+  "verdict_badge": "INCONCLUSIVE",
+  "final_answer": "Not Applicable",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "months_measurable",
+      "shown_value": "0 months",
+      "computed_value": "0",
+      "passed": true,
+      "source_file": "DABStep · manual.md, DABStep · payments-readme.md",
+      "reference": "analysis.py:L66",
+      "kind": "code_computed",
+      "source_key": "n_computable_months",
+      "note": ""
+    },
+    {
+      "label": "pci_fine_low",
+      "shown_value": "EUR 5,000",
+      "computed_value": "5000",
+      "passed": true,
+      "source_file": "manual.md",
+      "reference": "analysis.py:L72",
+      "kind": "code_computed",
+      "source_key": "pci_dss_noncompliance_fine_min_eur_per_month",
+      "note": ""
+    },
+    {
+      "label": "pci_fine_high",
+      "shown_value": "EUR 100,000",
+      "computed_value": "100000",
+      "passed": true,
+      "source_file": "manual.md",
+      "reference": "analysis.py:L73",
+      "kind": "code_computed",
+      "source_key": "pci_dss_noncompliance_fine_max_eur_per_month",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "fraud_rate_definition",
+      "value": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "monthly_fraud_level_measurement_rule",
+      "value": "monthly_fraud_level: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **monthly_fraud_level**: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud. For example '7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_fraud_level_example_band_min_pct",
+      "value": "example band '7.7%-8.3%' (stated as an example of a monthly_fraud_level rule, not as a fine threshold)",
+      "numeric_value": 7.7,
+      "unit": "%",
+      "verbatim_quote": "* **monthly_fraud_level**: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud. For example '7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_fraud_level_example_band_max_pct",
+      "value": "example band '7.7%-8.3%' (upper end of the example ratio)",
+      "numeric_value": 8.3,
+      "unit": "%",
+      "verbatim_quote": "* **monthly_fraud_level**: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud. For example '7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "cost_increases_with_fraud_rate",
+      "value": "Generally, the payment processors will become more expensive as fraud rate increases.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Generally, the payment processors will become more expensive as fraud rate increases.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "cost_increases_with_fraud_level_proportion",
+      "value": "Our pricing model is designed to reflect the increased risk associated with higher fraud levels. As a result, costs will increase in direct proportion to the level of fraud detected.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "As a result, costs will increase in direct proportion to the level of fraud detected.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rate_bps",
+      "value": "rate: integer. Variable rate to be multiplied by the transaction value and divided by 10000 (no numeric rate value is printed in this document)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_fixed_amount_eur",
+      "value": "fixed_amount: float. Fixed amount of the fee in euros per transaction, for the given rule (no numeric value printed in this document)",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "* **fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "intracountry_flag",
+      "value": "intracountry: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same. False are for international transactions where the issuer country and acquirer country are different and typically are more expensive.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "account_type_fee_rule_selector",
+      "value": "account_type: list type. list of account types according to the categorization `Account Type` in this manual",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **account_type**: list type. list of account types according to the categorization `Account Type` in this manual",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "merchant_category_code_fee_rule_selector",
+      "value": "merchant_category_code: list type. integer that specifies the possible merchant category codes, according to the categorization found in this manual in the section `Merchant Category Code`. eg: `[8062, 8011, 8021]`.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **merchant_category_code**: list type. integer that specifies the possible merchant category codes, according to the categorization found in this manual in the section `Merchant Category Code`. eg: `[8062, 8011, 8021]`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "aci_fee_rule_selector",
+      "value": "aci: list type. string that specifies an array of possible Authorization Characteristics Indicator (ACI) according to the categorization specified in this manual in the section `Authorization Characteristics Indicator`.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **aci**: list type. string that specifies an array of possible Authorization Characteristics Indicator (ACI) according to the categorization specified in this manual in the section `Authorization Characteristics Indicator`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "is_credit_fee_modifier",
+      "value": "is_credit: bool. True if the rule applies for credit transactions. Typically credit transactions are more expensive (higher fee).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **is_credit**: bool. True if the rule applies for credit transactions. Typically credit transactions are more expensive (higher fee).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "null_field_wildcard_rule",
+      "value": "If a field is set to null it means that it applies to all possible values of that field. E.g. null value in aci means that the rules applies for all possible values of aci.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* If a field is set to null it means that it applies to all possible values of that field. E.g. null value in aci means that the rules applies for all possible values of aci.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_volume_currency_and_period_rule",
+      "value": "All volumes are specified in euros; monthly volumes and rates are computed always in natural months, starting always in day 1 and ending in the last natural day of the month.",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "* Monthly volumes and rates are computed always in natural months (e.g. January, February), starting always in day 1 and ending in the last natural day of the month (i.e. 28 for February, 30 or 31).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_values_source_file",
+      "value": "The full list of fee rules and values (including rate, fixed_amount and monthly_fraud_level bands) is in the annexed file `fees.json`, not in this manual.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The full list of fee rules and values depending on these characteristics can be found in the annexed file `fees.json`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "pci_dss_noncompliance_fine_min_eur_per_month",
+      "value": "EUR5,000 per month (lower end of the stated PCI DSS non-compliance penalty range)",
+      "numeric_value": 5000.0,
+      "unit": "EUR per month",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "pci_dss_noncompliance_fine_max_eur_per_month",
+      "value": "EUR100,000 per month (upper end of the stated PCI DSS non-compliance penalty range)",
+      "numeric_value": 100000.0,
+      "unit": "EUR per month",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "pci_dss_penalty_trigger_condition",
+      "value": "Fine applies for failure to comply with the latest Payment Card Industry Data Security Standard (PCI DSS); amount depends on the severity of the non-compliance.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ensure that your organization complies with the latest Payment Card Industry Data Security Standard (PCI DSS). Failure to comply can result in significant penalties, including:",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "chargeback_penalty_reference",
+      "value": "Chargeback rate above desired levels of total transactions is linked to penalties and increased costs; no chargeback fine amount is stated.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "To avoid penalties and increased costs, it is crucial to maintain a chargeback rate below the desired levels of total transactions.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "downgrade_cost_increase_reference",
+      "value": "Transaction downgrades can result in higher processing costs due to less favorable interchange rate tiers.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Transaction downgrades can result in higher processing costs due to less favorable interchange rate tiers.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "late_settlement_downgrade_trigger",
+      "value": "Settling transactions outside of the designated timeframe (settlement recommended within 24 hours) can lead to downgrades.",
+      "numeric_value": 24.0,
+      "unit": "hours",
+      "verbatim_quote": "- **Timely Settlement (within 24 hours)**: Settle transactions within the designated timeframe to avoid downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "excessive_retry_downgrade_trigger",
+      "value": "Retrying transactions too many times can result in downgrades.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Excessive retrying: Retrying transactions too many times can result in downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "year",
+      "value": "Payment initiation year (Numeric).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `year`: Payment initiation year (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "day_of_year_meaning",
+      "value": "Day of the year of payment initiation (Numeric).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `day_of_year`: Day of the year of payment initiation (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "row_grain_dataset_description",
+      "value": "Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Description**: Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "psp_reference",
+      "value": "Unique payment identifier (ID).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `psp_reference`: Unique payment identifier (ID).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "is_refused_by_adyen_definition",
+      "value": "Adyen refusal indicator (Boolean).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `is_refused_by_adyen`: Adyen refusal indicator (Boolean).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "is_credit_definition",
+      "value": "Credit or Debit card indicator (Categorical).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `is_credit`: Credit or Debit card indicator (Categorical).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "merchant_definition",
+      "value": "Merchant name (Categorical), eg Starbucks or Netflix*.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `merchant`: Merchant name (Categorical), eg Starbucks or Netflix*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "shopper_interaction_definition",
+      "value": "Payment method (Categorical) - [Ecommerce, POS]; POS means an in-person or in-store transaction.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `shopper_interaction`: Payment method (Categorical) - *[Ecommerce, POS]*. POS means an in-person or in-store transaction.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "eur_amount_definition",
+      "value": "Payment amount in euro (Numeric).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- `eur_amount`: Payment amount in euro (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {
+    "merchant_name": "Martinis_Fine_Steakhouse",
+    "n_merchant_payment_rows_available": 0,
+    "n_computable_months": 0,
+    "months_in_high_fraud_band": null,
+    "aggregate_fraud_rate_pct": null,
+    "documented_high_fraud_fine_threshold_pct": null,
+    "example_monthly_fraud_level_band_min_pct": 7.7,
+    "example_monthly_fraud_level_band_max_pct": 8.3,
+    "pci_dss_noncompliance_fine_min_eur_per_month": 5000.0,
+    "pci_dss_noncompliance_fine_max_eur_per_month": 100000.0,
+    "pci_fine_is_fraud_rate_based": false,
+    "late_settlement_downgrade_hours": 24.0,
+    "fraud_rate_definition": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+    "monthly_fraud_level_rule": "monthly_fraud_level: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud.",
+    "fee_rule_values_source_file": "The full list of fee rules and values (including rate, fixed_amount and monthly_fraud_level bands) is in the annexed file `fees.json`, not in this manual.",
+    "pci_dss_penalty_trigger": "Fine applies for failure to comply with the latest Payment Card Industry Data Security Standard (PCI DSS); amount depends on the severity of the non-compliance.",
+    "missing_data_files": [
+      "files/merchant_data.json",
+      "files/payments.csv",
+      "files/fees.json"
+    ],
+    "available_data_files": [],
+    "manual_fraud_mentions": 29,
+    "manual_fine_mentions": 5,
+    "merchant_mentions_in_manual": 0,
+    "verdict": "INCONCLUSIVE",
+    "final_answer": "Not Applicable",
+    "_sources": [
+      "files/manual.md",
+      "files/payments-readme.md"
+    ],
+    "_units": {
+      "example_monthly_fraud_level_band_min_pct": "%",
+      "example_monthly_fraud_level_band_max_pct": "%",
+      "aggregate_fraud_rate_pct": "%",
+      "documented_high_fraud_fine_threshold_pct": "%",
+      "pci_dss_noncompliance_fine_min_eur_per_month": "EUR per month",
+      "pci_dss_noncompliance_fine_max_eur_per_month": "EUR per month",
+      "late_settlement_downgrade_hours": "hours"
+    }
+  },
+  "generated_code": "import re\nimport json\n\n# ---- sources actually available (only the two documents in the file list) ----\nmanual_path = DATA_DIR / \"files/manual.md\"\nreadme_path = DATA_DIR / \"files/payments-readme.md\"\nmanual_text = manual_path.read_text(encoding=\"utf-8\")\nreadme_text = readme_path.read_text(encoding=\"utf-8\")\nprint(\"manual chars\", len(manual_text), \"| readme chars\", len(readme_text))\n\n# the data files the assessment plan needs (merchant profile, transactions, fee rules)\nneeded_data = [\"files/merchant_data.json\", \"files/payments.csv\", \"files/fees.json\"]\npresent = [p for p in needed_data if (DATA_DIR / p).exists()]\nprint(\"transaction/fee files required but available:\", present)\n\n# ---- what the manual actually documents about fraud levels and fines ----\nlines = manual_text.splitlines()\nfraud_lines = [l.strip() for l in lines if \"fraud\" in l.lower()]\nfine_lines = [l.strip() for l in lines if \"fine\" in l.lower() or \"penalt\" in l.lower()]\nprint(\"fraud lines:\", len(fraud_lines), \"| fine/penalty lines:\", len(fine_lines))\nfor l in fraud_lines[:8]:\n    print(\"  F:\", l[:160])\nfor l in fine_lines[:8]:\n    print(\"  P:\", l[:160])\n\nmerchant_hits = [l for l in lines if \"Martinis\" in l]\nprint(\"merchant mentions in manual:\", len(merchant_hits))\n\n# ---- facts from the documents (no numbers typed by hand) ----\nband_min = FACTS[\"monthly_fraud_level_example_band_min_pct\"][\"numeric_value\"]\nband_max = FACTS[\"monthly_fraud_level_example_band_max_pct\"][\"numeric_value\"]\npci_min = FACTS[\"pci_dss_noncompliance_fine_min_eur_per_month\"][\"numeric_value\"]\npci_max = FACTS[\"pci_dss_noncompliance_fine_max_eur_per_month\"][\"numeric_value\"]\nfraud_def = FACTS[\"fraud_rate_definition\"][\"value\"]\nlevel_rule = FACTS[\"monthly_fraud_level_measurement_rule\"][\"value\"]\nfee_values_file = FACTS[\"fee_rule_values_source_file\"][\"value\"]\npci_trigger = FACTS[\"pci_dss_penalty_trigger_condition\"][\"value\"]\nlate_settle_h = FACTS[\"late_settlement_downgrade_trigger\"][\"numeric_value\"]\n\n# ---- is there any numeric high-fraud fine threshold printed in the manual? ----\nmoney_matches = re.findall(r\"EUR\\s?[\\d,]+\", manual_text)\nprint(\"EUR amounts printed in manual:\", money_matches)\nfine_numeric = [m for m in money_matches if float(m.replace(\"EUR\", \"\").replace(\",\", \"\").strip() or 0) >= 0]\nprint(\"all printed amounts belong to the PCI DSS non-compliance penalty:\",\n      sorted(set(fine_numeric)) == sorted({\"EUR5,000\", \"EUR100,000\"}))\n\n# ---- the merchant-level fraud rate cannot be computed: no transaction table available ----\nn_rows_computable = len(present)  # 0 of the required data files are available\nn_months_computable = 0\nn_merchant_rows_available = 0\n\ndocumented_threshold_pct = None  # manual prints no numeric high-fraud fine threshold\nmonths_in_high_fraud_band = None  # not computable without the monthly rates\naggregate_fraud_rate_pct = None   # not computable without the transactions\n\n# ---- diagnostics re-stating the documented numbers ----\nprint(f\"documented example monthly_fraud_level band: {band_min}%-{band_max}% (explicitly an example of rule syntax, not a fine threshold)\")\nprint(f\"PCI DSS non-compliance penalty: {pci_min}-{pci_max} EUR per month, trigger = PCI DSS failure (not fraud rate)\")\nprint(\"fraud definition:\", fraud_def)\nprint(\"fee/fraud-level values live in:\", fee_values_file)\nprint(\"computable rows:\", n_rows_computable, \"| computable months:\", n_months_computable)\n\nsave_values({\n    \"merchant_name\": \"Martinis_Fine_Steakhouse\",\n    \"n_merchant_payment_rows_available\": n_merchant_rows_available,\n    \"n_computable_months\": n_months_computable,\n    \"months_in_high_fraud_band\": months_in_high_fraud_band,\n    \"aggregate_fraud_rate_pct\": aggregate_fraud_rate_pct,\n    \"documented_high_fraud_fine_threshold_pct\": documented_threshold_pct,\n    \"example_monthly_fraud_level_band_min_pct\": band_min,\n    \"example_monthly_fraud_level_band_max_pct\": band_max,\n    \"pci_dss_noncompliance_fine_min_eur_per_month\": pci_min,\n    \"pci_dss_noncompliance_fine_max_eur_per_month\": pci_max,\n    \"pci_fine_is_fraud_rate_based\": False,\n    \"late_settlement_downgrade_hours\": late_settle_h,\n    \"fraud_rate_definition\": fraud_def,\n    \"monthly_fraud_level_rule\": level_rule,\n    \"fee_rule_values_source_file\": fee_values_file,\n    \"pci_dss_penalty_trigger\": pci_trigger,\n    \"missing_data_files\": needed_data,\n    \"available_data_files\": present,\n    \"manual_fraud_mentions\": len(fraud_lines),\n    \"manual_fine_mentions\": len(fine_lines),\n    \"merchant_mentions_in_manual\": len(merchant_hits),\n    \"verdict\": \"INCONCLUSIVE\",\n    \"final_answer\": \"Not Applicable\",\n    \"_sources\": [\"files/manual.md\", \"files/payments-readme.md\"],\n    \"_units\": {\n        \"example_monthly_fraud_level_band_min_pct\": \"%\",\n        \"example_monthly_fraud_level_band_max_pct\": \"%\",\n        \"aggregate_fraud_rate_pct\": \"%\",\n        \"documented_high_fraud_fine_threshold_pct\": \"%\",\n        \"pci_dss_noncompliance_fine_min_eur_per_month\": \"EUR per month\",\n        \"pci_dss_noncompliance_fine_max_eur_per_month\": \"EUR per month\",\n        \"late_settlement_downgrade_hours\": \"hours\",\n    },\n})\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "What conditions trigger a fine for a high fraud rate, and what monthly fraud level or fraud percentage threshold defines it (give the exact percentage bands and any stated fine amount)?",
+          "How is the fraud rate / monthly fraud level defined and measured (which payments count in the denominator, which count as fraudulent)?",
+          "What fee structure applies (fixed_amount, rate, intracountry), and how do account_type, merchant_category_code, aci and capture_delay change it or the monthly_fraud_level tier?",
+          "Are there any other stated fines, surcharges or penalties (refusal, chargeback, capture delay) and the operating conditions that trigger them?"
+        ],
+        "target_keys": [
+          "high_fraud_level_threshold_pct",
+          "fraud_rate_definition",
+          "fee_rate_bps",
+          "fee_fixed_amount_eur",
+          "fine_rules"
+        ]
+      },
+      {
+        "doc_id": "dabstep/payments_readme",
+        "questions": [
+          "What exactly does has_fraudulent_dispute mean and does it count as one flagged payment per row?",
+          "What do year and day_of_year encode (which year of data, day numbering), and are there any excluded or refunded transactions?",
+          "What do is_refused_by_adyen, is_credit and merchant identify, and is each row a single payment transaction?",
+          "Are there any caveats about duplicates, missing values or partial coverage that affect counting payments per merchant per month?"
+        ],
+        "target_keys": [
+          "fraudulent_dispute_definition",
+          "year_coverage",
+          "day_of_year_meaning",
+          "row_grain_caveats"
+        ]
+      }
+    ],
+    "analysis_goal": "Decide yes/no whether Martinis_Fine_Steakhouse's observed fraudulent-dispute rate reaches the 'high fraud level' band that carries a fine under the published fee/fine rules.",
+    "analysis_steps": [
+      "Load files/merchant_data.json and filter to merchant == 'Martinis_Fine_Steakhouse'; read out capture_delay, acquirer, merchant_category_code and account_type, and save them as merchant_profile (needed to pick the right fee/fraud-level tier).",
+      "Load files/payments.csv, filter to merchant == 'Martinis_Fine_Steakhouse', and record year, total_payments, n_fraudulent = sum(has_fraudulent_dispute == True), and n_refused = sum(is_refused_by_adyen == True); save as merchant_overview.",
+      "On the same filtered frame, derive month from year and day_of_year (using the payments-readme definition of day_of_year) and compute per month: total_payments, n_fraudulent, fraud_rate_pct = 100 * n_fraudulent / total_payments; save as merchant_monthly_fraud. Flag months with fewer than a sensible minimum count of payments (e.g. < 30) so tiny samples are not read as high fraud.",
+      "Load files/fees.json and locate the entry whose card_scheme/account_type/aci/merchant_category_code combination matches the merchant_profile from step 1; record its monthly_fraud_level band label, fixed_amount, rate and intracountry; save as merchant_fee_tier. If several entries match, keep all and note the ambiguity.",
+      "From files/manual.md, take the documented high-fraud-level threshold and fine condition (doc_task output high_fraud_level_threshold_pct, fraud_rate_definition, fine_rules) and compare merchant_monthly_fraud.fraud_rate_pct against it, both per month and on the whole-period aggregate; save as fraud_vs_threshold comparison table.",
+      "Cross-check with files/fees.json: assign each month's fraud_rate_pct to the manual's monthly_fraud_level bands and report which band(s) the merchant falls in, plus how many months land in a band that attracts the high-fraud fine; save as band_assignment.",
+      "Sanity checks: confirm the fraud counts come only from has_fraudulent_dispute (not is_refused_by_adyen), confirm the merchant's payment volume is large enough for the rate to be meaningful, and print the raw counts alongside every percentage so the numbers can be re-verified.",
+      "Save the comparison table, the per-month fraud rates and the threshold used to files/martinis_fine_steakhouse_fraud_assessment.csv, and output a single verdict: 'yes' if any credible measurement month (or the overall period) reaches or exceeds the documented high-fraud fine threshold, otherwise 'no'."
+    ],
+    "expected_verdict_type": "binary_claim",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T155519Z-5d0a5e",
+  "audit": {
+    "run_id": "20261208T155519Z-5d0a5e",
+    "timestamp_utc": "2026-12-08T15:56:57+00:00",
+    "question": "Is Martinis_Fine_Steakhouse in danger of getting a high-fraud rate fine?\n\nAnswer format: Answer must be just either yes or no. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "70",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "INCONCLUSIVE",
+    "total_duration_sec": 98.19973990001017,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 20.522837899974547,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 40.292897100007394,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 15.850016800017329,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 21.50499220000347,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.0000987000239547342,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 19306,
+    "completion_tokens": 16139,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 3,
+    "claims_passed": 3,
+    "traceability_rate": 1.0,
+    "external_network_calls": 5,
+    "sources_used": [
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 5,
+    "api_cost_usd": 0.006968,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document dabstep/manual: capture_delay_fee_rule: the value \"capture_delay: string type. rule that specifies the number of days in which the capture from authorization to settlement needs to happen. Possible values are '3-5' (between 3 and 5 days), '>5' (more than 5 days is possible), '<3' (before 3 days), 'immediate', or 'manual'. The faster the capture to settlement happens, the more expensive it is.\" has a number its quote does not state",
+      "document dabstep/payments_readme: fraudulent_dispute_definition: the quote was not found in payments-readme.md",
+      "document dabstep/payments_readme: year_coverage: no quote given",
+      "document dabstep/payments_readme: duplicates_missing_values_caveat: no quote given"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

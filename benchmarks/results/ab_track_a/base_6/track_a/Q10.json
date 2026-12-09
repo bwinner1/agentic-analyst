@@ -1,0 +1,88 @@
+{
+  "status": "out_of_coverage",
+  "verdict_title": "No data for that period",
+  "summary_markdown": "No data for that period. The selected sources cover 01 September 2026 to 14 September 2026, so I cannot answer for the period you asked about.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Report the maximum temperature_c recorded by sensor S-402 during October 2026; determine whether that month is covered by any available data at all.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet (columns: time, record, status, temperature_c); keep rows where record == 'S-402'.",
+      "Print the min and max of the `time` column plus total row count so the actual data window on file is explicit (catalog shows 2026-09-01 00:00 to 2026-09-14 06:00).",
+      "Filter to the question period: time >= 2026-10-01 and time < 2026-11-01.",
+      "Count matching rows; if zero, save october_rows = 0 and stop with verdict out_of_coverage - no October readings exist for S-402.",
+      "If rows exist, compute max(temperature_c) as peak_temperature_c, together with the `time` stamp of that maximum row (peak_time) and the mean/min for context; save all three values.",
+      "Save a coverage summary table (dataset, requested_period_start, requested_period_end, first_time, last_time, rows_in_period) recording that the S-402 log ends before October 2026.",
+      "Draw one chart from the full available series: temperature_c of S-402 over `time` (line plot), with vertical markers at 2026-09-01 and 2026-09-14 06:00 showing the covered window and shading the empty October region."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-10-01",
+    "question_period_end": "2026-10-31"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T042815Z-3acf1f",
+  "audit": {
+    "run_id": "20261209T042815Z-3acf1f",
+    "timestamp_utc": "2026-12-09T04:28:17+00:00",
+    "question": "What was sensor S-402's peak temperature in October 2026?",
+    "question_id": "Q10",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "out_of_coverage",
+    "verdict_badge": null,
+    "total_duration_sec": 2.153942000004463,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 2.145332000014605,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00012969999806955457,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 2767,
+    "completion_tokens": 688,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 1,
+    "sources_used": [
+      "hero/production-sensor-s402"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 1,
+    "api_cost_usd": 0.000414,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

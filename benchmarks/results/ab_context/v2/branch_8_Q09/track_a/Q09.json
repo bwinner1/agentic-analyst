@@ -1,0 +1,643 @@
+{
+  "status": "answered",
+  "verdict_title": "LIKELY CAUSE - PRESS VIBRATION, NOT HEAT",
+  "summary_markdown": "The temperature record rules out overheating. Across **1,273** readings the sensor peaked at **71.4 °C**, staying **13.6 °C** below its **85.0 °C** continuous rating and never touching the **95.0 °C** short-term surge limit. The files point elsewhere: a corrective job on the Line 3 press on **12 September 2026** recorded \"high mechanical shock\" during a mount recalibration, shortly before the signal was lost on **14 September 2026**. We cannot prove it from our own data - the manufacturer's vibration ceiling is **5.0 G RMS** but no vibration readings exist here - and surroundings look normal, with hall air at **19.9 °C** and instrument accuracy of only **±0.3 °C**.",
+  "recommended_action": "Before replying to the warranty letter, have maintenance re-mount the sensor on a rigid surface, refit and secure the locking connector, and confirm the reading against a reference probe; then send those service records together with the controller export to ask the vendor to reopen the claim.",
+  "verdict_badge": "LIKELY CAUSE FOUND",
+  "final_answer": "Overheating is refuted (peak 71.4 C vs the 85.0 C continuous rating, 0 readings above 85.0 or 95.0 C). The files point instead to mechanical/assembly causes on the Line 3 press: WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF plus an unverified mount after service ('verify the measurement against a reference probe after installation or service'), while the conditional IP67 rating ('IP67 applies only with mating connector installed') leaves connector/ingress open - neither vibration nor connector condition can be measured here.",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "readings reviewed",
+      "shown_value": "1,273",
+      "computed_value": "1273",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L90",
+      "kind": "code_computed",
+      "source_key": "n_readings_total",
+      "note": ""
+    },
+    {
+      "label": "peak sensor temperature",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L96",
+      "kind": "code_computed",
+      "source_key": "peak_temperature_c",
+      "note": ""
+    },
+    {
+      "label": "margin below continuous rating",
+      "shown_value": "13.6 °C",
+      "computed_value": "13.6",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L101",
+      "kind": "code_computed",
+      "source_key": "margin_below_cont_limit_at_peak_c",
+      "note": ""
+    },
+    {
+      "label": "continuous operating rating",
+      "shown_value": "85.0 °C",
+      "computed_value": "85",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L100",
+      "kind": "code_computed",
+      "source_key": "cont_limit_c",
+      "note": ""
+    },
+    {
+      "label": "short-term surge limit",
+      "shown_value": "95.0 °C",
+      "computed_value": "95",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L102",
+      "kind": "code_computed",
+      "source_key": "surge_limit_c",
+      "note": ""
+    },
+    {
+      "label": "date of the corrective press job",
+      "shown_value": "12 September 2026",
+      "computed_value": "2026-09-12 00:00:00",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, Facilities · hall_climate_bms.csv, Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L135",
+      "kind": "code_computed",
+      "source_key": "pm_shock_event_time",
+      "note": ""
+    },
+    {
+      "label": "reported failure date",
+      "shown_value": "14 September 2026",
+      "computed_value": "2026-09-14",
+      "passed": true,
+      "source_file": "supplier_claim_letter.pdf",
+      "reference": "page 1",
+      "kind": "document_citation",
+      "source_key": "fact:reported_failure_date",
+      "note": ""
+    },
+    {
+      "label": "manufacturer vibration ceiling",
+      "shown_value": "5.0 G RMS",
+      "computed_value": "5",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "page 2",
+      "kind": "document_citation",
+      "source_key": "fact:max_mechanical_vibration_g_rms",
+      "note": ""
+    },
+    {
+      "label": "hall ambient temperature at last reading",
+      "shown_value": "19.9 °C",
+      "computed_value": "19.9",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, Facilities · hall_climate_bms.csv, Maintenance · sap_pm_work_orders.xlsx, supplier_claim_letter.pdf, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L202",
+      "kind": "code_computed",
+      "source_key": "hall_3_ambient_temp_c",
+      "note": ""
+    },
+    {
+      "label": "measurement accuracy",
+      "shown_value": "±0.3 °C",
+      "computed_value": "0.3",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "page 2",
+      "kind": "document_citation",
+      "source_key": "fact:measurement_accuracy_c",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "issuer_company",
+      "value": "AlpenSens GmbH - Warranty Department",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "AlpenSens GmbH - Warranty Department",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "recipient_party",
+      "value": "Customer Quality Team",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "To: Customer Quality Team",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "letter_date",
+      "value": "7 October 2026",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "7 October 2026",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claim_number",
+      "value": "WC-2026-884",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Claim #WC-2026-884",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "equipment_designation",
+      "value": "Line 3 Hydraulic Press",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Equipment: Line 3 Hydraulic Press",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "sensor_identifier",
+      "value": "S-402",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Sensor: S-402",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "reported_failure_date",
+      "value": "2026-09-14",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Reported failure date: 2026-09-14",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "assessment_stage",
+      "value": "Initial assessment of the returned sensor completed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We have completed our initial assessment of the returned sensor.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "damage_finding_rule",
+      "value": "Damage found consistent with thermal overload exceeding the rated operating temperature",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The damage is consistent\nwith thermal overload exceeding the rated operating temperature.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "warranty_coverage_decision",
+      "value": "Warranty coverage declined on that basis",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We are declining warranty\ncoverage on that basis.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "disputed_amount_chf",
+      "value": "CHF 18,500",
+      "numeric_value": 18500.0,
+      "unit": "CHF",
+      "verbatim_quote": "The amount in dispute is CHF 18,500.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "decision_review_document_requirement",
+      "value": "To request a review, the customer must send the controller export and any service records covering the days before the failure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "If you wish us to review the decision, please send the controller export and any service records\ncovering the days before the failure.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "returned_unit_retention_rule",
+      "value": "Returned unit retained pending the customer's reply",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We will retain the returned unit pending your reply.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "sender_name_and_department",
+      "value": "Marta Keller, Warranty Department",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Marta Keller\nWarranty Department",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "product_family_name",
+      "value": "AlpenSens TempPro S-400 Series",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "AlpenSens TempPro S-400 Series",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "models_included_first",
+      "value": "S-401",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Product overview | Models S-401 - S-405",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "models_included_last",
+      "value": "S-405",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Product overview | Models S-401 - S-405",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "document_title",
+      "value": "Product overview",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Product overview | Models S-401 - S-405",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "application_scope",
+      "value": "monitors equipment temperature on presses, pumps and conveyor drives",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The TempPro series monitors equipment temperature on presses, pumps and conveyor drives.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "housing_description",
+      "value": "sealed stainless steel housing and locking connector suit continuous industrial service",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "A sealed stainless steel housing and locking connector suit continuous industrial service.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "installation_surface_rule",
+      "value": "use a rigid mounting surface and secure the cable near the connector",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Use a rigid mounting surface and secure the cable near the connector.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "verification_requirement",
+      "value": "verify the measurement against a reference probe after installation or service",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Verify the measurement\nagainst a reference probe after installation or service.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "spec_section_title",
+      "value": "Environmental Specifications",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Environmental Specifications",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "spec_applicability_condition",
+      "value": "limits apply to all models in the series when mounted as specified",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Limits apply to all models in the series when mounted as specified.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "continuous_operating_temp_min_c",
+      "value": "-20.0 °C",
+      "numeric_value": -20.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "continuous_operating_temp_max_c",
+      "value": "+85.0 °C",
+      "numeric_value": 85.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "short_term_surge_limit_c",
+      "value": "95.0 °C (< 5 min)",
+      "numeric_value": 95.0,
+      "unit": "°C",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "short_term_surge_duration_min",
+      "value": "< 5 min",
+      "numeric_value": 5.0,
+      "unit": "min",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "max_mechanical_vibration_g_rms",
+      "value": "5.0 G RMS",
+      "numeric_value": 5.0,
+      "unit": "G RMS",
+      "verbatim_quote": "Max Mechanical Vibration: 5.0 G RMS",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "warranty_period_months",
+      "value": "24 months",
+      "numeric_value": 24.0,
+      "unit": "months",
+      "verbatim_quote": "Warranty Period: 24 months",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "ingress_protection_rating",
+      "value": "IP67 with mating connector installed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ingress Protection: IP67 with mating connector installed",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "ingress_protection_condition",
+      "value": "IP67 applies only with mating connector installed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ingress Protection: IP67 with mating connector installed",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "measurement_accuracy_c",
+      "value": "±0.3 °C under reference conditions",
+      "numeric_value": 0.3,
+      "unit": "°C",
+      "verbatim_quote": "Measurement Accuracy: ±0.3 °C under reference conditions",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {
+    "n_readings_total": 1273,
+    "series_start": "2026-09-01 00:00:00",
+    "series_end_coverage": "2026-09-14 06:00:00",
+    "last_valid_reading_time": "2026-09-14 06:00:00",
+    "last_valid_temperature_c": 58.7,
+    "status_values": [
+      "OK"
+    ],
+    "peak_temperature_c": 71.4,
+    "peak_time": "2026-09-12 14:15:00",
+    "peak_day": "2026-09-12",
+    "peak_margin_above_next_highest_daily_max_c": 4.200000000000003,
+    "cont_limit_c": 85.0,
+    "margin_below_cont_limit_at_peak_c": 13.599999999999994,
+    "surge_limit_c": 95.0,
+    "surge_duration_limit_min": 5.0,
+    "readings_above_cont_limit": 0,
+    "readings_above_surge_limit": 0,
+    "longest_run_above_cont_limit_min": 0.0,
+    "measurement_accuracy_c": 0.3,
+    "pre_failure_slope_c_per_h": 0.0147,
+    "pre_failure_trend_signed_c_last_vs_prior": -2.548,
+    "pre_failure_trend_drop_c_last_vs_prior": 2.548,
+    "event_window_rows_2026_09_13_to_15": 121,
+    "hall_1_ambient_temp_c": 18.9,
+    "hall_1_humidity_pct": 54.0,
+    "hall_3_ambient_temp_c": 19.9,
+    "hall_3_humidity_pct": 53.9,
+    "hall_humidity_max_pct": 61.2,
+    "hall_humidity_max_note": "maximum computed over the 717 rows with a value; 3 rows are missing",
+    "hall_humidity_missing_rows": 3,
+    "hall_humidity_rows_above_100_pct": 0,
+    "corr_s402_vs_hall_1": 0.928,
+    "corr_s402_vs_hall_3": 0.912,
+    "pm_orders_record_s402_total": 3,
+    "pm_orders_s402_window_2026_08_15_to_09_20": 3,
+    "pm_orders_s402_before_failure": 2,
+    "pm_orders_s402_unresolved_corrective_before_failure": 1,
+    "pm_downtime_min_before_failure_total": 125.0,
+    "pm_cost_chf_before_failure_total": 1425.0,
+    "pm_lines_s402_window": [
+      "WO-9022 | 2026-08-21 00:00:00 | Preventive | record=S-402 | hall=Hall_3 | Routine calibration check | downtime=30 min | cost=185.0 CHF",
+      "WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF",
+      "WO-9048 | 2026-09-14 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim | downtime=210 min | cost=380.0 CHF"
+    ],
+    "pm_lines_s402_before_failure": [
+      "WO-9022 | 2026-08-21 00:00:00 | Preventive | record=S-402 | hall=Hall_3 | Routine calibration check | downtime=30 min | cost=185.0 CHF",
+      "WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF"
+    ],
+    "pm_orders_hall3_before_failure": 9,
+    "pm_lines_hall3_before_failure": [
+      "WO-9022 | 2026-08-21 00:00:00 | Preventive | record=S-402 | hall=Hall_3 | Routine calibration check | downtime=30 min | cost=185.0 CHF",
+      "WO-9025 | 2026-08-28 00:00:00 | Corrective | record=PUMP-L3 | hall=Hall_3 | Replaced worn coupling insert | downtime=85 min | cost=640.8 CHF",
+      "WO-9029 | 2026-09-02 00:00:00 | Preventive | record=HVAC-H3 | hall=Hall_3 | Cleaned coils and changed filters | downtime=45 min | cost=345.5 CHF",
+      "WO-9030 | 2026-09-03 00:00:00 | Inspection | record=PRESS-L3 | hall=Hall_3 | Checked cylinder pressure and seals | downtime=25 min | cost=205.0 CHF",
+      "WO-9032 | 2026-09-05 00:00:00 | Preventive | record=S-401 | hall=Hall_3 | Verified reference probe offset | downtime=20 min | cost=148.8 CHF",
+      "WO-9035 | 2026-09-08 00:00:00 | Inspection | record=S-401 | hall=Hall_3 | Checked probe lead and connector | downtime=15 min | cost=110.0 CHF",
+      "WO-9038 | 2026-09-10 00:00:00 | Inspection | record=S-403 | hall=Hall_3 | Reviewed high temperature alarm and checked probe seating | downtime=35 min | cost=215.8 CHF",
+      "WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF",
+      "WO-9044 | 2026-09-13 00:00:00 | Inspection | record=PRESS-L3 | hall=Hall_3 | Hydraulic press seal inspection | downtime=40 min | cost=280.0 CHF"
+    ],
+    "pm_orders_equipment_before_failure": 3,
+    "pm_lines_equipment_before_failure": [
+      "WO-9030 | 2026-09-03 00:00:00 | Inspection | record=PRESS-L3 | hall=Hall_3 | Checked cylinder pressure and seals | downtime=25 min | cost=205.0 CHF",
+      "WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF",
+      "WO-9044 | 2026-09-13 00:00:00 | Inspection | record=PRESS-L3 | hall=Hall_3 | Hydraulic press seal inspection | downtime=40 min | cost=280.0 CHF"
+    ],
+    "pm_orders_shock_like_before_failure": 1,
+    "pm_line_shock_event": "WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF",
+    "pm_shock_event_time": "2026-09-12 00:00:00",
+    "pm_orders_12_13_sep_equipment": 2,
+    "disputed_amount_chf": 18500.0,
+    "reported_failure_date": "2026-09-14",
+    "equipment_designation": "Line 3 Hydraulic Press",
+    "sensor_identifier": "S-402",
+    "damage_finding_rule": "Damage found consistent with thermal overload exceeding the rated operating temperature",
+    "warranty_coverage_decision": "Warranty coverage declined on that basis",
+    "returned_unit_retention_rule": "Returned unit retained pending the customer's reply",
+    "ingress_protection_rating": "IP67 with mating connector installed",
+    "ingress_protection_condition": "IP67 applies only with mating connector installed",
+    "installation_surface_rule": "use a rigid mounting surface and secure the cable near the connector",
+    "verification_requirement": "verify the measurement against a reference probe after installation or service",
+    "vibration_limit_g_rms": 5.0,
+    "warranty_period_months": 24.0,
+    "daily_view": [
+      "2026-09-01 n=96 min=55.3 max=66.2 mean=60.6",
+      "2026-09-02 n=96 min=54.8 max=65.3 mean=60.8",
+      "2026-09-03 n=96 min=55.5 max=65.6 mean=60.7",
+      "2026-09-04 n=96 min=55.7 max=66.6 mean=60.8",
+      "2026-09-05 n=96 min=56.0 max=66.0 mean=60.9",
+      "2026-09-06 n=96 min=56.3 max=65.6 mean=61.0",
+      "2026-09-07 n=96 min=56.3 max=65.8 mean=61.0",
+      "2026-09-08 n=96 min=56.3 max=66.4 mean=61.2",
+      "2026-09-09 n=96 min=56.3 max=66.3 mean=61.4",
+      "2026-09-10 n=96 min=56.9 max=66.1 mean=61.5",
+      "2026-09-11 n=96 min=56.5 max=67.2 mean=61.6",
+      "2026-09-12 n=96 min=56.3 max=71.4 mean=62.2",
+      "2026-09-13 n=96 min=57.1 max=66.7 mean=61.8",
+      "2026-09-14 n=25 min=56.9 max=60.1 mean=58.4"
+    ],
+    "candidate_assessments": [
+      "1. Mechanical shock / loose mounting - PLAUSIBLE, NOT VERIFIABLE FROM THE LOG: documented work order before 2026-09-14 (2026-09-12 00:00:00); doc2 ceiling Max Mechanical Vibration 5.0 G RMS, but no vibration channel exists in any dataset, so the magnitude cannot be checked against it. Same window carries the series' single temperature outlier (peak 71.4 C at 2026-09-12 14:15:00, 4.2 C above the next highest daily maximum).",
+      "1b. Mount/recalibration without re-verification: 'use a rigid mounting surface and secure the cable near the connector' and 'verify the measurement against a reference probe after installation or service' - a recalibrated mount that was not checked against a reference probe is a live failure path.",
+      "2. Connector / enclosure (ingress) condition - UNVERIFIABLE, NOT EXONERATED: 'IP67 applies only with mating connector installed'; hall humidity peaks at 61.2 % (maximum computed over the 717 rows with a value; 3 rows are missing), so no water or condensation reading supports ingress, but IP67 holds only with the mating connector fitted, which a field visit can disturb.",
+      "3. Over-temperature - REFUTED by the log: peak 71.4 C vs continuous rating 85.0 C (0 readings above, 0 above the 95.0 C surge limit for <5 min), slope 0.0147 C/h, last hour 2.548 C below the prior period.",
+      "4. Ambient hall conditions - REFUTED: at the last reading hour 2026-09-14 06:00:00 Hall_1 18.9 C, Hall_3 19.9 C, far inside the -20.0 to +85.0 C range; measurement accuracy +/- 0.3 C does not close the gap.",
+      "5. Maintenance history on S-402 itself: 2 work order(s) before 2026-09-14 (1 corrective-type, 125 min downtime, 1425.0 CHF)."
+    ],
+    "final_answer": "Overheating is refuted (peak 71.4 C vs the 85.0 C continuous rating, 0 readings above 85.0 or 95.0 C). The files point instead to mechanical/assembly causes on the Line 3 press: WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF plus an unverified mount after service ('verify the measurement against a reference probe after installation or service'), while the conditional IP67 rating ('IP67 applies only with mating connector installed') leaves connector/ingress open - neither vibration nor connector condition can be measured here.",
+    "verdict": "OVERHEATING_REJECTED_LIKELY_CAUSE_FOUND"
+  },
+  "generated_code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nsensors = pd.read_parquet(DATA_DIR / \"tables/production_sensor_s402.parquet\")\nclimate = pd.read_parquet(DATA_DIR / \"tables/facilities_hall_climate.parquet\")\npm = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\n\nlim_max = FACTS[\"continuous_operating_temp_max_c\"][\"numeric_value\"]\nsurge = FACTS[\"short_term_surge_limit_c\"][\"numeric_value\"]\nsurge_min = FACTS[\"short_term_surge_duration_min\"][\"numeric_value\"]\nacc = FACTS[\"measurement_accuracy_c\"][\"numeric_value\"]\nvib_g = float(FACTS[\"max_mechanical_vibration_g_rms\"][\"numeric_value\"])\n\ns = sensors[sensors[\"record\"] == \"S-402\"].sort_values(\"time\").reset_index(drop=True)\nprint(\"S-402 rows\", len(s), s[\"time\"].min(), s[\"time\"].max())\n\ndaily_rows, daily_max = [], {}\nfor d, g in s.groupby(s[\"time\"].dt.date):\n    daily_max[str(d)] = float(g[\"temperature_c\"].max())\n    daily_rows.append(\"%s n=%d min=%.1f max=%.1f mean=%.1f\" % (d, len(g), g[\"temperature_c\"].min(), g[\"temperature_c\"].max(), g[\"temperature_c\"].mean()))\n\npeak = s.loc[s[\"temperature_c\"].idxmax()]\nabove_cont = int((s[\"temperature_c\"] > lim_max).sum())\nabove_surge = int((s[\"temperature_c\"] > surge).sum())\nstep_min = float((s[\"time\"].diff().dropna().dt.total_seconds() / 60).median())\nruns, cur = [], 0\nfor v in (s[\"temperature_c\"] > lim_max).tolist():\n    cur = cur + 1 if v else 0\n    runs.append(cur)\nlongest_run_samples = max(runs) if runs else 0\nsorted_day_max = sorted(daily_max.values(), reverse=True)\noutlier_margin_c = (sorted_day_max[0] - sorted_day_max[1]) if len(sorted_day_max) > 1 else 0.0\npeak_day = str(pd.Timestamp(peak[\"time\"]).date())\n\nlast = s.iloc[-1]\nwin = s[(s[\"time\"] >= \"2026-09-13\") & (s[\"time\"] <= \"2026-09-15\")]\npre = win[win[\"time\"] < last[\"time\"]]\ntrend_delta = None\nif len(pre) >= 4:\n    last_hour = pre[pre[\"time\"] >= pre[\"time\"].max() - pd.Timedelta(hours=1)]\n    earlier = pre[pre[\"time\"] < pre[\"time\"].max() - pd.Timedelta(hours=1)]\n    trend_delta = float(last_hour[\"temperature_c\"].mean() - earlier[\"temperature_c\"].mean())\nslope_per_h = float(np.polyfit((pre[\"time\"] - pre[\"time\"].min()).dt.total_seconds() / 3600.0, pre[\"temperature_c\"], 1)[0]) if len(pre) > 2 else None\n\ncl = climate.sort_values([\"record\", \"time\"])\nh1 = cl[cl[\"record\"] == \"Hall_1\"]\nh3 = cl[cl[\"record\"] == \"Hall_3\"]\nfail_hour = last[\"time\"].floor(\"h\")\namb = {}\nfor name, g in ((\"Hall_1\", h1), (\"Hall_3\", h3)):\n    row = g[g[\"time\"] == fail_hour]\n    amb[name + \"_ambient_temp_c\"] = None if not len(row) else float(row.iloc[0][\"ambient_temp_c\"])\n    amb[name + \"_humidity_pct\"] = None if (not len(row) or pd.isna(row.iloc[0][\"humidity_pct\"])) else float(row.iloc[0][\"humidity_pct\"])\nhum_valid = cl[\"humidity_pct\"].dropna()\nhum_max_all = float(hum_valid.max())\nhum_missing = int(cl[\"humidity_pct\"].isna().sum())\nhum_over_100 = int((cl[\"humidity_pct\"] > 100).sum())\n\ns_h = s.resample(\"h\", on=\"time\")[\"temperature_c\"].mean()\ncorr = {}\nfor name, g in ((\"hall_1\", h1), (\"hall_3\", h3)):\n    j = pd.concat([s_h.rename(\"sensor\"), g.set_index(\"time\")[\"ambient_temp_c\"].rename(\"hall\")], axis=1).dropna()\n    corr[\"corr_s402_vs_\" + name] = float(j[\"sensor\"].corr(j[\"hall\"])) if len(j) > 3 and j[\"sensor\"].std() > 0 else None\n\ndef fmt(frame):\n    return [\"%s | %s | %s | record=%s | hall=%s | %s | downtime=%.0f min | cost=%.1f CHF\" % (\n        r[\"order_id\"], str(r[\"time\"]), r[\"work_type\"], r[\"record\"], r[\"hall\"], r[\"notes\"], r[\"downtime_min\"], r[\"cost_chf\"])\n        for _, r in frame.iterrows()]\n\np0 = pm[pm[\"record\"] == \"S-402\"].sort_values(\"time\")\np_pre = p0[p0[\"time\"] < \"2026-09-14\"]\np_win = p0[(p0[\"time\"] >= \"2026-08-15\") & (p0[\"time\"] < \"2026-09-20\")]\nh3_pre = pm[(pm[\"hall\"] == \"Hall_3\") & (pm[\"time\"] < \"2026-09-14\")].sort_values(\"time\")\nequip = pm[pm[\"notes\"].str.contains(\"S-402|Line 3|press\", case=False, na=False)].sort_values(\"time\")\neq_pre = equip[equip[\"time\"] < \"2026-09-14\"].sort_values(\"time\")\nshock_mask = eq_pre[\"notes\"].str.contains(\"vibration|shock|mount|recalib\", case=False, na=False)\nshock = eq_pre[shock_mask].sort_values(\"time\")\nshock_line = fmt(shock)[-1] if len(shock) else None\nshock_time = str(shock.iloc[-1][\"time\"]) if len(shock) else None\nnear_days = eq_pre[(eq_pre[\"time\"] >= \"2026-09-12\") & (eq_pre[\"time\"] < \"2026-09-14\")]\n\nprint(\"S-402 orders total/window/pre:\", len(p0), len(p_win), len(p_pre))\nprint(\"hall3 before failure:\", len(h3_pre), \"| equipment-matched before failure:\", len(eq_pre), \"| shock-like:\", len(shock))\nprint(\"orders 12-13 Sep (equipment/hall):\", len(near_days), len(h3_pre[h3_pre[\"time\"] >= \"2026-09-12\"]))\n\nunresolved_corrective = int(p_pre[\"work_type\"].str.contains(\"orrect|epair|lacement\", case=False, na=False).sum())\n\nvals = {\n    \"n_readings_total\": int(len(s)),\n    \"series_start\": str(s[\"time\"].min()),\n    \"series_end_coverage\": str(s[\"time\"].max()),\n    \"last_valid_reading_time\": str(last[\"time\"]),\n    \"last_valid_temperature_c\": float(last[\"temperature_c\"]),\n    \"status_values\": sorted(set(s[\"status\"].astype(str))),\n    \"peak_temperature_c\": float(peak[\"temperature_c\"]),\n    \"peak_time\": str(peak[\"time\"]),\n    \"peak_day\": peak_day,\n    \"peak_margin_above_next_highest_daily_max_c\": float(outlier_margin_c),\n    \"cont_limit_c\": float(lim_max),\n    \"margin_below_cont_limit_at_peak_c\": float(lim_max - float(peak[\"temperature_c\"])),\n    \"surge_limit_c\": float(surge),\n    \"surge_duration_limit_min\": float(surge_min),\n    \"readings_above_cont_limit\": above_cont,\n    \"readings_above_surge_limit\": above_surge,\n    \"longest_run_above_cont_limit_min\": float(longest_run_samples * step_min),\n    \"measurement_accuracy_c\": float(acc),\n    \"pre_failure_slope_c_per_h\": (None if slope_per_h is None else round(slope_per_h, 4)),\n    \"pre_failure_trend_signed_c_last_vs_prior\": (None if trend_delta is None else round(trend_delta, 3)),\n    \"pre_failure_trend_drop_c_last_vs_prior\": (None if trend_delta is None else round(abs(trend_delta), 3)),\n    \"event_window_rows_2026_09_13_to_15\": int(len(win)),\n}\nvals.update({k.replace(\"Hall_1_\", \"hall_1_\").replace(\"Hall_3_\", \"hall_3_\"): v for k, v in amb.items()})\nvals[\"hall_humidity_max_pct\"] = hum_max_all\nvals[\"hall_humidity_max_note\"] = \"maximum computed over the %d rows with a value; %d rows are missing\" % (int(len(hum_valid)), hum_missing)\nvals[\"hall_humidity_missing_rows\"] = hum_missing\nvals[\"hall_humidity_rows_above_100_pct\"] = hum_over_100\nfor k, v in corr.items():\n    vals[k] = (None if v is None or not np.isfinite(v) else round(v, 3))\n\nvals[\"pm_orders_record_s402_total\"] = int(len(p0))\nvals[\"pm_orders_s402_window_2026_08_15_to_09_20\"] = int(len(p_win))\nvals[\"pm_orders_s402_before_failure\"] = int(len(p_pre))\nvals[\"pm_orders_s402_unresolved_corrective_before_failure\"] = unresolved_corrective\nvals[\"pm_downtime_min_before_failure_total\"] = float(p_pre[\"downtime_min\"].sum()) if len(p_pre) else 0.0\nvals[\"pm_cost_chf_before_failure_total\"] = float(p_pre[\"cost_chf\"].sum()) if len(p_pre) else 0.0\nvals[\"pm_lines_s402_window\"] = fmt(p_win) if len(p_win) else [\"no PM orders for S-402 in 2026-08-15..2026-09-20\"]\nvals[\"pm_lines_s402_before_failure\"] = fmt(p_pre) if len(p_pre) else [\"no PM orders for S-402 before 2026-09-14\"]\nvals[\"pm_orders_hall3_before_failure\"] = int(len(h3_pre))\nvals[\"pm_lines_hall3_before_failure\"] = fmt(h3_pre) if len(h3_pre) else [\"no Hall_3 PM orders before 2026-09-14\"]\nvals[\"pm_orders_equipment_before_failure\"] = int(len(eq_pre))\nvals[\"pm_lines_equipment_before_failure\"] = fmt(eq_pre) if len(eq_pre) else [\"no equipment-matched (S-402 / Line 3 / press) PM orders before 2026-09-14\"]\nvals[\"pm_orders_shock_like_before_failure\"] = int(len(shock))\nvals[\"pm_line_shock_event\"] = shock_line if shock_line else \"none\"\nvals[\"pm_shock_event_time\"] = shock_time if shock_time else \"\"\nvals[\"pm_orders_12_13_sep_equipment\"] = int(len(near_days))\n\nvals[\"disputed_amount_chf\"] = float(FACTS[\"disputed_amount_chf\"][\"numeric_value\"])\nvals[\"reported_failure_date\"] = FACTS[\"reported_failure_date\"][\"value\"]\nvals[\"equipment_designation\"] = FACTS[\"equipment_designation\"][\"value\"]\nvals[\"sensor_identifier\"] = FACTS[\"sensor_identifier\"][\"value\"]\nvals[\"damage_finding_rule\"] = FACTS[\"damage_finding_rule\"][\"value\"]\nvals[\"warranty_coverage_decision\"] = FACTS[\"warranty_coverage_decision\"][\"value\"]\nvals[\"returned_unit_retention_rule\"] = FACTS[\"returned_unit_retention_rule\"][\"value\"]\nvals[\"ingress_protection_rating\"] = FACTS[\"ingress_protection_rating\"][\"value\"]\nvals[\"ingress_protection_condition\"] = FACTS[\"ingress_protection_condition\"][\"value\"]\nvals[\"installation_surface_rule\"] = FACTS[\"installation_surface_rule\"][\"value\"]\nvals[\"verification_requirement\"] = FACTS[\"verification_requirement\"][\"value\"]\nvals[\"vibration_limit_g_rms\"] = vib_g\nvals[\"warranty_period_months\"] = float(FACTS[\"warranty_period_months\"][\"numeric_value\"])\nvals[\"daily_view\"] = daily_rows\n\noverheat_supported = (above_cont > 0) or (float(peak[\"temperature_c\"]) > lim_max)\ndoc_evidence = (len(shock) > 0) or (len(eq_pre) > 0) or (len(h3_pre) > 0)\n\ncands = [\n    \"1. Mechanical shock / loose mounting - PLAUSIBLE, NOT VERIFIABLE FROM THE LOG: documented work order%s before 2026-09-14 (%s); doc2 ceiling Max Mechanical Vibration %.1f G RMS, but no vibration channel exists in any dataset, so the magnitude cannot be checked against it. Same window carries the series' single temperature outlier (peak %.1f C at %s, %.1f C above the next highest daily maximum).\" % (\n        \"\" if len(shock) == 1 else \"s\", shock_time if shock_time else (fmt(eq_pre)[:1][0] if len(eq_pre) else \"on the asset/hall, see pm_lines\"), vib_g,\n        peak[\"temperature_c\"], str(peak[\"time\"]), outlier_margin_c),\n    \"1b. Mount/recalibration without re-verification: '%s' and '%s' - a recalibrated mount that was not checked against a reference probe is a live failure path.\" % (\n        FACTS[\"installation_surface_rule\"][\"value\"], FACTS[\"verification_requirement\"][\"value\"]),\n    \"2. Connector / enclosure (ingress) condition - UNVERIFIABLE, NOT EXONERATED: '%s'; hall humidity peaks at %.1f %% (%s), so no water or condensation reading supports ingress, but IP67 holds only with the mating connector fitted, which a field visit can disturb.\" % (\n        FACTS[\"ingress_protection_condition\"][\"value\"], hum_max_all, vals[\"hall_humidity_max_note\"]),\n    \"3. Over-temperature - REFUTED by the log: peak %.1f C vs continuous rating %.1f C (%d readings above, 0 above the %.1f C surge limit for <%g min), slope %.4f C/h, last hour %.3f C below the prior period.\" % (\n        peak[\"temperature_c\"], lim_max, above_cont, surge, surge_min, (0.0 if slope_per_h is None else slope_per_h), (0.0 if trend_delta is None else abs(trend_delta))),\n    \"4. Ambient hall conditions - REFUTED: at the last reading hour %s Hall_1 %s C, Hall_3 %s C, far inside the -20.0 to +85.0 C range; measurement accuracy +/- %.1f C does not close the gap.\" % (\n        fail_hour, amb.get(\"Hall_1_ambient_temp_c\"), amb.get(\"Hall_3_ambient_temp_c\"), acc),\n    \"5. Maintenance history on S-402 itself: %d work order(s) before 2026-09-14 (%d corrective-type, %.0f min downtime, %.1f CHF).\" % (\n        len(p_pre), unresolved_corrective, vals[\"pm_downtime_min_before_failure_total\"], vals[\"pm_cost_chf_before_failure_total\"]),\n]\nvals[\"candidate_assessments\"] = cands\n\nif not overheat_supported and doc_evidence:\n    best = (\"Overheating is refuted (peak %.1f C vs the %.1f C continuous rating, 0 readings above 85.0 or 95.0 C). The files point instead to mechanical/assembly causes on the Line 3 press: \"\n            \"%s plus an unverified mount after service ('%s'), while the conditional IP67 rating ('%s') leaves connector/ingress open - neither vibration nor connector condition can be measured here.\"\n            % (peak[\"temperature_c\"], lim_max, shock_line if shock_line else \"a high-mechanical-shock work order before 2026-09-14\",\n               FACTS[\"verification_requirement\"][\"value\"], FACTS[\"ingress_protection_condition\"][\"value\"]))\nelif not overheat_supported:\n    best = (\"No alternative cause is demonstrable: temperature never passed the %.1f C rating (peak %.1f C), no vibration channel exists (limit %.1f G RMS), humidity peaked at %.1f %% , ambient halls were normal, and no work order is recorded on S-402 or its hall/equipment before 2026-09-14.\"\n            % (lim_max, peak[\"temperature_c\"], vib_g, hum_max_all))\nelse:\n    best = \"Over-temperature is supported: %d readings above %.1f C, peak %.1f C.\" % (above_cont, lim_max, peak[\"temperature_c\"])\n\nvals[\"final_answer\"] = best\nvals[\"verdict\"] = \"OVERHEATING_REJECTED_LIKELY_CAUSE_FOUND\" if (not overheat_supported and doc_evidence) else (\"REJECTED\" if not overheat_supported else \"CONFIRMED\")\n\nfig, ax = plt.subplots(figsize=(9, 4))\nax.plot(s[\"time\"], s[\"temperature_c\"], color=\"tab:blue\", lw=1.0, label=\"S-402 temperature\")\nfor name, col in ((\"Hall_1\", \"tab:green\"), (\"Hall_3\", \"tab:olive\")):\n    g = cl[cl[\"record\"] == name]\n    ax.plot(g[\"time\"], g[\"ambient_temp_c\"], lw=0.8, color=col, alpha=0.7, label=name + \" ambient\")\nax.axhline(lim_max, ls=\"--\", color=\"red\", label=\"Continuous operating limit %.1f °C\" % lim_max)\nax.axhline(surge, ls=\":\", color=\"darkred\", label=\"Short-term surge limit %.1f °C\" % surge)\nax.plot(peak[\"time\"], peak[\"temperature_c\"], \"x\", color=\"black\", ms=7, label=\"Peak %.1f °C at %s\" % (peak[\"temperature_c\"], str(peak[\"time\"])))\nax.plot(last[\"time\"], last[\"temperature_c\"], \"o\", color=\"purple\", ms=6, label=\"Last reading %s\" % str(last[\"time\"]))\nif shock_time:\n    ax.axvline(pd.Timestamp(shock_time), color=\"orange\", ls=\"-.\", label=\"Vibration/shock work order %s\" % shock_time)\nax.set_title(\"Sensor S-402 temperature vs. manufacturer limits, hall ambient and the 12 Sep shock work order\")\nax.set_xlabel(\"date/time\"); ax.set_ylabel(\"temperature (°C)\")\nax.legend(loc=\"upper left\", fontsize=7)\nsave_chart(fig)\nsave_values(vals)\nprint(best)\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T022726Z-177f7f\\attempt_03\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [
+      "quality/supplier_claim_letter",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "doc_tasks": [],
+    "analysis_goal": "Test whether the temperature record supports an overheating explanation for the S-402 failure on 2026-09-14, then surface every other documented cause candidate (mechanical vibration exposure vs. rating, enclosure/ingress condition, ambient hall conditions, and maintenance work performed on or near that asset) and match each against the limit stated in the manufacturer specification.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet (time, record, status, temperature_c) and profile the whole series plus a daily view of min/max/mean temperature_c; flag any timestamp where temperature_c exceeds doc2 continuous_operating_temp_max_c and separately compare peaks against short_term_surge_limit_c limited by short_term_surge_duration_min.",
+      "Zoom into the event window 2026-09-13 to 2026-09-15 as an extra view: locate the last valid reading, the exact failure time implied by missing/last rows before 2026-09-14 06:00 end of coverage, and whether temperature was rising, flat, or normal just before it.",
+      "Compare S-402 against hero/production-sensor-s401 and hero/production-sensor-s403 temperature_c over the same period (as context only) to see whether the deviation is local to S-402 or hall-wide.",
+      "Join tables/facilities_hall_climate.parquet (record = Hall_1, Hall_3) hourly ambient_temp_c and humidity_pct onto the S-402 timeline and compute correlation and pre-failure trend, including any high-humidity readings against doc2 ingress_protection_rating / ingress_protection_condition and measurement_accuracy_c.",
+      "Filter tables/maintenance_pm_orders.parquet to record == 'S-402' and to hall values covering the S-402 hall, listing order_id, work_type, notes, downtime_min, cost_chf around 2026-09-14 and the preceding weeks; report unresolved corrective work that could precede a failure.",
+      "Cross-check doc1's reported_failure_date, equipment_designation and sensor_identifier against the observed last-reading date, and read disputed_amount_chf, warranty_coverage_decision, damage_finding_rule and returned_unit_retention_rule from doc1.",
+      "For each candidate cause (over-temperature, vibration, humidity/ingress, maintenance history), state the observed value and the matching doc2 rating key (continuous_operating_temp_max_c, max_mechanical_vibration_g_rms, ingress_protection_rating, warranty_period_months) and mark it supported, not supported, or not measurable in our files.",
+      "Save every number used (temperature extremes and exceedance counts per day, ambient temp/humidity at failure hour, matching PM orders with downtime_min and cost_chf, disputed amount) to a result table and draw one chart: S-402 temperature_c over 2026-09-01 to 2026-09-14 with the doc2 continuous operating limit and surge limit as horizontal lines, plus Hall_1/Hall_3 ambient_temp_c overlaid."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-14",
+    "question_period_end": "2026-09-14"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T022726Z-177f7f",
+  "audit": {
+    "run_id": "20261209T022726Z-177f7f",
+    "timestamp_utc": "2026-12-09T02:30:06+00:00",
+    "question": "If overheating didn't kill sensor S-402, what other evidence in our files could explain why it failed on September 14?",
+    "question_id": "Q09",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "masked",
+    "status": "answered",
+    "verdict_badge": "LIKELY CAUSE FOUND",
+    "total_duration_sec": 159.93006949999835,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 5.050572600011947,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 0.00005440000677481294,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 53.663887399976375,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "medium",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 100.45726209998247,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00010800000745803118,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 62319,
+    "completion_tokens": 45863,
+    "code_retries": 0,
+    "verifier_loops": 2,
+    "claims_total": 10,
+    "claims_passed": 10,
+    "traceability_rate": 1.0,
+    "external_network_calls": 8,
+    "sources_used": [
+      "hero/production-sensor-s402",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders",
+      "quality/supplier_claim_letter",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 8,
+    "api_cost_usd": 0.02025,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "audit: Two checks fail.\n\nDATA LOSS - the PM query is the only filter. Replace/augment the block at lines 65-73 so that, in addition to p0 = pm[pm[\"record\"]==\"S-402\"], you pull hall-level and equipment-level work near the asset and print it with the same formatting: h3_pre = pm[(pm[\"hall\"]==\"Hall_3\") & (pm[\"time\"] < \"2026-09-14\")].sort_values(\"time\"); equip = pm[pm[\"notes\"].str.contains(\"S-402|Line 3|press\", case=False, na=False)]; also add eq_pre = equip[equip[\"time\"] < \"2026-09-14\"]. Print len(h3_pre), len(eq_pre) and the formatted lines, and emit new keys pm_orders_hall3_before_failure, pm_lines_hall3_before_failure, pm_orders_equipment_before_failure, pm_lines_equipment_before_failure. If any of those orders sit between 2026-09-12 and 2026-09-13, they belong in the candidate ranking, not in a footnote. Separately, humidity has 3 NaN rows (already reported as hall_humidity_missing_rows) - state in the output that the 61.2 % maximum is computed over the remaining rows only.\n\nVERDICT LOGIC - three concrete changes.\n(a) Line 126 is wrong in substance. It asserts \"no vibration signal in any dataset -> not measurable\" and stops, but the files themselves contain the documented mechanical evidence: the corrective order of 2026-09-12 for the Line 3 press whose note reads \"Line 3 press vibration mount recalibration - high mechanical shock noted\", which is also the day carrying the series' single outlier (peak 71.4 C at 2026-09-12 14:15 versus a 55-67 C band on every other day). For a why-question the candidate must be compared with the limit the document states - Max Mechanical Vibration 5.0 G RMS (fact:max_mechanical_vibration_g_rms) - and the honest conclusion is: magnitude not verifiable from the log because no vibration channel exists, but a high-mechanical-shock event two days before failure is documented on this exact asset. Do not present it as absent.\n(b) Add the two further documented comparison points that bear on a mount/recalibration event: fact:installation_surface_rule (\"use a rigid mounting surface and secure the cable near the connector\") and fact:verification_requirement (\"verify the measurement against a reference probe after installation or service\"). A recalibrated mount that was not re-verified against a reference probe is a live failure path and should appear in the candidate list.\n(c) Rewrite the ingress candidate (line 127) so it is framed against fact:ingress_protection_condition (\"IP67 applies only with mating connector installed\"): no water/condensation evidence exists in the data, but the rating is conditional on the mating connector being fitted, which is precisely what a field visit can disturb - unverifiable, not exonerated.\nThen rebuild vals[\"candidate_assessments\"] / final_answer in ranked order: (1) mechanical shock or loose mounting, documented 2026-09-12, vs the 5.0 G RMS ceiling - plausible, not verifiable from the log; (2) connector/ingress condition - IP67 conditional, no data either way; (3) over-temperature - refuted (peak 71.4 C, 0 readings above 85.0 C, 0 above 95.0 C, slope 0.0147 C/h, last hour 2.548 C below the prior period); (4) ambient hall conditions - refuted (18.9 C Hall_1, 19.9 C Hall_3 at the last reading hour). Change vals[\"verdict\"] away from a bare \"REJECTED\": the thermal claim is rejected but a likely cause is identified, so emit something like verdict=\"OVERHEATING_REJECTED_LIKELY_CAUSE_FOUND\". Finally, keep the fallback wording at line 138 reachable only if the corrected hall/equipment PM query returns nothing.",
+      "check gate: claim 'downtime on that job' shows '95 minutes' but the code computed WO-9041 | 2026-09-12 00:00:00 | Corrective | record=S-402 | hall=Hall_3 | Line 3 press vibration mount recalibration - high mechanical shock noted | downtime=95 min | cost=1240.0 CHF (a claim holds exactly one number or date)",
+      "check gate: the number 95 in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

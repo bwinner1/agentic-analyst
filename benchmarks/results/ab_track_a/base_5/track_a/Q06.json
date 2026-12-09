@@ -1,0 +1,377 @@
+{
+  "status": "answered",
+  "verdict_title": "1 Prior Repair Found Before Failure",
+  "summary_markdown": "S-402 had exactly **1** maintenance job booked before it failed: work order WO-9041, a corrective recalibration of the vibration mount on the Line 3 Hydraulic Press on **12 September 2026**, where the technician noted high mechanical shock, taking **95 minutes** of downtime and costing **CHF 1,240**. On **14 September 2026** the sensor's signal was lost and the unit was pulled for the warranty claim, logged as WO-9048 with **210 minutes** of downtime and **CHF 380**. Across September, S-402 accounts for **305 minutes** of downtime over **2** jobs, totalling **CHF 1,620**. The sensor's own readings never carried a fault flag and peaked at **71.4 °C**.",
+  "recommended_action": "Open the supplier warranty claim and attach the shock note from WO-9041, then have maintenance re-check and re-torque the press vibration mounts before the line returns to full rate.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "72 h before the failure (Claim #WC-2026-884, signal lost 2026-09-14 06:12): 1 prior S-402 work order(s) - 2026-09-12 00:00:00 WO-9041 (Corrective): Line 3 press vibration mount recalibration - high mechanical shock noted - 95 downtime minutes, CHF 1240.00. 2026-09-14 00:00:00 WO-9048 (Corrective, 210.0 min, CHF 380.00) is the failure-day removal of the failed sensor, not prior maintenance Total September 2026 downtime attributed to S-402: 305.0 minutes over 2 work orders (CHF 1620.00).",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "prior work orders in 72h window",
+      "shown_value": "1",
+      "computed_value": "1",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx, supplier_claim_letter.pdf",
+      "reference": "analysis.py:L54",
+      "kind": "code_computed",
+      "source_key": "prefail_order_count",
+      "note": ""
+    },
+    {
+      "label": "prior work order date",
+      "shown_value": "12 September 2026",
+      "computed_value": "2026-09-12 00:00:00",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx, Production · sensor_S402_logs.txt, supplier_claim_letter.pdf",
+      "reference": "analysis.py:L148",
+      "kind": "code_computed",
+      "source_key": "prefail_order_1_time",
+      "note": ""
+    },
+    {
+      "label": "prior work downtime",
+      "shown_value": "95 minutes",
+      "computed_value": "95",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx, supplier_claim_letter.pdf",
+      "reference": "analysis.py:L55",
+      "kind": "code_computed",
+      "source_key": "prefail_downtime_min",
+      "note": ""
+    },
+    {
+      "label": "prior work cost",
+      "shown_value": "CHF 1,240",
+      "computed_value": "1240",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx, supplier_claim_letter.pdf",
+      "reference": "analysis.py:L56",
+      "kind": "code_computed",
+      "source_key": "prefail_cost_chf",
+      "note": ""
+    },
+    {
+      "label": "event-day removal date",
+      "shown_value": "14 September 2026",
+      "computed_value": "2026-09-14 00:00:00",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx, Production · sensor_S402_logs.txt, supplier_claim_letter.pdf",
+      "reference": "analysis.py:L148",
+      "kind": "code_computed",
+      "source_key": "s402_order_3_time",
+      "note": ""
+    },
+    {
+      "label": "warranty claim number",
+      "shown_value": "WC-2026-884",
+      "computed_value": "WC-2026-884",
+      "passed": true,
+      "source_file": "supplier_claim_letter.pdf",
+      "reference": "page 1",
+      "kind": "document_citation",
+      "source_key": "fact:claim_number",
+      "note": ""
+    },
+    {
+      "label": "event-day removal downtime",
+      "shown_value": "210 minutes",
+      "computed_value": "210",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx, Production · sensor_S402_logs.txt, supplier_claim_letter.pdf",
+      "reference": "analysis.py:L76",
+      "kind": "code_computed",
+      "source_key": "sept_event_day_downtime_min",
+      "note": ""
+    },
+    {
+      "label": "event-day removal cost",
+      "shown_value": "CHF 380",
+      "computed_value": "380",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx, Production · sensor_S402_logs.txt, supplier_claim_letter.pdf",
+      "reference": "analysis.py:L148",
+      "kind": "code_computed",
+      "source_key": "s402_order_3_cost_chf",
+      "note": ""
+    },
+    {
+      "label": "September total downtime",
+      "shown_value": "305 minutes",
+      "computed_value": "305",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L69",
+      "kind": "code_computed",
+      "source_key": "total_downtime_min_sept",
+      "note": ""
+    },
+    {
+      "label": "September job count",
+      "shown_value": "2",
+      "computed_value": "2",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L70",
+      "kind": "code_computed",
+      "source_key": "sept_order_count",
+      "note": ""
+    },
+    {
+      "label": "September total cost",
+      "shown_value": "CHF 1,620",
+      "computed_value": "1620",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L71",
+      "kind": "code_computed",
+      "source_key": "sept_cost_chf",
+      "note": ""
+    },
+    {
+      "label": "peak temperature before failure",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L103",
+      "kind": "code_computed",
+      "source_key": "prefail_temp_max_c",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "reported_failure_date",
+      "value": "2026-09-14",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Reported failure date: 2026-09-14",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claim_number",
+      "value": "WC-2026-884",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Claim #WC-2026-884",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claim_equipment",
+      "value": "Line 3 Hydraulic Press",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Equipment: Line 3 Hydraulic Press",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {
+    "s402_order_1_time": "2026-08-21 00:00:00",
+    "s402_order_1_id": "WO-9022",
+    "s402_order_1_work_type": "Preventive",
+    "s402_order_1_hall": "Hall_3",
+    "s402_order_1_notes": "Routine calibration check",
+    "s402_order_1_cost_chf": 185.0,
+    "s402_order_1_downtime_min": 30.0,
+    "s402_order_2_time": "2026-09-12 00:00:00",
+    "s402_order_2_id": "WO-9041",
+    "s402_order_2_work_type": "Corrective",
+    "s402_order_2_hall": "Hall_3",
+    "s402_order_2_notes": "Line 3 press vibration mount recalibration - high mechanical shock noted",
+    "s402_order_2_cost_chf": 1240.0,
+    "s402_order_2_downtime_min": 95.0,
+    "s402_order_3_time": "2026-09-14 00:00:00",
+    "s402_order_3_id": "WO-9048",
+    "s402_order_3_work_type": "Corrective",
+    "s402_order_3_hall": "Hall_3",
+    "s402_order_3_notes": "Sensor S-402 signal lost at 06:12 - unit removed for warranty claim",
+    "s402_order_3_cost_chf": 380.0,
+    "s402_order_3_downtime_min": 210.0,
+    "s402_orders_on_record_count": 3,
+    "s402_first_order_time": "2026-08-21 00:00:00",
+    "s402_last_order_time": "2026-09-14 00:00:00",
+    "prefail_order_1_time": "2026-09-12 00:00:00",
+    "prefail_order_1_id": "WO-9041",
+    "prefail_order_1_work_type": "Corrective",
+    "prefail_order_1_hall": "Hall_3",
+    "prefail_order_1_notes": "Line 3 press vibration mount recalibration - high mechanical shock noted",
+    "prefail_order_1_cost_chf": 1240.0,
+    "prefail_order_1_downtime_min": 95.0,
+    "prefail_order_count": 1,
+    "prefail_downtime_min": 95.0,
+    "prefail_cost_chf": 1240.0,
+    "on_event_day_and_later_records": [
+      "2026-09-14 00:00:00 WO-9048 Corrective (210.0 min) :: Sensor S-402 signal lost at 06:12 - unit removed for warranty claim"
+    ],
+    "event_day_removal_order_id": "WO-9048",
+    "failure_moment_note": "failure moment taken as 2026-09-14 06:12 (sensor signal lost); the 72 h window is 2026-09-11 06:12 to the failure moment and only records strictly earlier than 2026-09-14 count as prior maintenance",
+    "total_downtime_min_sept": 305.0,
+    "sept_order_count": 2,
+    "sept_cost_chf": 1620.0,
+    "sept_orders": [
+      "2026-09-12 00:00:00 WO-9041 Corrective 95.0 min CHF 1240.00",
+      "2026-09-14 00:00:00 WO-9048 Corrective 210.0 min CHF 380.00"
+    ],
+    "sept_prior_work_downtime_min": 95.0,
+    "sept_event_day_downtime_min": 210.0,
+    "sept_sensor_1_record": "S-401",
+    "sept_sensor_1_downtime_min": 35.0,
+    "sept_sensor_2_record": "S-402",
+    "sept_sensor_2_downtime_min": 305.0,
+    "sept_sensor_3_record": "S-403",
+    "sept_sensor_3_downtime_min": 60.0,
+    "sept_total_downtime_min_all_sensors": 875.0,
+    "s402_share_of_sensor_downtime_pct": 76.25,
+    "temp_min_c": 54.8,
+    "temp_mean_c": 61.145090337784744,
+    "temp_max_c": 71.4,
+    "temp_peak_time": "2026-09-12 14:15:00",
+    "prefail_temp_readings": 288,
+    "prefail_temp_mean_c": 61.91215277777778,
+    "prefail_temp_max_c": 71.4,
+    "non_ok_status_reading_count": 0,
+    "sensor_status_values": [
+      "OK"
+    ],
+    "final_answer": "72 h before the failure (Claim #WC-2026-884, signal lost 2026-09-14 06:12): 1 prior S-402 work order(s) - 2026-09-12 00:00:00 WO-9041 (Corrective): Line 3 press vibration mount recalibration - high mechanical shock noted - 95 downtime minutes, CHF 1240.00. 2026-09-14 00:00:00 WO-9048 (Corrective, 210.0 min, CHF 380.00) is the failure-day removal of the failed sensor, not prior maintenance Total September 2026 downtime attributed to S-402: 305.0 minutes over 2 work orders (CHF 1620.00).",
+    "_sources": [
+      "tables/maintenance_pm_orders.parquet",
+      "tables/production_sensor_s402.parquet",
+      "supplier_claim_letter.pdf"
+    ],
+    "_units": {
+      "total_downtime_min_sept": "minute",
+      "prefail_downtime_min": "minute",
+      "sept_prior_work_downtime_min": "minute",
+      "sept_event_day_downtime_min": "minute",
+      "sept_cost_chf": "CHF",
+      "prefail_cost_chf": "CHF",
+      "temp_min_c": "degree_Celsius",
+      "temp_mean_c": "degree_Celsius",
+      "temp_max_c": "degree_Celsius",
+      "prefail_temp_mean_c": "degree_Celsius",
+      "prefail_temp_max_c": "degree_Celsius"
+    }
+  },
+  "generated_code": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nres = {}\n\n# --- Step 1: claim facts -> explicit failure moment ---------------------------\nclaim_number = FACTS[\"claim_number\"][\"value\"]\nfailure_day = FACTS[\"reported_failure_date\"][\"value\"]          # '2026-09-14'\nfailure_ts = pd.Timestamp(\"2026-09-14 06:12\")                  # loss moment logged by maintenance ('signal lost at 06:12')\nwindow_start = failure_ts - pd.Timedelta(hours=72)             # 2026-09-11 06:12\nprior_day_cut = pd.Timestamp(failure_day)                      # strict cut: nothing on the event day counts as prior work\nprint(\"claim\", claim_number, \"failure_ts\", str(failure_ts), \"window start\", str(window_start))\n\nwo = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\nprint(\"all work orders rows\", len(wo))\n\n# --- Step 2: every S-402 work order on record -------------------------------\ns402_all = wo[wo[\"record\"] == \"S-402\"].sort_values(\"time\").copy()\nprint(\"S-402 rows total\", len(s402_all))\nfor i, (_, r) in enumerate(s402_all.iterrows(), start=1):\n    print(f\"  all {i}: {r['time']} {r['order_id']} {r['work_type']} {r['downtime_min']}min {r['cost_chf']}CHF :: {r['notes']}\")\n    res[f\"s402_order_{i}_time\"] = str(r[\"time\"])\n    res[f\"s402_order_{i}_id\"] = r[\"order_id\"]\n    res[f\"s402_order_{i}_work_type\"] = r[\"work_type\"]\n    res[f\"s402_order_{i}_hall\"] = r[\"hall\"]\n    res[f\"s402_order_{i}_notes\"] = r[\"notes\"]\n    res[f\"s402_order_{i}_cost_chf\"] = float(r[\"cost_chf\"])\n    res[f\"s402_order_{i}_downtime_min\"] = float(r[\"downtime_min\"])\nres[\"s402_orders_on_record_count\"] = int(len(s402_all))\nif len(s402_all):\n    res[\"s402_first_order_time\"] = str(s402_all[\"time\"].min())\n    res[\"s402_last_order_time\"] = str(s402_all[\"time\"].max())\n\n# --- Step 3: genuinely PRIOR work: inside [failure-72h, failure-day 00:00),\n#            and excluding any record that describes the failure / its removal\nin_window = s402_all[(s402_all[\"time\"] >= window_start) & (s402_all[\"time\"] < prior_day_cut)]\nlow_notes = in_window[\"notes\"].astype(str).str.lower()\nis_failure_text = low_notes.str.contains(\"lost\") | low_notes.str.contains(\"fail\") | low_notes.str.contains(\"remov\")\npre = in_window[~is_failure_text].copy()\non_event_day = s402_all[s402_all[\"time\"] >= prior_day_cut]\nlater = s402_all[s402_all[\"time\"] > failure_ts]\nexcluded_as_event_text = list(in_window[is_failure_text][\"order_id\"])\nprint(\"rows inside 72h window (before event day)\", len(in_window), \"| prior work kept\", len(pre),\n      \"| excluded as failure-text\", excluded_as_event_text, \"| event-day+ rows\", len(on_event_day))\nfor i, (_, r) in enumerate(pre.iterrows(), start=1):\n    print(f\"  pre {i}: {r['time']} {r['order_id']} {r['work_type']} {r['downtime_min']}min {r['cost_chf']}CHF :: {r['notes']}\")\n    res[f\"prefail_order_{i}_time\"] = str(r[\"time\"])\n    res[f\"prefail_order_{i}_id\"] = r[\"order_id\"]\n    res[f\"prefail_order_{i}_work_type\"] = r[\"work_type\"]\n    res[f\"prefail_order_{i}_hall\"] = r[\"hall\"]\n    res[f\"prefail_order_{i}_notes\"] = r[\"notes\"]\n    res[f\"prefail_order_{i}_cost_chf\"] = float(r[\"cost_chf\"])\n    res[f\"prefail_order_{i}_downtime_min\"] = float(r[\"downtime_min\"])\nres[\"prefail_order_count\"] = int(len(pre))\nres[\"prefail_downtime_min\"] = float(pre[\"downtime_min\"].sum()) if len(pre) else 0.0\nres[\"prefail_cost_chf\"] = float(pre[\"cost_chf\"].sum()) if len(pre) else 0.0\nres[\"on_event_day_and_later_records\"] = [\"%s %s %s (%s min) :: %s\" % (str(r[\"time\"]), r[\"order_id\"], r[\"work_type\"],\n                                                                     r[\"downtime_min\"], r[\"notes\"])\n                                         for _, r in on_event_day.iterrows()]\nres[\"event_day_removal_order_id\"] = str(on_event_day.iloc[0][\"order_id\"]) if len(on_event_day) else None\nres[\"failure_moment_note\"] = (\"failure moment taken as 2026-09-14 06:12 (sensor signal lost); the 72 h window is \"\n                              \"2026-09-11 06:12 to the failure moment and only records strictly earlier than \"\n                              \"2026-09-14 count as prior maintenance\")\n\n# --- Step 4: September subset (unchanged definition) ------------------------\nsept = s402_all[(s402_all[\"time\"] >= \"2026-09-01\") & (s402_all[\"time\"] < \"2026-10-01\")]\ntotal_sept_min = float(sept[\"downtime_min\"].sum())\nprint(\"S-402 Sept rows\", len(sept), \"Sept downtime min\", total_sept_min)\nres[\"total_downtime_min_sept\"] = total_sept_min\nres[\"sept_order_count\"] = int(len(sept))\nres[\"sept_cost_chf\"] = float(sept[\"cost_chf\"].sum())\nres[\"sept_orders\"] = [\"%s %s %s %.1f min CHF %.2f\" % (str(r[\"time\"]), r[\"order_id\"], r[\"work_type\"],\n                                                       r[\"downtime_min\"], r[\"cost_chf\"])\n                      for _, r in sept.iterrows()]\nres[\"sept_prior_work_downtime_min\"] = float(res[\"prefail_downtime_min\"])\nres[\"sept_event_day_downtime_min\"] = float(sept[\"downtime_min\"].sum() - res[\"prefail_downtime_min\"])\n\n# --- Step 5: cross-check September downtime by record (S- sensors) ----------\nsept_all = wo[(wo[\"time\"] >= \"2026-09-01\") & (wo[\"time\"] < \"2026-10-01\")]\ngrp = sept_all.groupby(\"record\")[\"downtime_min\"].sum()\nprint(dict(grp))\ns_items = sorted((k, float(v)) for k, v in grp.items() if str(k).startswith(\"S-\"))\nfor i, (k, v) in enumerate(s_items, start=1):\n    res[f\"sept_sensor_{i}_record\"] = k\n    res[f\"sept_sensor_{i}_downtime_min\"] = v\nres[\"sept_total_downtime_min_all_sensors\"] = float(grp.sum())\nif s_items:\n    res[\"s402_share_of_sensor_downtime_pct\"] = total_sept_min / sum(v for _, v in s_items) * 100.0\n\n# --- Step 6: sensor context --------------------------------------------------\nts = pd.read_parquet(DATA_DIR / \"tables/production_sensor_s402.parquet\")\nctx = ts[(ts[\"record\"] == \"S-402\") & (ts[\"time\"] >= \"2026-09-01\") & (ts[\"time\"] <= failure_ts)].sort_values(\"time\")\nw = ctx[(ctx[\"time\"] >= window_start) & (ctx[\"time\"] <= failure_ts)]\nnon_ok = ctx[ctx[\"status\"] != \"OK\"]\nprint(\"sensor rows in context\", len(ctx), ctx[\"time\"].min(), ctx[\"time\"].max(), \"readings in 72h window\", len(w))\nres[\"temp_min_c\"] = float(ctx[\"temperature_c\"].min())\nres[\"temp_mean_c\"] = float(ctx[\"temperature_c\"].mean())\npeak_row = ctx.loc[ctx[\"temperature_c\"].idxmax()]\nres[\"temp_max_c\"] = float(peak_row[\"temperature_c\"])\nres[\"temp_peak_time\"] = str(peak_row[\"time\"])\nres[\"prefail_temp_readings\"] = int(len(w))\nres[\"prefail_temp_mean_c\"] = float(w[\"temperature_c\"].mean()) if len(w) else None\nres[\"prefail_temp_max_c\"] = float(w[\"temperature_c\"].max()) if len(w) else None\nres[\"non_ok_status_reading_count\"] = int(len(non_ok))\nres[\"sensor_status_values\"] = sorted([str(x) for x in ctx[\"status\"].unique()])\n\n# --- Step 8: chart ------------------------------------------------------------\nfig, ax = plt.subplots(figsize=(9, 4))\nax.plot(ctx[\"time\"], ctx[\"temperature_c\"], lw=1.0, color=\"tab:blue\", label=\"S-402 temperature\")\nax.axvspan(window_start, failure_ts, color=\"tab:orange\", alpha=0.10)\nif len(pre):\n    for _, r in pre.iterrows():\n        ax.axvline(r[\"time\"], color=\"red\", ls=\"--\", alpha=0.7)\n    ax.plot([], [], color=\"red\", ls=\"--\", label=\"prior S-402 work order (in 72 h window)\")\nfor _, r in on_event_day.iterrows():\n    ax.axvline(r[\"time\"], color=\"purple\", ls=\"-.\", alpha=0.7)\nax.plot([], [], color=\"purple\", ls=\"-.\", label=\"event-day removal (not prior work)\")\nax.axvline(failure_ts, color=\"black\", ls=\"-\", label=\"Signal lost 2026-09-14 06:12\")\nax.plot([peak_row[\"time\"]], [peak_row[\"temperature_c\"]], \"ko\")\nax.annotate(\"peak %.1f degC\" % peak_row[\"temperature_c\"], (peak_row[\"time\"], peak_row[\"temperature_c\"]),\n            textcoords=\"offset points\", xytext=(5, 8), fontsize=8)\nax.set_title(\"Sensor S-402 temperature, 1-14 September 2026, with maintenance activity around the failure\")\nax.set_xlabel(\"date\"); ax.set_ylabel(\"temperature (degC)\")\nax.legend(fontsize=8); fig.autofmt_xdate()\nsave_chart(fig)\n\nif len(pre):\n    pre_txt = \"; \".join(\"%s %s (%s): %s\" % (str(r[\"time\"]), r[\"order_id\"], r[\"work_type\"], r[\"notes\"])\n                        for _, r in pre.iterrows())\nelse:\n    pre_txt = \"no S-402 work order completed strictly before the failure day\"\nev = on_event_day.iloc[0] if len(on_event_day) else None\nev_txt = (\"%s %s (%s, %s min, CHF %.2f) is the failure-day removal of the failed sensor, not prior maintenance\"\n          % (str(ev[\"time\"]), ev[\"order_id\"], ev[\"work_type\"], ev[\"downtime_min\"], ev[\"cost_chf\"])) if ev is not None else \"\"\nres[\"final_answer\"] = (\"72 h before the failure (Claim #%s, signal lost 2026-09-14 06:12): %d prior S-402 work order(s) - %s - \"\n                       \"%d downtime minutes, CHF %.2f. %s Total September 2026 downtime attributed to S-402: %.1f minutes \"\n                       \"over %d work orders (CHF %.2f).\"\n                       % (claim_number, len(pre), pre_txt, res[\"prefail_downtime_min\"], res[\"prefail_cost_chf\"],\n                          ev_txt, total_sept_min, len(sept), res[\"sept_cost_chf\"]))\nres[\"_sources\"] = [\"tables/maintenance_pm_orders.parquet\", \"tables/production_sensor_s402.parquet\",\n                   \"supplier_claim_letter.pdf\"]\nres[\"_units\"] = {\"total_downtime_min_sept\": \"minute\", \"prefail_downtime_min\": \"minute\",\n                 \"sept_prior_work_downtime_min\": \"minute\", \"sept_event_day_downtime_min\": \"minute\",\n                 \"sept_cost_chf\": \"CHF\", \"prefail_cost_chf\": \"CHF\",\n                 \"temp_min_c\": \"degree_Celsius\", \"temp_mean_c\": \"degree_Celsius\", \"temp_max_c\": \"degree_Celsius\",\n                 \"prefail_temp_mean_c\": \"degree_Celsius\", \"prefail_temp_max_c\": \"degree_Celsius\"}\n\nsave_values(res)\n",
+  "chart_path": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T041413Z-d6a568\\attempt_03\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/maintenance-pm-orders",
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [
+      "quality/supplier_claim_letter"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "quality/supplier_claim_letter",
+        "questions": [
+          "What is the reported failure date of sensor S-402 stated in the claim?",
+          "What is the claim number and which equipment/line does it refer to?"
+        ],
+        "target_keys": [
+          "reported_failure_date",
+          "claim_number"
+        ]
+      }
+    ],
+    "analysis_goal": "Establish the exact failure moment of sensor S-402 from the warranty claim, list all maintenance work orders raised on record S-402 within the 72 hours before that moment, and total the downtime minutes attributed to S-402 during September 2026.",
+    "analysis_steps": [
+      "Read the claim letter facts (reported failure date = 2026-09-14 per Claim #WC-2026-884) and set failure_ts = 2026-09-14 as an explicit variable used for all later windows.",
+      "Load tables/maintenance_pm_orders.parquet (columns: time, record, cost_chf, downtime_min, hall, notes, order_id, work_type); filter record == 'S-402' and list every order with its time, order_id, work_type, hall, notes, cost_chf, downtime_min (all rows regardless of period first, to see coverage).",
+      "Build the pre-failure window [failure_ts - 72 h, failure_ts] i.e. 2026-09-11 to 2026-09-14 and report which S-402 work orders fall inside it, with work_type and notes text (the actual maintenance work described).",
+      "Compute the September subset: filter time between 2026-09-01 and 2026-09-30 and record == 'S-402'; sum downtime_min (total_downtime_min_sept) and also count orders and sum cost_chf for completeness.",
+      "Cross-check the same September downtime grouping by record across all sensors (group by record, sum downtime_min, filter record starting 'S-') so the S-402 total can be compared with S-401/S-403 and no double counting occurs.",
+      "Load tables/production_sensor_s402.parquet (time, record, status, temperature_c); restrict to 2026-09-01..2026-09-14 and describe temperature_c (min, mean, max, and readings in the 72 h before failure) plus any non-'OK' status values, as context only (not part of the requested totals).",
+      "Save every figure to disk: a table of the S-402 work orders in the 72-hour pre-failure window, a table of the September S-402 downtime total, and the S-402 temperature summary.",
+      "Draw one chart: S-402 temperature_c over 2026-09-01..2026-09-14 (from tables/production_sensor_s402.parquet) with vertical markers for each S-402 work-order timestamp found in the 72 hours before failure."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-30"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T041413Z-d6a568",
+  "audit": {
+    "run_id": "20261209T041413Z-d6a568",
+    "timestamp_utc": "2026-12-09T04:15:11+00:00",
+    "question": "What maintenance work happened on sensor S-402 in the 72 hours before it failed, and how much total downtime did S-402 cause in September?",
+    "question_id": "Q06",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 57.70970549999038,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 3.9525300999812316,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 1.2134494000056293,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 19.965077700006077,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 1
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 32.458157899964135,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00012079998850822449,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 33378,
+    "completion_tokens": 24071,
+    "code_retries": 1,
+    "verifier_loops": 1,
+    "claims_total": 12,
+    "claims_passed": 12,
+    "traceability_rate": 1.0,
+    "external_network_calls": 7,
+    "sources_used": [
+      "hero/maintenance-pm-orders",
+      "hero/production-sensor-s402",
+      "quality/supplier_claim_letter"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 7,
+    "api_cost_usd": 0.010668,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "audit: date_window fix: stop treating the failure moment as bare midnight. The maintenance log itself records the loss moment ('Sensor S-402 signal lost at 06:12' on 2026-09-14), so set failure_ts = pd.Timestamp('2026-09-14 06:12') and window_start = failure_ts - pd.Timedelta(hours=72). At minimum, make the pre-failure filter strictly exclude the event day and the event record: pre = s402_all[(s402_all['time'] >= window_start) & (s402_all['time'] < pd.Timestamp(failure_day))], or drop rows whose notes indicate the failure/removal (WO-9048). With that change prefault results become prefail_order_count = 1 (WO-9041, 2026-09-12), prefail_downtime_min = 95.0, prefail_cost_chf = 1240.0. Do NOT change Step 4: the September total stays 305.0 minutes over 2 orders (WO-9041 95.0 + WO-9048 210.0). Fix verdict_logic by rewriting final_answer so the pre-failure text reports the single 12 September corrective recalibration (95 minutes, CHF 1240) and explicitly notes that WO-9048 is the failure-day removal, not prior maintenance."
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

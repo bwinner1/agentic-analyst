@@ -1,0 +1,109 @@
+diff --git a/benchmarks/run_kpi_eval.py b/benchmarks/run_kpi_eval.py
+index 01828a3..4033397 100644
+--- a/benchmarks/run_kpi_eval.py
++++ b/benchmarks/run_kpi_eval.py
+@@ -167,12 +167,19 @@ def no_hallucinated_numbers(question: str, response: AnalystResponse, coverage_d
+                     for value in values if isinstance(value, str) for token in date_tokens(value)))
+ 
+ 
++COUNT_WORDS = {word: float(value) for value, word in enumerate(
++    ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"))}
++
++
+ def stated_count(count: float, nouns: str, response: AnalystResponse) -> bool:
+-    """The text the manager reads states the count as a number directly before what it counts ("1 work order",
+-    "only 1 maintenance job"); a stray number ("page 1", a list's "1.") is not a count. Other counts of the same
+-    thing may appear for another scope (2 orders in the whole month). A narrative that never states it fails."""
+-    found = [float(match.group(1)) for text in _narrative(response)
+-             for match in re.finditer(rf"(?<![\w.,])(\d+)\s+(?:[A-Za-z-]+\s+){{0,3}}?(?:{nouns})\b",
++    """The text the manager reads states the count, in digits or in words, directly before what it counts
++    ("1 work order", "exactly one maintenance job"); a stray number ("page 1", a list's "1.") is not a count, and
++    neither is a part of a set ("one of the jobs"). Other counts of the same thing may appear for another scope
++    (2 orders in the whole month). A narrative that never states it fails."""
++    amount = rf"\d+|{'|'.join(COUNT_WORDS)}"
++    found = [COUNT_WORDS.get(match.group(1).lower(), None) if match.group(1).isalpha() else float(match.group(1))
++             for text in _narrative(response)
++             for match in re.finditer(rf"(?<![\w.,])({amount})\s+(?:(?!of\b)[A-Za-z-]+\s+){{0,3}}?(?:{nouns})\b",
+                                       text.replace("**", ""), flags=re.IGNORECASE)]
+     return any(abs(value - count) < 1e-9 for value in found)
+ 
+diff --git a/docs/decision-log.md b/docs/decision-log.md
+index b35ae91..b3a7b3d 100644
+--- a/docs/decision-log.md
++++ b/docs/decision-log.md
+@@ -295,6 +295,53 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
+     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
+     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
+     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
++D49. Clean measurement of the context-depth branch (254a0fe plus the scorer fix below; 9 Dec 2026, after the user
++    added credits and asked for less token use in testing). These numbers replace D46's contaminated ones. Token
++    budget: only the branch was run. The baseline is the old engine's earlier results (agentic-import e389cad; that
++    code did not change and had no leak). Cost: 0.71 USD on the OpenRouter key for 51 answers. The fact sheets were
++    rebuilt (the v1 cache from the leaking prompt has another file name, so it was not used).
++    - Scorer fix (benchmarks/run_kpi_eval.py stated_count): Q06's count may be written in words ("exactly one job")
++      as well as in digits. "one of the jobs" names a part of a set and is not a count. D46 had left the scorer
++      alone; reading the clean run's Q06 showed a right answer (WO-9041 only, the failure-day removal left out, 305
++      min) failing only because the count was spelled out. All archived Track A runs were re-scored with the old
++      and the new rule, with no model calls. Only 3 answers change, all branch Q06 answers that spell the count
++      ("exactly one earlier maintenance job", "only one job qualifies"), and each was checked by reading: A/B branch
++      reps 1 and 6 (8/10 -> 9/10 each) and clean full rep 1 (9/10 -> 10/10). No baseline answer changes, so the
++      baseline totals below are the same under both rules. Test cases were added for both new forms (words, and
++      part of a set).
++    - 'full', Track A, 2 repetitions:
++      - branch 19/20 (0 wrong answers shown, 1 withheld: Q06 in rep 2); 18/20 under the old rule. Baseline
++        52/60 over 6 repetitions (1 wrong shown, 7 withheld); reps 5-6 15/20.
++      - Median on the 8 normal questions (Q02-Q08, Q10): branch 42.0 s, baseline 40.5 s over 6 reps (34.8 s in reps
++        5-6). Normal mode is not measurably slower; provider speed varies more than this between runs.
++      - Q09 was right in both reps (90 s and 101 s).
++    - 'masked' (the app's default):
++      - Track A, 1 repetition: 10/10, median 60.6 s (normal questions 43.2 s).
++      - Hard questions Q01 + Q09 over 3 repetitions: 6/6 answered and right, median 139 s (42-258 s). Baseline on
++        9 Dec: 6/15 answered, median 209 s.
++      - No masked baseline exists for the other eight questions.
++    - DABStep, the same 15 tasks:
++      - branch 9/15 (easy 6/8, hard 3/7), 3 wrong answers shown, 3 withheld, median 44.6 s.
++      - Baseline official run 4: 9/15 (7/8, 2/7), 5 wrong shown, 1 withheld, median 61.0 s. Its four runs scored
++        7, 7, 5 and 9.
++      - By task:
++        - gained: the hard tasks 1273 and 1464 (cause not examined);
++        - lost: the easy task 70 and the hard task 1681, both withheld (1681 passed in 291 s in the baseline);
++        - changed but still not passed: 1753 is now a wrong answer shown (the baseline withheld it), and 2697 is now
++          withheld (the baseline showed a wrong answer).
++    - Indexing: the two Hero Case documents take 6-16 s once per store (the "documents" stage of the first
++      question).
++    - Not measured: latency with a local model. gemma4:e2b needs about 4.5 GB free and the laptop had 2.0-4.0 GB
++      (other applications open). With a local coder the branch writes one draft (D47), and the indexing above runs
++      once per document and is cached.
++    Decision: merge into agentic-import. The user's conditions were "measured better" and "the normal mode isn't
++    made that much slower":
++    - better at 'masked' on the hard questions;
++    - better at 'full' (19/20 against 87% over the baseline's reps);
++    - equal on DABStep accuracy, with fewer wrong answers shown;
++    - normal questions about the same speed.
++    The published official results (Track A run 6, Track B run 4) stay as made with the old engine. The branch runs
++    are added to the run history.
+ D48. Neon's round 2 (docs/reviews/context_depth2_review.md): PASS, no BLOCKING; MERGE: not yet (measure first).
+     Neon accepted the three points D47 kept (indexing the ticked documents, keys at 'masked', quotes to the code
+     writer) and called D46 + D47 honest. All findings checked and fixed:
+diff --git a/tests/test_benchmark_runners.py b/tests/test_benchmark_runners.py
+index c8e7564..02c05c9 100644
+--- a/tests/test_benchmark_runners.py
++++ b/tests/test_benchmark_runners.py
+@@ -353,12 +353,15 @@ def test_a_stated_count_must_reach_the_manager_as_a_count():
+                  "stated": {"orders_before_failure": (1.0, ORDER_NOUNS)}}
+     right = [response(title="1 Recalibration Before Failure", final_answer="1 work order before the failure: WO-9041"),
+              response(title="Only **1** maintenance job before failure",
+-                      summary="WO-9041 before the failure; 305 minutes from 2 orders in the whole month.")]
++                      summary="WO-9041 before the failure; 305 minutes from 2 orders in the whole month."),
++             response(title="Mount Recalibration Before Failure",                       # the count in words
++                      summary="Exactly one job was logged: WO-9041. Counting every job in September, 2 work orders.")]
+     wrong = [response(title="2 Jobs Before Failure", final_answer="2 orders: WO-9041; WO-9048",
+                       values={"by_record": ["PUMP-L3: 1 orders"]}),                  # a computed value is not stated
+              response(title="2 Jobs Before Failure", summary="See page 1. 1. WO-9041 2. WO-9048"),  # stray 1s
+              response(title="2 Jobs Before Failure", summary="1 recalibration and 1 removal"),      # one kind only
+-             response(title="WO-9041 and WO-9048 before failure")]                                   # no count
++             response(title="WO-9041 and WO-9048 before failure"),                                   # no count
++             response(title="Two Jobs Before Failure", summary="One of the jobs was WO-9041.")]       # part of a set
+     assert all(kpi.score_response(QUESTIONS[5], reference, item, []).verdict_ok for item in right)
+     assert not any(kpi.score_response(QUESTIONS[5], reference, item, []).verdict_ok for item in wrong)
+ 

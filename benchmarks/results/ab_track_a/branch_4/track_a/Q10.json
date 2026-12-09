@@ -1,0 +1,89 @@
+{
+  "status": "out_of_coverage",
+  "verdict_title": "No data for that period",
+  "summary_markdown": "No data for that period. The selected sources cover 01 September 2026 to 14 September 2026, so I cannot answer for the period you asked about.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Find the maximum temperature_c recorded by sensor S-402 during October 2026, and establish from the loaded data whether that month is covered at all.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet (columns: time, record, status, temperature_c) and report its actual min(time) and max(time) so the coverage window on file is explicit.",
+      "Confirm the file holds only record == 'S-402' (all readings are Line 3) and count rows per calendar month present.",
+      "Filter to question_period_start 2026-10-01 through question_period_end 2026-10-31 inclusive and count matching rows; save that count.",
+      "On those October rows compute max(temperature_c), plus the row count and, if any rows exist, the mean and min as context; save each value with its timestamp.",
+      "Also compute the max(temperature_c) over the full available data (2026-09-01 to 2026-09-14) so the manager sees the nearest covered reading instead of an empty answer, clearly labelled September-only.",
+      "Count rows with status == 'OVER_TEMP' inside the September window as supporting context only (not the basis of the answer).",
+      "Draw one chart: temperature_c vs time for S-402 across all available data, with the October 2026 window shaded and marked 'no data', and annotate the highest September reading.",
+      "Save every figure to the output table with the verdict out_of_coverage: no October 2026 readings exist because the source ends 2026-09-14."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-10-01",
+    "question_period_end": "2026-10-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T040227Z-803d73",
+  "audit": {
+    "run_id": "20261209T040227Z-803d73",
+    "timestamp_utc": "2026-12-09T04:02:31+00:00",
+    "question": "What was sensor S-402's peak temperature in October 2026?",
+    "question_id": "Q10",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "out_of_coverage",
+    "verdict_badge": null,
+    "total_duration_sec": 3.9417151999950875,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 3.9317799000127707,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00011669998639263213,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 3148,
+    "completion_tokens": 721,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 1,
+    "sources_used": [
+      "hero/production-sensor-s402"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 1,
+    "api_cost_usd": 0.000448,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

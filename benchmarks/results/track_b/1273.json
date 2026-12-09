@@ -1,0 +1,344 @@
+{
+  "status": "answered",
+  "verdict_title": "Credit Fee Averages 0.117667 EUR",
+  "summary_markdown": "A credit purchase of **10 EUR** paid with a GlobalCard card carries an average fee of **0.117667 EUR**, using the scheme's own published price list and formula. That figure averages all **123** GlobalCard fee rules that are set up for credit payments. Each of those rules blends a small fixed charge — on average **0.069187 EUR** — with a variable add-on that scales with the purchase amount. Because the average spans every merchant profile in the price list, any single merchant's fee can sit above or below this figure.",
+  "recommended_action": "Before giving a merchant a single quoted fee, pull that merchant's own profile (monthly volume band, fraud level, and domestic versus cross-border) so the average can be narrowed to only the rules that genuinely apply to it.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "0.117667",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "average credit fee for a 10 EUR transaction",
+      "shown_value": "0.117667 EUR",
+      "computed_value": "0.117667",
+      "passed": true,
+      "source_file": "DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L84",
+      "kind": "code_computed",
+      "source_key": "mean_fee_eur",
+      "note": ""
+    },
+    {
+      "label": "transaction value assessed",
+      "shown_value": "10 EUR",
+      "computed_value": "10",
+      "passed": true,
+      "source_file": "DABStep · fees.json, DABStep · manual.md",
+      "reference": "analysis.py:L81",
+      "kind": "code_computed",
+      "source_key": "amount_eur",
+      "note": ""
+    },
+    {
+      "label": "number of GlobalCard credit fee rules averaged",
+      "shown_value": "123",
+      "computed_value": "123",
+      "passed": true,
+      "source_file": "DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L80",
+      "kind": "code_computed",
+      "source_key": "n_matching_fee_rows",
+      "note": ""
+    },
+    {
+      "label": "average fixed part of those fee rules",
+      "shown_value": "0.069187 EUR",
+      "computed_value": "0.069187",
+      "passed": true,
+      "source_file": "DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L82",
+      "kind": "code_computed",
+      "source_key": "mean_fixed_amount_eur",
+      "note": ""
+    },
+    {
+      "label": "average fee in title",
+      "shown_value": "0.117667 EUR",
+      "computed_value": "0.117667",
+      "passed": true,
+      "source_file": "DABStep · fees.json, manual.md",
+      "reference": "analysis.py:L84",
+      "kind": "code_computed",
+      "source_key": "mean_fee_eur",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_formula_fields_used",
+      "value": "fixed_amount, rate and transaction_value (the fee rule itself is selected by merchant characteristics: ID, card_scheme, account_type, capture_delay, monthly_fraud_level, monthly_volume, merchant_category_code, is_credit, aci, intracountry)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "*   **ID**: identifier of the fee rule within the rule fee dataset",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "rate_bps",
+      "value": "integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "numeric_value": 10000.0,
+      "unit": "integer divisor (per 10000 of transaction value)",
+      "verbatim_quote": "* **rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fixed_amount_eur",
+      "value": "float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "numeric_value": null,
+      "unit": "euros (EUR), per transaction",
+      "verbatim_quote": "* **fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fixed_amount_currency_note",
+      "value": "Fixed amount and transaction values are given in the same currency, typically euros.",
+      "numeric_value": null,
+      "unit": "euros (EUR)",
+      "verbatim_quote": "* Fixed amount and transaction values are given in the same currency, typically euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions",
+      "value": "intracountry (bool): True for domestic (issuer and acquirer country the same); False for international transactions, which typically are more expensive.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same. False are for international transactions where the issuer country and acquirer country are different and typically are more expensive.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions_2",
+      "value": "is_credit (bool): True if the rule applies for credit transactions; typically credit transactions are more expensive (higher fee).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **is_credit**: bool. True if the rule applies for credit transactions. Typically credit transactions are more expensive (higher fee).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions_3",
+      "value": "monthly_volume: e.g. '100k-1m'; all volumes in euros; normally merchants with higher volume get cheaper fees.",
+      "numeric_value": null,
+      "unit": "euros",
+      "verbatim_quote": "* **monthly_volume**: string type. rule that specifies the monthly total volume of the merchant. '100k-1m' is between 100.000 (100k) and 1.000.000 (1m). All volumes are specified in euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions_4",
+      "value": "merchant_category_code: list type, integer list of possible MCCs, e.g. [8062, 8011, 8021].",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **merchant_category_code**: list type. integer that specifies the possible merchant category codes, according to the categorization found in this manual in the section `Merchant Category Code`. eg: `[8062, 8011, 8021]`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions_5",
+      "value": "account_type: list type, list of account types according to the 'Account Type' categorization in the manual.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **account_type**: list type. list of account types according to the categorization `Account Type` in this manual",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions_6",
+      "value": "card_scheme and aci are also rule characteristics of the fee.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **card_scheme**: string type. name of the card scheme or network that the fee applies to",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions_7",
+      "value": "A null field means the rule applies to all possible values of that field (e.g. null aci = all aci values).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* If a field is set to null it means that it applies to all possible values of that field.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "extra_fee_conditions_8",
+      "value": "The full list of fee rules and values is in the annexed file `fees.json`.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The full list of fee rules and values depending on these characteristics can be found in the annexed file `fees.json`. ",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_volume_period_definition",
+      "value": "Monthly volumes and rates are computed always in natural months, starting day 1 and ending on the last natural day of the month.",
+      "numeric_value": null,
+      "unit": "months",
+      "verbatim_quote": "* Monthly volumes and rates are computed always in natural months (e.g. January, February), starting always in day 1 and ending in the last natural day of the month (i.e. 28 for February, 30 or 31).",
+      "source_file": "manual.md",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {
+    "n_matching_fee_rows": 123,
+    "amount_eur": 10.0,
+    "mean_fixed_amount_eur": 0.06918699186991871,
+    "mean_rate": 48.479674796747965,
+    "mean_fee_eur": 0.117667,
+    "fee_formula": "fee = fixed_amount + rate * transaction_value / 10000",
+    "fee_formula_fields_used": "fixed_amount, rate and transaction_value (the fee rule itself is selected by merchant characteristics: ID, card_scheme, account_type, capture_delay, monthly_fraud_level, monthly_volume, merchant_category_code, is_credit, aci, intracountry)",
+    "rate_divisor": 10000.0,
+    "fixed_amount_unit": "euros (EUR), per transaction",
+    "extra_fee_condition_intracountry": "intracountry (bool): True for domestic (issuer and acquirer country the same); False for international transactions, which typically are more expensive.",
+    "n_rows_account_type": 37,
+    "n_rows_aci": 112,
+    "n_rows_capture_delay": 58,
+    "n_rows_monthly_fraud_level": 11,
+    "n_rows_monthly_volume": 27,
+    "n_rows_merchant_category_code": 107,
+    "n_rows_intracountry": 54,
+    "identity_abs_diff": 3.3333333332441484e-7,
+    "final_answer": "0.117667",
+    "_sources": [
+      "files/fees.json",
+      "files/manual.md"
+    ],
+    "_units": {
+      "amount_eur": "EUR",
+      "mean_fixed_amount_eur": "EUR",
+      "mean_fee_eur": "EUR",
+      "rate_divisor": "integer divisor (per 10000)"
+    }
+  },
+  "generated_code": "import json\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\n# --- 1. load the fee table -------------------------------------------------\nrecords = json.loads((DATA_DIR / \"files/fees.json\").read_text())\ndf = pd.DataFrame(records)\nprint(\"all rows\", len(df), \"columns\", list(df.columns))\nctx = [\"account_type\", \"aci\", \"capture_delay\", \"monthly_fraud_level\",\n       \"monthly_volume\", \"merchant_category_code\", \"intracountry\"]\nkeep = [\"ID\", \"card_scheme\", \"is_credit\", \"fixed_amount\", \"rate\"] + ctx\ndf = df[keep].copy()\nprint(\"card schemes present:\", sorted(df[\"card_scheme\"].dropna().unique().tolist()))\nprint(\"is_credit values:\", sorted({str(v) for v in df[\"is_credit\"].unique().tolist()}))\n\n# --- 2. confirm the formula from the doc facts ----------------------------\nformula = FACTS[\"fee_formula\"][\"value\"]\nfields = FACTS[\"fee_formula_fields_used\"][\"value\"]\nrate_divisor = FACTS[\"rate_bps\"][\"numeric_value\"]          # 10000.0\nfixed_unit = FACTS[\"fixed_amount_eur\"][\"unit\"]\nextra_cond = FACTS[\"extra_fee_conditions\"][\"value\"]\nprint(\"formula:\", formula, \"| divisor:\", rate_divisor, \"| fixed amount unit:\", fixed_unit)\n\n# --- 3. filter: GlobalCard and credit transactions ------------------------\namount_eur = 10.0\nmask = (df[\"card_scheme\"] == \"GlobalCard\") & (df[\"is_credit\"] == True)  # noqa: E712\ngc = df[mask].copy()\nprint(\"rows after GlobalCard+credit filter:\", len(gc))\nn_rows = int(len(gc))\nif n_rows:\n    print(\"time-free coverage: fee rows id range\", int(gc[\"ID\"].min()), int(gc[\"ID\"].max()))\n\n# --- 4. context-column counts (non-null / non-empty) ----------------------\nctx_counts = {}\nfor col in ctx:\n    if col in (\"account_type\", \"aci\", \"merchant_category_code\"):\n        cnt = int(gc[col].apply(lambda v: isinstance(v, (list, tuple)) and len(v) > 0).sum())\n    else:\n        cnt = int(gc[col].notna().sum())\n    ctx_counts[col] = cnt\n    print(\"non-null/non-empty\", col, \"=\", cnt, \"of\", n_rows)\n\n# --- 6./7. per-row fees and mean -----------------------------------------\nif n_rows == 0:\n    mean_fee = None\n    mean_fixed = None\n    mean_rate = None\n    final_answer = \"Not Applicable\"\n    fees = []\nelse:\n    gc[\"fee_eur\"] = gc[\"fixed_amount\"] + gc[\"rate\"] * amount_eur / rate_divisor\n    mean_fixed = float(gc[\"fixed_amount\"].mean())\n    mean_rate = float(gc[\"rate\"].mean())\n    mean_fee = float(round(float(gc[\"fee_eur\"].mean()), 6))\n    fees = [float(v) for v in gc[\"fee_eur\"].tolist()]\n    final_answer = f\"{mean_fee:.6f}\"\n    # --- 8. verification -------------------------------------------------\n    identity = mean_fixed + mean_rate * amount_eur / rate_divisor\n    print(\"identity check |diff| =\", abs(mean_fee - identity),\n          \"| non-GlobalCard rows left:\", int((gc[\"card_scheme\"] != \"GlobalCard\").sum()),\n          \"| non-credit rows left:\", int((gc[\"is_credit\"] != True).sum()))  # noqa: E712\n\n    fig, ax = plt.subplots(figsize=(9, 4))\n    if len(fees) <= 60:\n        ax.bar([str(int(i)) for i in gc[\"ID\"]], fees, color=\"#4C72B0\")\n        ax.set_xlabel(\"fee rule ID\")\n    else:\n        ax.hist(fees, bins=25, color=\"#4C72B0\")\n        ax.set_xlabel(\"fee per 10 EUR transaction (EUR)\")\n    ax.axhline(mean_fee, color=\"red\", linestyle=\"--\",\n               label=f\"mean fee {mean_fee:.6f} EUR\" if len(fees) <= 60 else None)\n    if len(fees) > 60:\n        ax.axvline(mean_fee, color=\"red\", linestyle=\"--\", label=f\"mean fee {mean_fee:.6f} EUR\")\n    ax.set_ylabel(\"EUR\")\n    ax.set_title(\"GlobalCard credit fee for a 10.00 EUR transaction, by fee rule\")\n    ax.legend()\n    save_chart(fig)\n\nsave_values({\n    \"n_matching_fee_rows\": n_rows,\n    \"amount_eur\": amount_eur,\n    \"mean_fixed_amount_eur\": mean_fixed,\n    \"mean_rate\": mean_rate,\n    \"mean_fee_eur\": mean_fee,\n    \"fee_formula\": formula,\n    \"fee_formula_fields_used\": fields,\n    \"rate_divisor\": float(rate_divisor),\n    \"fixed_amount_unit\": fixed_unit,\n    \"extra_fee_condition_intracountry\": extra_cond,\n    \"n_rows_account_type\": ctx_counts[\"account_type\"],\n    \"n_rows_aci\": ctx_counts[\"aci\"],\n    \"n_rows_capture_delay\": ctx_counts[\"capture_delay\"],\n    \"n_rows_monthly_fraud_level\": ctx_counts[\"monthly_fraud_level\"],\n    \"n_rows_monthly_volume\": ctx_counts[\"monthly_volume\"],\n    \"n_rows_merchant_category_code\": ctx_counts[\"merchant_category_code\"],\n    \"n_rows_intracountry\": ctx_counts[\"intracountry\"],\n    \"identity_abs_diff\": (abs(mean_fee - (mean_fixed + mean_rate * amount_eur / rate_divisor))\n                          if n_rows else None),\n    \"final_answer\": final_answer,\n    \"_sources\": [\"files/fees.json\", \"files/manual.md\"],\n    \"_units\": {\"amount_eur\": \"EUR\", \"mean_fixed_amount_eur\": \"EUR\",\n               \"mean_fee_eur\": \"EUR\", \"rate_divisor\": \"integer divisor (per 10000)\"},\n})\n\nif n_rows:\n    out = {\"n_matching_fee_rows\": n_rows,\n           \"mean_fixed_amount_eur\": mean_fixed,\n           \"mean_rate\": mean_rate,\n           \"mean_fee_eur\": mean_fee}\n    (OUTPUT_DIR / \"globalcard_credit_fee_10eur.json\").write_text(json.dumps(out, indent=2))\n    print(\"wrote globalcard_credit_fee_10eur.json\", out)\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T155657Z-0a3b12\\attempt_01\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/fees",
+      "dabstep/manual"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "What exact formula does the manual give for the fee a merchant is charged on a single transaction, and which fields of the fee schedule does it use?",
+          "How is the 'rate' field of the fee schedule expressed and applied to the transaction amount (basis points, percent, per-transaction)?",
+          "In which currency and unit is the 'fixed_amount' of the fee schedule stated (EUR or cents)?",
+          "Does the manual define extra fee components or conditions that change the fee (minimum fee, cross-border / intracountry surcharge, capture delay, MCC, account type, or a different rule for credit versus debit cards)?"
+        ],
+        "target_keys": [
+          "fee_formula",
+          "rate_bps",
+          "fixed_amount_eur",
+          "extra_fee_conditions"
+        ]
+      }
+    ],
+    "analysis_goal": "Compute the average fee the card scheme GlobalCard charges on a credit transaction of 10.00 EUR, by applying the manual's fee formula to every applicable credit-transaction fee row for GlobalCard in fees.json.",
+    "analysis_steps": [
+      "Load files/fees.json into a pandas DataFrame and keep the columns card_scheme, is_credit, fixed_amount, rate; also retain account_type, aci, capture_delay, monthly_fraud_level, monthly_volume, merchant_category_code, intracountry as context columns.",
+      "Read the doc facts from dabstep/manual (fee_formula, rate_bps, fixed_amount_eur, extra_fee_conditions) and confirm the per-transaction fee expression, expected fee_eur = fixed_amount + rate * amount_eur / 10000, with fixed_amount in EUR.",
+      "Filter the fee table to card_scheme == 'GlobalCard' (exact match as spelled in the file) and is_credit == True.",
+      "Record n_matching_fee_rows and the non-null counts of the context columns among those rows (account_type, aci, intracountry, capture_delay) so any single-fee assumption is stated explicitly.",
+      "If n_matching_fee_rows == 0, stop and mark the answer as 'Not Applicable'; otherwise continue.",
+      "For amount_eur = 10.0 compute per-row fee_eur = fixed_amount + rate * 10.0 / 10000 using the formula confirmed in step 2, plus mean_fixed_amount_eur and mean_rate.",
+      "Compute mean_fee_eur as the arithmetic mean of the per-row fee_eur values, round to 6 decimals, and save files/outputs/globalcard_credit_fee_10eur.json containing n_matching_fee_rows, mean_fixed_amount_eur, mean_rate, mean_fee_eur.",
+      "Verify by the identity mean_fee_eur == mean_fixed_amount_eur + mean_rate * 10.0 / 10000 within 1e-9 and re-check that no non-GlobalCard or non-credit row entered the filter."
+    ],
+    "expected_verdict_type": "comparison",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T155657Z-0a3b12",
+  "audit": {
+    "run_id": "20261208T155657Z-0a3b12",
+    "timestamp_utc": "2026-12-08T15:58:10+00:00",
+    "question": "For credit transactions, what would be the average fee that the card scheme GlobalCard would charge for a transaction value of 10 EUR?\n\nAnswer format: Answer must be just a number expressed in EUR rounded to 6 decimals. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "1273",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 73.58257450000383,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 10.537244500010274,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 13.63211120001506,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 10.618550899991533,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 38.76521230000071,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00009379998664371669,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 16357,
+    "completion_tokens": 13322,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 5,
+    "claims_passed": 5,
+    "traceability_rate": 1.0,
+    "external_network_calls": 4,
+    "sources_used": [
+      "dabstep/fees",
+      "dabstep/manual"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 4,
+    "api_cost_usd": 0.005777,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document dabstep/manual: extra_fee_conditions: the value \"capture_delay: possible values '3-5', '>5', '<3', 'immediate', 'manual'; the faster the capture to settlement, the more expensive.\" has a number its quote does not state",
+      "document dabstep/manual: extra_fee_conditions: the value \"monthly_fraud_level: rule specifying fraud ratio bands, e.g. '7.7%-8.3%'; payment processors become more expensive as fraud rate increases.\" has a number its quote does not state"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

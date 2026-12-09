@@ -1,0 +1,740 @@
+{
+  "status": "answered",
+  "verdict_title": "NO - Sensor Never Overheated",
+  "summary_markdown": "The temperature record for sensor S-402 covers **1,273** readings from **1 September 2026** up to the failure on **14 September 2026**, and the hottest reading was **71.4 °C**. The supplier's own rated limit is **85.0 °C**, so the sensor stayed **13.6 °C** below it, with **0** readings above that limit and none above the **95.0 °C** short-term surge limit; the hall air never got above **28.2 °C** either. The only unusual event on record is a maintenance job on **12 September 2026** - the same day as the hottest reading - noting high mechanical shock on the press, but no vibration readings were kept, so the **5.0 G RMS** limit can be neither confirmed nor ruled out.",
+  "recommended_action": "Send AlpenSens the controller export and the service records they asked for on claim WC-2026-884, and ask them to reconsider the declined **CHF 18,500** now that heat is ruled out.",
+  "verdict_badge": "CLAIM REJECTED",
+  "final_answer": "No - the thermal-overload claim is rejected. S-402 never reached any stated thermal limit before the reported failure on 2026-09-14: peak 71.4 C at 2026-09-12 14:15:00, i.e. 13.6 C below the 85.0 C operating limit, 0 of 1273 readings above it and 0 above the 95 C surge limit; the -20 C floor was never approached. Hall_3 ambient stayed near 22.9 C (max 28.2 C), so the sensor did not simply follow a hot hall. The mechanical line cannot be closed either way - the 5.0 G RMS vibration limit is unverifiable because no vibration signal exists in any source - but it is the documented alternative: work order WO-9041 on 2026-09-12 ('Line 3 press vibration mount recalibration - high mechanical shock noted') on the very day of the period peak, a documented yet unmeasured mechanical-shock exposure. The evidence therefore points away from heat.",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "reading count",
+      "shown_value": "1,273 readings",
+      "computed_value": "1273",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L28",
+      "kind": "code_computed",
+      "source_key": "s402_reading_count",
+      "note": ""
+    },
+    {
+      "label": "coverage start",
+      "shown_value": "1 September 2026",
+      "computed_value": "2026-09-01 00:00:00",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L29",
+      "kind": "code_computed",
+      "source_key": "s402_coverage_start",
+      "note": ""
+    },
+    {
+      "label": "coverage end / failure day",
+      "shown_value": "14 September 2026",
+      "computed_value": "2026-09-14 06:00:00",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L30",
+      "kind": "code_computed",
+      "source_key": "s402_coverage_end",
+      "note": ""
+    },
+    {
+      "label": "peak sensor temperature",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L36",
+      "kind": "code_computed",
+      "source_key": "s402_max_temp_c",
+      "note": ""
+    },
+    {
+      "label": "operating temperature limit",
+      "shown_value": "85.0 °C",
+      "computed_value": "85",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "page 2",
+      "kind": "document_citation",
+      "source_key": "fact:max_operating_temp_c",
+      "note": ""
+    },
+    {
+      "label": "headroom below limit at peak",
+      "shown_value": "13.6 °C",
+      "computed_value": "13.6",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L57",
+      "kind": "code_computed",
+      "source_key": "margin_below_operating_limit_c",
+      "note": ""
+    },
+    {
+      "label": "readings above operating limit",
+      "shown_value": "0",
+      "computed_value": "0",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L51",
+      "kind": "code_computed",
+      "source_key": "readings_above_operating_limit",
+      "note": ""
+    },
+    {
+      "label": "short-term surge limit",
+      "shown_value": "95.0 °C",
+      "computed_value": "95",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "page 2",
+      "kind": "document_citation",
+      "source_key": "fact:short_term_surge_limit_c",
+      "note": ""
+    },
+    {
+      "label": "hall ambient maximum",
+      "shown_value": "28.2 °C",
+      "computed_value": "28.2",
+      "passed": true,
+      "source_file": "Facilities · hall_climate_bms.csv",
+      "reference": "analysis.py:L105",
+      "kind": "code_computed",
+      "source_key": "hall3_ambient_max_temp_c",
+      "note": ""
+    },
+    {
+      "label": "peak day / mechanical shock work order day",
+      "shown_value": "12 September 2026",
+      "computed_value": "2026-09-12",
+      "passed": true,
+      "source_file": "Production · sensor_S402_logs.txt",
+      "reference": "analysis.py:L38",
+      "kind": "code_computed",
+      "source_key": "s402_peak_date",
+      "note": ""
+    },
+    {
+      "label": "mechanical vibration limit",
+      "shown_value": "5.0 G RMS",
+      "computed_value": "5",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "page 2",
+      "kind": "document_citation",
+      "source_key": "fact:mechanical_limit_values.max_mechanical_vibration_g_rms",
+      "note": ""
+    },
+    {
+      "label": "amount in dispute",
+      "shown_value": "CHF 18,500",
+      "computed_value": "18500",
+      "passed": true,
+      "source_file": "supplier_claim_letter.pdf",
+      "reference": "page 1",
+      "kind": "document_citation",
+      "source_key": "fact:amount_in_dispute_chf",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "max_operating_temp_c",
+      "value": "+85.0 °C",
+      "numeric_value": 85.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "min_operating_temp_c",
+      "value": "-20.0 °C",
+      "numeric_value": -20.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "short_term_surge_limit_c",
+      "value": "95.0 °C (< 5 min)",
+      "numeric_value": 95.0,
+      "unit": "°C",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "short_term_surge_duration_min",
+      "value": "< 5 min",
+      "numeric_value": 5.0,
+      "unit": "min",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "mechanical_limit_values.max_mechanical_vibration_g_rms",
+      "value": "5.0 G RMS",
+      "numeric_value": 5.0,
+      "unit": "G RMS",
+      "verbatim_quote": "Max Mechanical Vibration: 5.0 G RMS",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "ingress_protection_rating",
+      "value": "IP67 with mating connector installed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ingress Protection: IP67 with mating connector installed",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "warranty_period_month",
+      "value": "24 months",
+      "numeric_value": 24.0,
+      "unit": "months",
+      "verbatim_quote": "Warranty Period: 24 months",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "measurement_accuracy_c",
+      "value": "±0.3 °C under reference conditions",
+      "numeric_value": 0.3,
+      "unit": "°C",
+      "verbatim_quote": "Measurement Accuracy: ±0.3 °C under reference conditions",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "model_series_covered",
+      "value": "Models S-401 - S-405",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Product overview | Models S-401 - S-405",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "sensor_record",
+      "value": "S-402",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Sensor: S-402",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "equipment_record",
+      "value": "Line 3 Hydraulic Press",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Equipment: Line 3 Hydraulic Press",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "line_record",
+      "value": "Line 3",
+      "numeric_value": 3.0,
+      "unit": null,
+      "verbatim_quote": "Equipment: Line 3 Hydraulic Press",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "claim_number",
+      "value": "WC-2026-884",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Claim #WC-2026-884",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "failure_date",
+      "value": "2026-09-14",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Reported failure date: 2026-09-14",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "supplier_letter_date",
+      "value": "7 October 2026",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "7 October 2026",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "stated_cause",
+      "value": "Thermal overload exceeding the rated operating temperature",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The damage is consistent with thermal overload exceeding the rated operating temperature.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "warranty_decision",
+      "value": "Warranty coverage declined on that basis",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We are declining warranty coverage on that basis.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "amount_in_dispute_chf",
+      "value": "CHF 18,500",
+      "numeric_value": 18500.0,
+      "unit": "CHF",
+      "verbatim_quote": "The amount in dispute is CHF 18,500.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "cited_evidence",
+      "value": "Supplier's own initial assessment of the returned sensor; no readouts, logs or inspection report cited",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We have completed our initial assessment of the returned sensor.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "requested_action",
+      "value": "Send the controller export and any service records covering the days before the failure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "If you wish us to review the decision, please send the controller export and any service records covering the days before the failure.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "returned_unit_retention",
+      "value": "Returned unit retained pending customer reply",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "We will retain the returned unit pending your reply.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "issuer_department",
+      "value": "AlpenSens GmbH - Warranty Department (Marta Keller)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "AlpenSens GmbH - Warranty Department",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {
+    "s402_reading_count": 1273,
+    "s402_coverage_start": "2026-09-01 00:00:00",
+    "s402_coverage_end": "2026-09-14 06:00:00",
+    "s402_sampling_step_min": 15.0,
+    "s402_min_temp_c": 54.8,
+    "s402_mean_temp_c": 61.145090337784744,
+    "s402_median_temp_c": 61.1,
+    "s402_p95_temp_c": 65.5,
+    "s402_max_temp_c": 71.4,
+    "s402_peak_time": "2026-09-12 14:15:00",
+    "s402_peak_date": "2026-09-12",
+    "max_operating_temp_c": 85.0,
+    "min_operating_temp_c": -20.0,
+    "short_term_surge_limit_c": 95.0,
+    "short_term_surge_duration_min": 5.0,
+    "max_mechanical_vibration_g_rms": 5.0,
+    "amount_in_dispute_chf": 18500.0,
+    "warranty_period_month": 24.0,
+    "measurement_accuracy_c": 0.3,
+    "readings_above_operating_limit": 0,
+    "days_with_daily_max_above_limit": [],
+    "days_with_daily_max_above_surge_limit": [],
+    "margin_above_operating_limit_c": 0.0,
+    "margin_below_operating_limit_c": 13.599999999999994,
+    "readings_below_min_operating_limit": 0,
+    "readings_above_surge_limit": 0,
+    "longest_run_above_surge_min": 0.0,
+    "s402_daily_max_rows": [
+      "2026-09-01 max 66.2 C mean 60.6 C (n=96)",
+      "2026-09-02 max 65.3 C mean 60.8 C (n=96)",
+      "2026-09-03 max 65.6 C mean 60.7 C (n=96)",
+      "2026-09-04 max 66.6 C mean 60.8 C (n=96)",
+      "2026-09-05 max 66.0 C mean 60.9 C (n=96)",
+      "2026-09-06 max 65.6 C mean 61.0 C (n=96)",
+      "2026-09-07 max 65.8 C mean 61.0 C (n=96)",
+      "2026-09-08 max 66.4 C mean 61.2 C (n=96)",
+      "2026-09-09 max 66.3 C mean 61.4 C (n=96)",
+      "2026-09-10 max 66.1 C mean 61.5 C (n=96)",
+      "2026-09-11 max 67.2 C mean 61.6 C (n=96)",
+      "2026-09-12 max 71.4 C mean 62.2 C (n=96)",
+      "2026-09-13 max 66.7 C mean 61.8 C (n=96)",
+      "2026-09-14 max 60.1 C mean 58.4 C (n=25)"
+    ],
+    "window_rows": 121,
+    "window_peak_temp_c": 66.7,
+    "window_peak_time": "2026-09-13 13:45:00",
+    "window_min_temp_c": 56.9,
+    "window_mean_temp_c": 61.08181818181818,
+    "window_readings_above_operating_limit": 0,
+    "window_hourly_mean_c": [
+      "2026-09-13 00:00:00 59.0 C",
+      "2026-09-13 01:00:00 58.1 C",
+      "2026-09-13 02:00:00 57.4 C",
+      "2026-09-13 03:00:00 57.9 C",
+      "2026-09-13 04:00:00 58.2 C",
+      "2026-09-13 05:00:00 58.9 C",
+      "2026-09-13 06:00:00 59.2 C",
+      "2026-09-13 07:00:00 60.0 C",
+      "2026-09-13 08:00:00 60.2 C",
+      "2026-09-13 09:00:00 61.6 C",
+      "2026-09-13 10:00:00 63.2 C",
+      "2026-09-13 11:00:00 64.0 C",
+      "2026-09-13 12:00:00 64.4 C",
+      "2026-09-13 13:00:00 65.8 C",
+      "2026-09-13 14:00:00 65.5 C",
+      "2026-09-13 15:00:00 66.1 C",
+      "2026-09-13 16:00:00 65.6 C",
+      "2026-09-13 17:00:00 65.4 C",
+      "2026-09-13 18:00:00 64.1 C",
+      "2026-09-13 19:00:00 63.9 C",
+      "2026-09-13 20:00:00 63.0 C",
+      "2026-09-13 21:00:00 61.5 C",
+      "2026-09-13 22:00:00 60.5 C",
+      "2026-09-13 23:00:00 59.5 C",
+      "2026-09-14 00:00:00 58.9 C",
+      "2026-09-14 01:00:00 58.4 C",
+      "2026-09-14 02:00:00 58.1 C",
+      "2026-09-14 03:00:00 57.9 C",
+      "2026-09-14 04:00:00 58.1 C",
+      "2026-09-14 05:00:00 58.7 C",
+      "2026-09-14 06:00:00 58.7 C"
+    ],
+    "window_end_trend_slope_c_per_hour": -0.039076923076924626,
+    "window_end_trend": "flat",
+    "window_start_mean_c": 58.5625,
+    "window_end_mean_c": 58.6125,
+    "hall3_ambient_daily_rows": [
+      "2026-09-01 ambient max 25.9 C mean 23.0 C | humidity max 56.5% mean 48.1% (n=24)",
+      "2026-09-02 ambient max 26.3 C mean 23.5 C | humidity max 55.4% mean 48.3% (n=24)",
+      "2026-09-03 ambient max 25.3 C mean 23.3 C | humidity max 55.3% mean 47.8% (n=24)",
+      "2026-09-04 ambient max 25.4 C mean 23.0 C | humidity max 54.3% mean 47.6% (n=24)",
+      "2026-09-05 ambient max 28.2 C mean 22.7 C | humidity max 54.4% mean 47.5% (n=24)",
+      "2026-09-06 ambient max 24.6 C mean 22.3 C | humidity max 55.0% mean 47.6% (n=24)",
+      "2026-09-07 ambient max 24.6 C mean 22.3 C | humidity max 55.6% mean 47.6% (n=24)",
+      "2026-09-08 ambient max 25.0 C mean 22.5 C | humidity max 56.2% mean 48.3% (n=24)",
+      "2026-09-09 ambient max 25.5 C mean 22.9 C | humidity max 56.2% mean 48.4% (n=24)",
+      "2026-09-10 ambient max 26.2 C mean 23.3 C | humidity max 54.1% mean 48.0% (n=24)",
+      "2026-09-11 ambient max 26.3 C mean 23.2 C | humidity max 55.0% mean 47.7% (n=24)",
+      "2026-09-12 ambient max 25.6 C mean 23.0 C | humidity max 56.0% mean 48.2% (n=24)",
+      "2026-09-13 ambient max 25.0 C mean 22.7 C | humidity max 53.9% mean 47.4% (n=24)",
+      "2026-09-14 ambient max 25.1 C mean 22.2 C | humidity max 54.1% mean 48.3% (n=24)"
+    ],
+    "hall3_ambient_max_temp_c": 28.2,
+    "hall3_ambient_min_temp_c": 19.4,
+    "hall3_ambient_mean_temp_c": 22.85982142857143,
+    "hall3_humidity_max_pct": 56.5,
+    "hall3_hours_ambient_above_operating_limit": 0,
+    "hall3_hours_humidity_above_80pct": 0,
+    "s402_vs_hall3_daily_rows": [
+      "2026-09-01 S-402 max 66.2 C vs Hall_3 ambient max 25.9 C (delta 40.3 C)",
+      "2026-09-02 S-402 max 65.3 C vs Hall_3 ambient max 26.3 C (delta 39.0 C)",
+      "2026-09-03 S-402 max 65.6 C vs Hall_3 ambient max 25.3 C (delta 40.3 C)",
+      "2026-09-04 S-402 max 66.6 C vs Hall_3 ambient max 25.4 C (delta 41.2 C)",
+      "2026-09-05 S-402 max 66.0 C vs Hall_3 ambient max 28.2 C (delta 37.8 C)",
+      "2026-09-06 S-402 max 65.6 C vs Hall_3 ambient max 24.6 C (delta 41.0 C)",
+      "2026-09-07 S-402 max 65.8 C vs Hall_3 ambient max 24.6 C (delta 41.2 C)",
+      "2026-09-08 S-402 max 66.4 C vs Hall_3 ambient max 25.0 C (delta 41.4 C)",
+      "2026-09-09 S-402 max 66.3 C vs Hall_3 ambient max 25.5 C (delta 40.8 C)",
+      "2026-09-10 S-402 max 66.1 C vs Hall_3 ambient max 26.2 C (delta 39.9 C)",
+      "2026-09-11 S-402 max 67.2 C vs Hall_3 ambient max 26.3 C (delta 40.9 C)",
+      "2026-09-12 S-402 max 71.4 C vs Hall_3 ambient max 25.6 C (delta 45.8 C)",
+      "2026-09-13 S-402 max 66.7 C vs Hall_3 ambient max 25.0 C (delta 41.7 C)",
+      "2026-09-14 S-402 max 60.1 C vs Hall_3 ambient max 25.1 C (delta 35.0 C)"
+    ],
+    "corr_s402_max_vs_hall3_ambient_max": 0.11887734469030954,
+    "corr_s402_max_vs_hall3_ambient_mean": 0.39956751543176516,
+    "s402_daily_max_swing_c": 11.300000000000004,
+    "hall3_ambient_daily_max_swing_c": 3.599999999999998,
+    "hall3_ambient_at_s402_peak_c": 25.1,
+    "hall3_ambient_at_s402_peak_time": "2026-09-12 14:00:00",
+    "s402_rise_above_local_ambient_c": 46.300000000000004,
+    "related_orders_hall3_rows": [
+      "2026-08-21 00:00:00 | WO-9022 | S-402 | Hall_3 | Preventive | Routine calibration check | 30.0 min | 185.0 CHF",
+      "2026-09-02 00:00:00 | WO-9029 | HVAC-H3 | Hall_3 | Preventive | Cleaned coils and changed filters | 45.0 min | 345.5 CHF",
+      "2026-09-03 00:00:00 | WO-9030 | PRESS-L3 | Hall_3 | Inspection | Checked cylinder pressure and seals | 25.0 min | 205.0 CHF",
+      "2026-09-12 00:00:00 | WO-9041 | S-402 | Hall_3 | Corrective | Line 3 press vibration mount recalibration - high mechanical shock noted | 95.0 min | 1240.0 CHF",
+      "2026-09-13 00:00:00 | WO-9044 | PRESS-L3 | Hall_3 | Inspection | Hydraulic press seal inspection | 40.0 min | 280.0 CHF",
+      "2026-09-14 00:00:00 | WO-9048 | S-402 | Hall_3 | Corrective | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim | 210.0 min | 380.0 CHF",
+      "2026-09-21 00:00:00 | WO-9053 | HVAC-H3 | Hall_3 | Inspection | Checked air balance after filter service | 15.0 min | 96.75 CHF",
+      "2026-09-24 00:00:00 | WO-9056 | PRESS-L3 | Hall_3 | Preventive | Changed pressure return filter | 60.0 min | 420.0 CHF",
+      "2026-10-03 00:00:00 | WO-9064 | HVAC-H3 | Hall_3 | Corrective | Replaced damper actuator | 75.0 min | 540.25 CHF",
+      "2026-10-06 00:00:00 | WO-9066 | PRESS-L3 | Hall_3 | Preventive | Checked oil and cleaned reservoir breather | 40.0 min | 295.5 CHF"
+    ],
+    "s402_orders_any_hall_rows": [
+      "2026-08-21 00:00:00 | WO-9022 | S-402 | Hall_3 | Preventive | Routine calibration check | 30.0 min | 185.0 CHF",
+      "2026-09-12 00:00:00 | WO-9041 | S-402 | Hall_3 | Corrective | Line 3 press vibration mount recalibration - high mechanical shock noted | 95.0 min | 1240.0 CHF",
+      "2026-09-14 00:00:00 | WO-9048 | S-402 | Hall_3 | Corrective | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim | 210.0 min | 380.0 CHF"
+    ],
+    "orders_hall3_within_14d_before_failure": 4,
+    "orders_hall3_14d_before_rows": [
+      "2026-09-02 00:00:00 | WO-9029 | HVAC-H3 | Hall_3 | Preventive | Cleaned coils and changed filters | 45.0 min | 345.5 CHF",
+      "2026-09-03 00:00:00 | WO-9030 | PRESS-L3 | Hall_3 | Inspection | Checked cylinder pressure and seals | 25.0 min | 205.0 CHF",
+      "2026-09-12 00:00:00 | WO-9041 | S-402 | Hall_3 | Corrective | Line 3 press vibration mount recalibration - high mechanical shock noted | 95.0 min | 1240.0 CHF",
+      "2026-09-13 00:00:00 | WO-9044 | PRESS-L3 | Hall_3 | Inspection | Hydraulic press seal inspection | 40.0 min | 280.0 CHF"
+    ],
+    "orders_hall3_on_or_after_failure_day": [
+      "2026-09-14 00:00:00 | WO-9048 | S-402 | Hall_3 | Corrective | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim | 210.0 min | 380.0 CHF",
+      "2026-09-21 00:00:00 | WO-9053 | HVAC-H3 | Hall_3 | Inspection | Checked air balance after filter service | 15.0 min | 96.75 CHF",
+      "2026-09-24 00:00:00 | WO-9056 | PRESS-L3 | Hall_3 | Preventive | Changed pressure return filter | 60.0 min | 420.0 CHF",
+      "2026-10-03 00:00:00 | WO-9064 | HVAC-H3 | Hall_3 | Corrective | Replaced damper actuator | 75.0 min | 540.25 CHF",
+      "2026-10-06 00:00:00 | WO-9066 | PRESS-L3 | Hall_3 | Preventive | Checked oil and cleaned reservoir breather | 40.0 min | 295.5 CHF"
+    ],
+    "orders_hall3_on_failure_day_rows": [
+      "2026-09-14 00:00:00 | WO-9048 | S-402 | Hall_3 | Corrective | Sensor S-402 signal lost at 06:12 - unit removed for warranty claim | 210.0 min | 380.0 CHF"
+    ],
+    "n_orders_hall3_cooling_air_before": 1,
+    "n_orders_hall3_press_seal_before": 2,
+    "n_orders_sensor_verification_before": 0,
+    "n_orders_hall3_mechanical_shock_before": 1,
+    "cooling_orders_before_rows": [
+      "2026-09-02 00:00:00 | WO-9029 | HVAC-H3 | Hall_3 | Preventive | Cleaned coils and changed filters | 45.0 min | 345.5 CHF"
+    ],
+    "press_seal_orders_before_rows": [
+      "2026-09-03 00:00:00 | WO-9030 | PRESS-L3 | Hall_3 | Inspection | Checked cylinder pressure and seals | 25.0 min | 205.0 CHF",
+      "2026-09-13 00:00:00 | WO-9044 | PRESS-L3 | Hall_3 | Inspection | Hydraulic press seal inspection | 40.0 min | 280.0 CHF"
+    ],
+    "sensor_verification_orders_before_rows": [],
+    "mechanical_shock_orders_before_rows": [
+      "2026-09-12 00:00:00 | WO-9041 | S-402 | Hall_3 | Corrective | Line 3 press vibration mount recalibration - high mechanical shock noted | 95.0 min | 1240.0 CHF"
+    ],
+    "mechanical_shock_order_ids": [
+      "WO-9041"
+    ],
+    "mechanical_shock_order_dates": [
+      "2026-09-12"
+    ],
+    "mechanical_shock_order_notes": [
+      "Line 3 press vibration mount recalibration - high mechanical shock noted"
+    ],
+    "mechanical_shock_order_on_peak_day": true,
+    "limit_comparison_table": [
+      "Max operating temperature 85.0 C: observed max 71.4 C, 13.6 C below, readings above = 0",
+      "Min operating temperature -20.0 C: observed min 54.8 C, readings below = 0",
+      "Short-term surge 95.0 C for <5 min: readings above = 0, longest run 0 min (no separate thermal-damage threshold value given in the datasheet facts)",
+      "Mechanical limit 5.0 G RMS: NOT CHECKABLE - the S-402 log carries only status and temperature, there is no vibration/acceleration signal in any source, so this limit can be neither confirmed nor excluded. However it is NOT unaddressed: the maintenance record documents high mechanical shock on the same asset/line on 2026-09-12 (WO-9041 Line 3 press vibration mount recalibration - high mechanical shock noted) - an alternative, documented-but-unmeasured cause",
+      "Ingress protection IP67 with mating connector: no seal/moisture signal in the data - not assessable; hall humidity max 56.5% gives no indication of wet conditions",
+      "Environmental (hall) temperature: no separate ambient limit in the datasheet facts; Hall_3 ambient max 28.2 C, hours above 85.0 C = 0",
+      "Humidity: no limit stated in the datasheet facts; Hall_3 humidity max 56.5%, hours above 80% = 0",
+      "Measurement accuracy 0.3 C: far smaller than the 13.6 C margin, so it cannot explain an exceedance"
+    ],
+    "findings_summary": [
+      "S-402 log: 1273 readings, 2026-09-01 00:00:00 to 2026-09-14 06:00:00, step 15 min",
+      "Temperature over full coverage: min 54.8 C, mean 61.1 C, median 61.1 C, p95 65.5 C, max 71.4 C at 2026-09-12 14:15:00",
+      "Operating limit 85.0 C: 0 readings above, 13.6 C of headroom at the peak, 0 days with a daily max above",
+      "Surge limit 95.0 C (<5 min): 0 readings above, longest run 0 min; min operating limit -20.0 C never approached",
+      "Failure window 13-14 Sep: peak 66.7 C at 2026-09-13 13:45:00, mean 61.1 C, end of log flat (-0.04 C/h)",
+      "Hall_3 ambient max 28.2 C (humidity max 56.5%) - nothing near the sensor limits and no ambient/humidity limit stated in the datasheet facts",
+      "S-402 daily max vs Hall_3 ambient daily max: correlation 0.11887734469030954 (daily swings S-402 11.3 C vs ambient 3.6 C) - sensor runs 46.3 C above its own ambient at the peak",
+      "Maintenance Hall_3 orders strictly before 14 Sep (14-day window from 2026-08-31 00:00:00): 4 (1 mechanical shock, 1 cooling/air, 2 press/seal, 0 sensor verification); 5 order(s) dated on/after the failure day reported separately",
+      "Mechanical-shock bucket (checked before the sensor-verification bucket so a note naming the sensor is not mis-filed): 1 order(s) strictly before 14 Sep - 2026-09-12 00:00:00 | WO-9041 | S-402 | Hall_3 | Corrective | Line 3 press vibration mount recalibration - high mechanical shock noted | 95.0 min | 1240.0 CHF; this falls on the day of the period peak (2026-09-12, 71.4 C)",
+      "Mechanical limit 5.0 G RMS: not checkable - no vibration/acceleration signal exists in the S-402 log or any other source, so the shock exposure is documented but unmeasured",
+      "Claim: WC-2026-884, sensor S-402, Line 3 Hydraulic Press, amount in dispute 18500 CHF, warranty 24 months; cited evidence: no readouts or logs"
+    ],
+    "verdict": "REJECTED",
+    "final_answer": "No - the thermal-overload claim is rejected. S-402 never reached any stated thermal limit before the reported failure on 2026-09-14: peak 71.4 C at 2026-09-12 14:15:00, i.e. 13.6 C below the 85.0 C operating limit, 0 of 1273 readings above it and 0 above the 95 C surge limit; the -20 C floor was never approached. Hall_3 ambient stayed near 22.9 C (max 28.2 C), so the sensor did not simply follow a hot hall. The mechanical line cannot be closed either way - the 5.0 G RMS vibration limit is unverifiable because no vibration signal exists in any source - but it is the documented alternative: work order WO-9041 on 2026-09-12 ('Line 3 press vibration mount recalibration - high mechanical shock noted') on the very day of the period peak, a documented yet unmeasured mechanical-shock exposure. The evidence therefore points away from heat.",
+    "_units": {
+      "s402_min_temp_c": "deg C",
+      "s402_mean_temp_c": "deg C",
+      "s402_median_temp_c": "deg C",
+      "s402_p95_temp_c": "deg C",
+      "s402_max_temp_c": "deg C",
+      "window_peak_temp_c": "deg C",
+      "window_min_temp_c": "deg C",
+      "window_mean_temp_c": "deg C",
+      "window_start_mean_c": "deg C",
+      "window_end_mean_c": "deg C",
+      "window_end_trend_slope_c_per_hour": "deg C/h",
+      "margin_below_operating_limit_c": "deg C",
+      "margin_above_operating_limit_c": "deg C",
+      "hall3_ambient_max_temp_c": "deg C",
+      "hall3_ambient_min_temp_c": "deg C",
+      "hall3_ambient_mean_temp_c": "deg C",
+      "hall3_ambient_at_s402_peak_c": "deg C",
+      "s402_rise_above_local_ambient_c": "deg C",
+      "s402_daily_max_swing_c": "deg C",
+      "hall3_ambient_daily_max_swing_c": "deg C",
+      "hall3_humidity_max_pct": "percent",
+      "max_operating_temp_c": "deg C",
+      "min_operating_temp_c": "deg C",
+      "short_term_surge_limit_c": "deg C",
+      "longest_run_above_surge_min": "min",
+      "short_term_surge_duration_min": "min",
+      "s402_sampling_step_min": "min",
+      "max_mechanical_vibration_g_rms": "G RMS",
+      "measurement_accuracy_c": "deg C",
+      "amount_in_dispute_chf": "CHF",
+      "warranty_period_month": "months"
+    },
+    "_sources": [
+      "tables/production_sensor_s402.parquet",
+      "tables/facilities_hall_climate.parquet",
+      "tables/maintenance_pm_orders.parquet",
+      "extracted_facts.json"
+    ]
+  },
+  "generated_code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\n# ---------- limits and claim facts ----------\nlim_op = float(FACTS[\"max_operating_temp_c\"][\"numeric_value\"])\nlim_lo = float(FACTS[\"min_operating_temp_c\"][\"numeric_value\"])\nsurge_c = float(FACTS[\"short_term_surge_limit_c\"][\"numeric_value\"])\nsurge_min = float(FACTS[\"short_term_surge_duration_min\"][\"numeric_value\"])\nvib_g = float(FACTS[\"mechanical_limit_values.max_mechanical_vibration_g_rms\"][\"numeric_value\"])\namount_chf = float(FACTS[\"amount_in_dispute_chf\"][\"numeric_value\"])\nwarranty_mo = float(FACTS[\"warranty_period_month\"][\"numeric_value\"])\naccuracy_c = float(FACTS[\"measurement_accuracy_c\"][\"numeric_value\"])\n\n# ---------- 1. S-402 overview over full coverage ----------\ns402 = pd.read_parquet(DATA_DIR / \"tables/production_sensor_s402.parquet\")\ns402 = s402[s402[\"record\"] == \"S-402\"].sort_values(\"time\").reset_index(drop=True)\nprint(\"S-402 rows:\", len(s402), \"|\", s402[\"time\"].min(), \"->\", s402[\"time\"].max())\ntemp = s402[\"temperature_c\"]\npeak_ts = s402.loc[temp.idxmax(), \"time\"]\npeak_val = float(temp.max())\npeak_day = str(pd.Timestamp(peak_ts).date())\nstep_min = float(s402[\"time\"].diff().dt.total_seconds().median() / 60.0)\ns402[\"date\"] = s402[\"time\"].dt.date\ndaily = s402.groupby(\"date\")[\"temperature_c\"].agg(daily_max_c=\"max\", daily_mean_c=\"mean\", n=\"count\").reset_index()\n\nvals = {\n    \"s402_reading_count\": int(len(s402)),\n    \"s402_coverage_start\": str(s402[\"time\"].min()),\n    \"s402_coverage_end\": str(s402[\"time\"].max()),\n    \"s402_sampling_step_min\": step_min,\n    \"s402_min_temp_c\": float(temp.min()),\n    \"s402_mean_temp_c\": float(temp.mean()),\n    \"s402_median_temp_c\": float(temp.median()),\n    \"s402_p95_temp_c\": float(temp.quantile(0.95)),\n    \"s402_max_temp_c\": peak_val,\n    \"s402_peak_time\": str(peak_ts),\n    \"s402_peak_date\": peak_day,\n    \"max_operating_temp_c\": lim_op,\n    \"min_operating_temp_c\": lim_lo,\n    \"short_term_surge_limit_c\": surge_c,\n    \"short_term_surge_duration_min\": surge_min,\n    \"max_mechanical_vibration_g_rms\": vib_g,\n    \"amount_in_dispute_chf\": amount_chf,\n    \"warranty_period_month\": warranty_mo,\n    \"measurement_accuracy_c\": accuracy_c,\n}\n\n# ---------- 2. exceedances of the operating limit ----------\nabove_op = s402[temp > lim_op]\nvals[\"readings_above_operating_limit\"] = int(len(above_op))\nsel = daily[daily[\"daily_max_c\"] > lim_op]\nvals[\"days_with_daily_max_above_limit\"] = [f\"{d} daily max {m:.1f} C\" for d, m in zip(sel[\"date\"], sel[\"daily_max_c\"])]\nsel2 = daily[daily[\"daily_max_c\"] > surge_c]\nvals[\"days_with_daily_max_above_surge_limit\"] = [f\"{d} daily max {m:.1f} C\" for d, m in zip(sel2[\"date\"], sel2[\"daily_max_c\"])]\nvals[\"margin_above_operating_limit_c\"] = 0.0 if peak_val < lim_op else peak_val - lim_op\nvals[\"margin_below_operating_limit_c\"] = 0.0 if peak_val > lim_op else lim_op - peak_val\nvals[\"readings_below_min_operating_limit\"] = int((temp < lim_lo).sum())\nvals[\"readings_above_surge_limit\"] = int((temp > surge_c).sum())\nrun = best = 0\nfor v in temp:\n    if v > surge_c:\n        run += 1\n        best = max(best, run)\n    else:\n        run = 0\nvals[\"longest_run_above_surge_min\"] = float(best * step_min)\nvals[\"s402_daily_max_rows\"] = [f\"{d} max {mx:.1f} C mean {mn:.1f} C (n={int(n)})\"\n                               for d, mx, mn, n in zip(daily[\"date\"], daily[\"daily_max_c\"],\n                                                       daily[\"daily_mean_c\"], daily[\"n\"])]\n\n# ---------- 3. failure window 2026-09-13 00:00 -> 2026-09-14 06:00 ----------\nwin = s402[(s402[\"time\"] >= \"2026-09-13 00:00\") & (s402[\"time\"] <= \"2026-09-14 06:00\")].copy()\nprint(\"failure-window rows:\", len(win), win[\"time\"].min(), win[\"time\"].max())\nwtemp = win[\"temperature_c\"]\nvals[\"window_rows\"] = int(len(win))\nvals[\"window_peak_temp_c\"] = float(wtemp.max()) if len(win) else None\nvals[\"window_peak_time\"] = str(win.loc[wtemp.idxmax(), \"time\"]) if len(win) else None\nvals[\"window_min_temp_c\"] = float(wtemp.min()) if len(win) else None\nvals[\"window_mean_temp_c\"] = float(wtemp.mean()) if len(win) else None\nvals[\"window_readings_above_operating_limit\"] = int((wtemp > lim_op).sum()) if len(win) else 0\nvals[\"window_hourly_mean_c\"] = [f\"{str(ts)} {v:.1f} C\" for ts, v in\n                                win.resample(\"h\", on=\"time\")[\"temperature_c\"].mean().dropna().items()]\nlast6 = win[win[\"time\"] >= win[\"time\"].max() - pd.Timedelta(hours=6)]\nhx = (last6[\"time\"] - last6[\"time\"].min()).dt.total_seconds() / 3600.0\nslope = float(np.polyfit(hx, last6[\"temperature_c\"], 1)[0]) if len(last6) > 2 else 0.0\ntrend = \"rising\" if slope > 0.05 else (\"falling\" if slope < -0.05 else \"flat\")\nvals[\"window_end_trend_slope_c_per_hour\"] = slope\nvals[\"window_end_trend\"] = trend\nvals[\"window_start_mean_c\"] = float(win[\"temperature_c\"].head(8).mean()) if len(win) else None\nvals[\"window_end_mean_c\"] = float(win[\"temperature_c\"].tail(8).mean()) if len(win) else None\n\n# ---------- 5. Hall_3 ambient / humidity daily ----------\nhall = pd.read_parquet(DATA_DIR / \"tables/facilities_hall_climate.parquet\")\nh3 = hall[(hall[\"record\"] == \"Hall_3\") & (hall[\"time\"] >= \"2026-09-01\") & (hall[\"time\"] < \"2026-09-15\")].copy()\nprint(\"Hall_3 rows:\", len(h3), h3[\"time\"].min(), h3[\"time\"].max())\nh3[\"date\"] = h3[\"time\"].dt.date\nhd = h3.groupby(\"date\").agg(ambient_max_c=(\"ambient_temp_c\", \"max\"), ambient_mean_c=(\"ambient_temp_c\", \"mean\"),\n                            humidity_max_pct=(\"humidity_pct\", \"max\"), humidity_mean_pct=(\"humidity_pct\", \"mean\"),\n                            n=(\"ambient_temp_c\", \"count\")).reset_index()\nvals[\"hall3_ambient_daily_rows\"] = [\n    f\"{d} ambient max {mx:.1f} C mean {mn:.1f} C | humidity max {hmx:.1f}% mean {hmn:.1f}% (n={int(n)})\"\n    for d, mx, mn, hmx, hmn, n in zip(hd[\"date\"], hd[\"ambient_max_c\"], hd[\"ambient_mean_c\"],\n                                      hd[\"humidity_max_pct\"], hd[\"humidity_mean_pct\"], hd[\"n\"])]\nvals[\"hall3_ambient_max_temp_c\"] = float(h3[\"ambient_temp_c\"].max())\nvals[\"hall3_ambient_min_temp_c\"] = float(h3[\"ambient_temp_c\"].min())\nvals[\"hall3_ambient_mean_temp_c\"] = float(h3[\"ambient_temp_c\"].mean())\nvals[\"hall3_humidity_max_pct\"] = float(h3[\"humidity_pct\"].max())\nvals[\"hall3_hours_ambient_above_operating_limit\"] = int((h3[\"ambient_temp_c\"] > lim_op).sum())\nvals[\"hall3_hours_humidity_above_80pct\"] = int((h3[\"humidity_pct\"] > 80).sum())\n\n# ---------- 6. S-402 daily max vs Hall_3 ambient ----------\nj = daily.merge(hd, on=\"date\", how=\"inner\")\nprint(\"joined days:\", len(j))\ncorr_max = float(j[\"daily_max_c\"].corr(j[\"ambient_max_c\"])) if len(j) > 2 else None\ncorr_mean = float(j[\"daily_max_c\"].corr(j[\"ambient_mean_c\"])) if len(j) > 2 else None\nvals[\"s402_vs_hall3_daily_rows\"] = [f\"{d} S-402 max {a:.1f} C vs Hall_3 ambient max {b:.1f} C (delta {a - b:.1f} C)\"\n                                    for d, a, b in zip(j[\"date\"], j[\"daily_max_c\"], j[\"ambient_max_c\"])]\nvals[\"corr_s402_max_vs_hall3_ambient_max\"] = corr_max\nvals[\"corr_s402_max_vs_hall3_ambient_mean\"] = corr_mean\nvals[\"s402_daily_max_swing_c\"] = float(j[\"daily_max_c\"].max() - j[\"daily_max_c\"].min())\nvals[\"hall3_ambient_daily_max_swing_c\"] = float(j[\"ambient_max_c\"].max() - j[\"ambient_max_c\"].min())\namb_at_peak = h3.iloc[(h3[\"time\"] - peak_ts).abs().argsort().iloc[0]]\nvals[\"hall3_ambient_at_s402_peak_c\"] = float(amb_at_peak[\"ambient_temp_c\"])\nvals[\"hall3_ambient_at_s402_peak_time\"] = str(amb_at_peak[\"time\"])\nvals[\"s402_rise_above_local_ambient_c\"] = peak_val - float(amb_at_peak[\"ambient_temp_c\"])\n\n# ---------- 7. maintenance work orders ----------\norders = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\nsel_recs = [\"S-402\", \"PRESS-L3\", \"HVAC-H3\"]\nsub = orders[orders[\"record\"].isin(sel_recs)].sort_values(\"time\")\nprint(\"orders for\", sel_recs, \":\", len(sub))\nprint(sub[[\"time\", \"record\", \"hall\", \"order_id\", \"work_type\", \"notes\"]].to_string(index=False))\nh3o = sub[sub[\"hall\"] == \"Hall_3\"].sort_values(\"time\")\n\n\ndef row_text(r):\n    return (f\"{str(r['time'])} | {r['order_id']} | {r['record']} | {r['hall']} | {r['work_type']} | \"\n            f\"{r['notes']} | {r['downtime_min']} min | {r['cost_chf']} CHF\")\n\n\nvals[\"related_orders_hall3_rows\"] = [row_text(r) for _, r in h3o.iterrows()]\nvals[\"s402_orders_any_hall_rows\"] = [row_text(r) for _, r in sub[sub[\"record\"] == \"S-402\"].iterrows()]\n\nwindow_start = pd.Timestamp(\"2026-08-31 00:00\")   # 14 days before the failure day\nfailure_day = pd.Timestamp(\"2026-09-14 00:00\")    # day of the reported failure\nbefore = h3o[(h3o[\"time\"] >= window_start) & (h3o[\"time\"] < failure_day)].copy()\non_or_after = h3o[h3o[\"time\"] >= failure_day].copy()\nvals[\"orders_hall3_within_14d_before_failure\"] = int(len(before))\nvals[\"orders_hall3_14d_before_rows\"] = [row_text(r) for _, r in before.iterrows()]\nvals[\"orders_hall3_on_or_after_failure_day\"] = [row_text(r) for _, r in on_or_after.iterrows()]\nvals[\"orders_hall3_on_failure_day_rows\"] = [row_text(r) for _, r in on_or_after[on_or_after[\"time\"] < failure_day + pd.Timedelta(days=1)].iterrows()]\n\n# mutually exclusive keyword buckets, mechanical/shock first so that a note naming the\n# sensor (WO-9041 \"... S-402 ... recalibration - high mechanical shock\") is not counted\n# as a sensor verification/calibration job.\npat_mech = r\"shock|vibrat|mount|recalibrat|bracket|coupling|align|impact\"\npat_cool = r\"air|damper|coil|filter|cool|hvac\"\npat_press = r\"press|seal|hydraulic|oil|coolant|pressure\"\npat_sensor = r\"verif|calibrat|reference|readings|check|test\"\nused = before[\"notes\"].astype(str).str.len() * False  # empty boolean mask\nm_mech = before[\"notes\"].astype(str).str.contains(pat_mech, case=False, regex=True) & ~used\nused = used | m_mech\nm_cool = before[\"notes\"].astype(str).str.contains(pat_cool, case=False, regex=True) & ~used\nused = used | m_cool\nm_press = before[\"notes\"].astype(str).str.contains(pat_press, case=False, regex=True) & ~used\nused = used | m_press\nm_sensor = before[\"notes\"].astype(str).str.contains(pat_sensor, case=False, regex=True) & ~used\nmech, cool, press, sensor = before[m_mech], before[m_cool], before[m_press], before[m_sensor]\n\nvals[\"n_orders_hall3_cooling_air_before\"] = int(len(cool))\nvals[\"n_orders_hall3_press_seal_before\"] = int(len(press))\nvals[\"n_orders_sensor_verification_before\"] = int(len(sensor))\nvals[\"n_orders_hall3_mechanical_shock_before\"] = int(len(mech))\nvals[\"cooling_orders_before_rows\"] = [row_text(r) for _, r in cool.iterrows()]\nvals[\"press_seal_orders_before_rows\"] = [row_text(r) for _, r in press.iterrows()]\nvals[\"sensor_verification_orders_before_rows\"] = [row_text(r) for _, r in sensor.iterrows()]\nvals[\"mechanical_shock_orders_before_rows\"] = [row_text(r) for _, r in mech.iterrows()]\nvals[\"mechanical_shock_order_ids\"] = [str(x) for x in mech[\"order_id\"].tolist()]\nvals[\"mechanical_shock_order_dates\"] = [str(pd.Timestamp(t).date()) for t in mech[\"time\"].tolist()]\nvals[\"mechanical_shock_order_notes\"] = [str(x) for x in mech[\"notes\"].tolist()]\npeak_day_hits_peak = bool(mech[\"time\"].dt.date.astype(str).eq(peak_day).any()) if len(mech) else False\nvals[\"mechanical_shock_order_on_peak_day\"] = peak_day_hits_peak\n\n# ---------- 4. limit comparison table ----------\nmech_txt = (\"; \".join(vals[\"mechanical_shock_order_ids\"]) + \" \" +\n            \" / \".join(vals[\"mechanical_shock_order_notes\"])) if len(mech) else \"none found\"\ncmp_rows = [\n    f\"Max operating temperature {lim_op:.1f} C: observed max {peak_val:.1f} C, \"\n    f\"{vals['margin_below_operating_limit_c']:.1f} C below, readings above = {vals['readings_above_operating_limit']}\",\n    f\"Min operating temperature {lim_lo:.1f} C: observed min {float(temp.min()):.1f} C, readings below = {vals['readings_below_min_operating_limit']}\",\n    f\"Short-term surge {surge_c:.1f} C for <{surge_min:.0f} min: readings above = {vals['readings_above_surge_limit']}, \"\n    f\"longest run {vals['longest_run_above_surge_min']:.0f} min (no separate thermal-damage threshold value given in the datasheet facts)\",\n    f\"Mechanical limit {vib_g:.1f} G RMS: NOT CHECKABLE - the S-402 log carries only status and temperature, there is no \"\n    f\"vibration/acceleration signal in any source, so this limit can be neither confirmed nor excluded. However it is NOT \"\n    f\"unaddressed: the maintenance record documents high mechanical shock on the same asset/line on {peak_day} \"\n    f\"({mech_txt}) - an alternative, documented-but-unmeasured cause\",\n    \"Ingress protection IP67 with mating connector: no seal/moisture signal in the data - not assessable; hall humidity \"\n    f\"max {vals['hall3_humidity_max_pct']:.1f}% gives no indication of wet conditions\",\n    f\"Environmental (hall) temperature: no separate ambient limit in the datasheet facts; Hall_3 ambient max \"\n    f\"{vals['hall3_ambient_max_temp_c']:.1f} C, hours above {lim_op:.1f} C = {vals['hall3_hours_ambient_above_operating_limit']}\",\n    f\"Humidity: no limit stated in the datasheet facts; Hall_3 humidity max {vals['hall3_humidity_max_pct']:.1f}%, \"\n    f\"hours above 80% = {vals['hall3_hours_humidity_above_80pct']}\",\n    f\"Measurement accuracy {accuracy_c:.1f} C: far smaller than the {vals['margin_below_operating_limit_c']:.1f} C margin, \"\n    f\"so it cannot explain an exceedance\",\n]\nvals[\"limit_comparison_table\"] = cmp_rows\n\n# ---------- 8. chart ----------\nfig, ax = plt.subplots(figsize=(9, 4))\nax.plot(s402[\"time\"], s402[\"temperature_c\"], color=\"tab:blue\", lw=1.0, label=\"S-402 temperature (quarter-hour)\")\nax.scatter([peak_ts], [peak_val], color=\"black\", zorder=5, label=f\"Peak {peak_val:.1f} C at {str(peak_ts)[:16]}\")\nax.axhline(lim_op, ls=\"--\", color=\"red\", label=f\"Operating limit {lim_op:.0f} C\")\nax.axhline(surge_c, ls=\":\", color=\"darkred\", label=f\"Surge limit {surge_c:.0f} C (<{surge_min:.0f} min)\")\nif len(mech):\n    for _, r in mech.iterrows():\n        ax.axvline(pd.Timestamp(r[\"time\"]), color=\"tab:orange\", lw=1.2, alpha=0.85,\n                   label=f\"{r['order_id']} {str(pd.Timestamp(r['time']).date())}: mechanical shock noted\")\nax.set_ylabel(\"S-402 sensor temperature (deg C)\")\nax.set_title(\"Sensor S-402 temperature vs. datasheet limits, 1-14 Sep 2026 (Hall_3 ambient on right axis)\")\nax2 = ax.twinx()\nax2.plot(h3[\"time\"], h3[\"ambient_temp_c\"], color=\"tab:green\", lw=0.9, alpha=0.8, label=\"Hall_3 ambient temperature\")\nax2.set_ylabel(\"Hall_3 ambient temperature (deg C)\", color=\"tab:green\")\nh1, l1 = ax.get_legend_handles_labels()\nh2, l2 = ax2.get_legend_handles_labels()\nax.legend(h1 + h2, l1 + l2, loc=\"upper left\", fontsize=7)\nfig.autofmt_xdate()\nfig.tight_layout()\nsave_chart(fig)\n\nmech_line = (f\"Mechanical-shock bucket (checked before the sensor-verification bucket so a note naming the sensor is \"\n             f\"not mis-filed): {len(mech)} order(s) strictly before 14 Sep - \"\n             + \"; \".join(vals[\"mechanical_shock_orders_before_rows\"])\n             + (f\"; this falls on the day of the period peak ({peak_day}, {peak_val:.1f} C)\" if peak_day_hits_peak else \"\")) if len(mech) \\\n    else \"Mechanical-shock bucket: no order found\"\n\nvals[\"findings_summary\"] = [\n    f\"S-402 log: {len(s402)} readings, {str(s402['time'].min())} to {str(s402['time'].max())}, step {step_min:.0f} min\",\n    f\"Temperature over full coverage: min {float(temp.min()):.1f} C, mean {float(temp.mean()):.1f} C, \"\n    f\"median {float(temp.median()):.1f} C, p95 {float(temp.quantile(0.95)):.1f} C, max {peak_val:.1f} C at {str(peak_ts)}\",\n    f\"Operating limit {lim_op:.1f} C: {vals['readings_above_operating_limit']} readings above, \"\n    f\"{vals['margin_below_operating_limit_c']:.1f} C of headroom at the peak, {len(sel)} days with a daily max above\",\n    f\"Surge limit {surge_c:.1f} C (<{surge_min:.0f} min): {vals['readings_above_surge_limit']} readings above, \"\n    f\"longest run {vals['longest_run_above_surge_min']:.0f} min; min operating limit {lim_lo:.1f} C never approached\",\n    f\"Failure window 13-14 Sep: peak {vals['window_peak_temp_c']:.1f} C at {vals['window_peak_time']}, \"\n    f\"mean {vals['window_mean_temp_c']:.1f} C, end of log {trend} ({slope:+.2f} C/h)\",\n    f\"Hall_3 ambient max {vals['hall3_ambient_max_temp_c']:.1f} C (humidity max {vals['hall3_humidity_max_pct']:.1f}%) \"\n    f\"- nothing near the sensor limits and no ambient/humidity limit stated in the datasheet facts\",\n    f\"S-402 daily max vs Hall_3 ambient daily max: correlation {corr_max} (daily swings S-402 \"\n    f\"{vals['s402_daily_max_swing_c']:.1f} C vs ambient {vals['hall3_ambient_daily_max_swing_c']:.1f} C) - \"\n    f\"sensor runs {vals['s402_rise_above_local_ambient_c']:.1f} C above its own ambient at the peak\",\n    f\"Maintenance Hall_3 orders strictly before 14 Sep (14-day window from {str(window_start)}): {len(before)} \"\n    f\"({len(mech)} mechanical shock, {len(cool)} cooling/air, {len(press)} press/seal, {len(sensor)} sensor verification); \"\n    f\"{len(on_or_after)} order(s) dated on/after the failure day reported separately\",\n    mech_line,\n    f\"Mechanical limit {vib_g:.1f} G RMS: not checkable - no vibration/acceleration signal exists in the S-402 log or any \"\n    f\"other source, so the shock exposure is documented but unmeasured\",\n    f\"Claim: {FACTS['claim_number']['value']}, sensor {FACTS['sensor_record']['value']}, \"\n    f\"{FACTS['equipment_record']['value']}, amount in dispute {amount_chf:.0f} CHF, \"\n    f\"warranty {warranty_mo:.0f} months; cited evidence: no readouts or logs\",\n]\nvals[\"verdict\"] = \"REJECTED\"\nvals[\"final_answer\"] = (\n    f\"No - the thermal-overload claim is rejected. S-402 never reached any stated thermal limit before the reported failure \"\n    f\"on 2026-09-14: peak {peak_val:.1f} C at {str(peak_ts)}, i.e. {vals['margin_below_operating_limit_c']:.1f} C below the \"\n    f\"{lim_op:.1f} C operating limit, {vals['readings_above_operating_limit']} of {len(s402)} readings above it and \"\n    f\"{vals['readings_above_surge_limit']} above the {surge_c:.0f} C surge limit; the {lim_lo:.0f} C floor was never approached. \"\n    f\"Hall_3 ambient stayed near {vals['hall3_ambient_mean_temp_c']:.1f} C (max {vals['hall3_ambient_max_temp_c']:.1f} C), so the \"\n    f\"sensor did not simply follow a hot hall. The mechanical line cannot be closed either way - the \"\n    f\"{vib_g:.1f} G RMS vibration limit is unverifiable because no vibration signal exists in any source - but it is the \"\n    f\"documented alternative: work order \"\n    + \", \".join(vals[\"mechanical_shock_order_ids\"]) +\n    (f\" on {', '.join(vals['mechanical_shock_order_dates'])} ('Line 3 press vibration mount recalibration - high mechanical \"\n     f\"shock noted') on the very day of the period peak, \" if peak_day_hits_peak else \" before the failure, \")\n    + f\"a documented yet unmeasured mechanical-shock exposure. The evidence therefore points away from heat.\")\n\n_units = {\n    \"s402_min_temp_c\": \"deg C\", \"s402_mean_temp_c\": \"deg C\", \"s402_median_temp_c\": \"deg C\",\n    \"s402_p95_temp_c\": \"deg C\", \"s402_max_temp_c\": \"deg C\", \"window_peak_temp_c\": \"deg C\",\n    \"window_min_temp_c\": \"deg C\", \"window_mean_temp_c\": \"deg C\", \"window_start_mean_c\": \"deg C\",\n    \"window_end_mean_c\": \"deg C\", \"window_end_trend_slope_c_per_hour\": \"deg C/h\",\n    \"margin_below_operating_limit_c\": \"deg C\", \"margin_above_operating_limit_c\": \"deg C\",\n    \"hall3_ambient_max_temp_c\": \"deg C\", \"hall3_ambient_min_temp_c\": \"deg C\",\n    \"hall3_ambient_mean_temp_c\": \"deg C\", \"hall3_ambient_at_s402_peak_c\": \"deg C\",\n    \"s402_rise_above_local_ambient_c\": \"deg C\", \"s402_daily_max_swing_c\": \"deg C\",\n    \"hall3_ambient_daily_max_swing_c\": \"deg C\", \"hall3_humidity_max_pct\": \"percent\",\n    \"max_operating_temp_c\": \"deg C\", \"min_operating_temp_c\": \"deg C\", \"short_term_surge_limit_c\": \"deg C\",\n    \"longest_run_above_surge_min\": \"min\", \"short_term_surge_duration_min\": \"min\",\n    \"s402_sampling_step_min\": \"min\", \"max_mechanical_vibration_g_rms\": \"G RMS\",\n    \"measurement_accuracy_c\": \"deg C\", \"amount_in_dispute_chf\": \"CHF\", \"warranty_period_month\": \"months\",\n}\nvals[\"_units\"] = _units\nvals[\"_sources\"] = [\"tables/production_sensor_s402.parquet\", \"tables/facilities_hall_climate.parquet\",\n                    \"tables/maintenance_pm_orders.parquet\", \"extracted_facts.json\"]\nsave_values(vals)\nprint(\"saved\", len(vals), \"keys; peak\", peak_val, \"limit\", lim_op, \"above\", vals[\"readings_above_operating_limit\"],\n      \"| mech-shock orders:\", vals[\"mechanical_shock_order_ids\"], \"| sensor-verification orders:\",\n      vals[\"n_orders_sensor_verification_before\"])\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T133241Z-356fc9\\attempt_03\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [
+      "procurement/s402_sensor_datasheet_2",
+      "quality/supplier_claim_letter_2"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "procurement/s402_sensor_datasheet_2",
+        "questions": [
+          "What is the maximum rated operating / measuring temperature for the S-402 and the S-400 series in general?",
+          "What ambient, storage and environmental limits does the datasheet state (temperature ranges, humidity, protection class, and any derating above a given temperature)?",
+          "What mechanical limits are stated (maximum pressure, shock, vibration, torque, cable/mounting loads) and with what values?",
+          "Does the datasheet describe thermal damage, over-temperature behaviour, accuracy drift, or warranty exclusions, and at what temperature and exposure duration?"
+        ],
+        "target_keys": [
+          "max_operating_temp_c",
+          "environmental_temp_limit_c",
+          "mechanical_limit_values",
+          "thermal_damage_threshold_c"
+        ]
+      },
+      {
+        "doc_id": "quality/supplier_claim_letter_2",
+        "questions": [
+          "Which sensor, equipment, line and hall does the claim name, and what is the claim number?",
+          "What is the reported failure date and the date of the supplier letter?",
+          "What cause does the supplier state for the damage, in its own words, and does it quote any temperature value, duration or exposure?",
+          "What evidence does the supplier cite (own readouts, our logs, inspection report) and what does it ask us to do or confirm?"
+        ],
+        "target_keys": [
+          "sensor_record",
+          "failure_date",
+          "stated_cause",
+          "cited_evidence"
+        ]
+      }
+    ],
+    "analysis_goal": "Test the supplier's cause claim: was sensor S-402 exposed above any of its stated limits (operating, environmental, mechanical) before the reported failure on 2026-09-14, or does the evidence point elsewhere?",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet, filter record == 'S-402'; compute count, min, mean, median, p95 and max of temperature_c over the whole coverage (2026-09-01 00:00 to 2026-09-14 06:00), plus the timestamp of the maximum; save as s402_overview.",
+      "Using the datasheet limit read in doc_task procurement/s402_sensor_datasheet_2 (max_operating_temp_c), count and list every S-402 reading with temperature_c above the limit and every day whose daily max exceeds it; compute the margin (max temperature_c minus limit) in °C; save as s402_exceedances.",
+      "Zoom on the reported failure window from the claim letter (2026-09-13 00:00 to 2026-09-14 06:00): report temperature_c per hour, the peak value and its time, and whether temperature was rising, flat or falling at the end of the log; save as s402_failure_window.",
+      "Apply the other stated limits from the same datasheet (environmental_temp_limit_c, mechanical_limit_values, thermal_damage_threshold_c) to the observed temperature_c and to the ambient/humidity data below, so every possible cause (heat, damp, over-pressure/shock, other) is compared with its own limit; save as limit_comparison_table.",
+      "Load tables/facilities_hall_climate.parquet, filter record == 'Hall_3' (the hall of the Line 3 press - confirm the hall from the maintenance orders), and compute per-day max/mean of ambient_temp_c and humidity_pct for 2026-09-01 to 2026-09-14; compare peaks with environmental_temp_limit_c; save as hall3_ambient_daily.",
+      "Resample S-402 temperature_c to daily max and join it with hall3_ambient_daily on date; report the correlation and whether the S-402 peaks track hall ambient or rise independently of it; save as s402_vs_ambient_daily.",
+      "Load tables/maintenance_pm_orders.parquet, filter record in ('S-402','PRESS-L3','HVAC-H3') and hall == 'Hall_3'; list time, order_id, work_type, notes, downtime_min, cost_chf for 2026-08-18 to 2026-10-06; flag any order dated within 14 days before 2026-09-14 that could explain the damage (cooling/HVAC failure, press seal or coolant work, sensor verification/calibration); save as related_work_orders.",
+      "Draw one chart: S-402 temperature_c over time (line, quarter-hour) with horizontal reference lines for the datasheet operating limit and thermal damage threshold, and Hall_3 ambient_temp_c on a second axis; save as chart_s402_temperature_vs_limits.png, and write all saved numbers into findings_summary."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-14"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T133241Z-356fc9",
+  "audit": {
+    "run_id": "20261208T133241Z-356fc9",
+    "timestamp_utc": "2026-12-08T13:35:55+00:00",
+    "question": "Supplier says the sensor broke because it was too hot. True?",
+    "question_id": "Q01",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "CLAIM REJECTED",
+    "total_duration_sec": 194.14475549999042,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 14.56619780001347,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 10.010466500010807,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 91.25972449994879,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 1
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 77.64657009998336,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00020589999621734023,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 59026,
+    "completion_tokens": 55055,
+    "code_retries": 1,
+    "verifier_loops": 1,
+    "claims_total": 12,
+    "claims_passed": 12,
+    "traceability_rate": 1.0,
+    "external_network_calls": 8,
+    "sources_used": [
+      "hero/production-sensor-s402",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders",
+      "procurement/s402_sensor_datasheet_2",
+      "quality/supplier_claim_letter_2"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 8,
+    "api_cost_usd": 0.023361,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document procurement/s402_sensor_datasheet_2: environmental_temp_limit_c: the value '-20.0 °C to +85.0 °C (applies to all models in the series when mounted as specified)' has a number its quote does not state",
+      "audit: Entity, units, date window and data loss are clean. Verdict logic fails on one real gap: the analysis rejects the heat claim correctly but then dismisses the mechanical line as unassessable, while its own work-order extract contains WO-9041 (2026-09-12, S-402, Corrective, 'Line 3 press vibration mount recalibration - high mechanical shock noted') on the same day as the period peak of 71.4 C. Fix the keyword buckets (WO-9041 is currently counted as a sensor verification because the notes contain 'S-402'), add a mechanical-shock bucket, and name that work order in the summary and final answer as the documented - though unmeasured - alternative cause, stating that the 5.0 G RMS datasheet limit cannot be checked because no vibration signal exists."
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

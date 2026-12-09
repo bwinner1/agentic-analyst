@@ -1,0 +1,28 @@
+{
+  "reasoning": "UTF-8 with a byte-order mark, one header row. Long format: one row per month (datum, 'YYYY-MM') and origin country (herkunftsland), newest first. anzankuenfte (arrivals) and anzlogiernaechte (overnight stays) are counts; jahr and monat repeat datum. One series per origin country, monthly.",
+  "outcome": "import",
+  "outcome_reason": null,
+  "layout": {"sheets": [], "header_row": 1, "first_data_row": 2, "last_data_row": null, "delimiter": ",",
+             "decimal_mark": ".", "thousands_separator": null, "encoding": "utf-8-sig"},
+  "time": {"columns": ["datum"], "parse": "format", "format": "%Y-%m", "timezone": null, "frequency": "monthly"},
+  "row_filters": [],
+  "missing_markers": [],
+  "duplicate_rows": "keep",
+  "entity_columns": ["herkunftsland"],
+  "aggregate_rows": false,
+  "empty_buckets": null,
+  "signals": [
+    {"name": "arrivals", "column": "anzankuenfte", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null},
+    {"name": "overnight_stays", "column": "anzlogiernaechte", "kind": "numeric", "unit": null, "unit_label": null, "aggregate": null, "multiply_by": null}
+  ],
+  "dropped_columns": [
+    {"column": "jahr", "reason": "repeats_time", "note": null},
+    {"column": "monat", "reason": "repeats_time", "note": null}
+  ],
+  "findings": [
+    {"severity": "info", "message": "Origin 'Mittelamerika, Karibik' has values only from 2015-01 to 2022-06, one month missing; the category looks renamed or split later.", "columns": ["herkunftsland"]}
+  ],
+  "clarifications": [],
+  "dataset": {"dataset_id": "local/basel-hotel-arrivals", "name": "Basel hotel arrivals by origin", "description": "Monthly hotel arrivals and overnight stays in Basel per origin country, from January 2015.",
+              "license": "NONE", "license_url": null, "source_url": null}
+}

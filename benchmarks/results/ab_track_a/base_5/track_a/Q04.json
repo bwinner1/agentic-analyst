@@ -1,0 +1,447 @@
+{
+  "status": "answered",
+  "verdict_title": "YES - Sensor S-403 Exceeded Temperature Limit",
+  "summary_markdown": "Yes — sensor S-403 ran past the **85.0 °C** maximum its datasheet allows for continuous operation. Its worst reading of the period was **89.2 °C** on **10 September 2026**, a further **4.2 °C** above that limit. It held above the limit for **7** readings in a row, about **105 minutes**, yet never touched the **95.0 °C** short-surge ceiling, which stood **5.8 °C** higher. The other two sensors stayed cooler, peaking at **71.4 °C** and **69.8 °C**, but the records stop on **14 September 2026**, so the rest of the month was never measured.",
+  "recommended_action": "Hold S-403 out of service for a mounting-and-cooling inspection before it runs again, and have the recording system backfilled for the remainder of September so the whole month can be cleared.",
+  "verdict_badge": "SPEC EXCEEDED",
+  "final_answer": "Yes - S-403 exceeded the 85 degC rated limit (datasheet prints 85 degC): peak 89.2 degC at 2026-09-10 13:45:00, 4.2 degC above the rating.",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "continuous operating rating",
+      "shown_value": "85.0 °C",
+      "computed_value": "85",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "page 2",
+      "kind": "document_citation",
+      "source_key": "fact:max_rated_temperature_c",
+      "note": ""
+    },
+    {
+      "label": "peak temperature on S-403",
+      "shown_value": "89.2 °C",
+      "computed_value": "89.2",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt",
+      "reference": "analysis.py:L122",
+      "kind": "code_computed",
+      "source_key": "peak_temperature_c",
+      "note": ""
+    },
+    {
+      "label": "date of peak reading",
+      "shown_value": "10 September 2026",
+      "computed_value": "2026-09-10 13:45:00",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt",
+      "reference": "analysis.py:L123",
+      "kind": "code_computed",
+      "source_key": "peak_time",
+      "note": ""
+    },
+    {
+      "label": "overshoot above rating",
+      "shown_value": "4.2 °C",
+      "computed_value": "4.2",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L118",
+      "kind": "code_computed",
+      "source_key": "margin_above_rating_c",
+      "note": ""
+    },
+    {
+      "label": "consecutive over-limit readings",
+      "shown_value": "7",
+      "computed_value": "7",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L157",
+      "kind": "code_computed",
+      "source_key": "s-403_longest_consecutive_exceeding_readings",
+      "note": ""
+    },
+    {
+      "label": "duration of over-limit run",
+      "shown_value": "105 minutes",
+      "computed_value": "105",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L157",
+      "kind": "code_computed",
+      "source_key": "s-403_longest_consecutive_exceeding_min",
+      "note": ""
+    },
+    {
+      "label": "short-term surge limit",
+      "shown_value": "95.0 °C",
+      "computed_value": "95",
+      "passed": true,
+      "source_file": "S402_sensor_datasheet.pdf",
+      "reference": "page 2",
+      "kind": "document_citation",
+      "source_key": "fact:short_term_limit_c",
+      "note": ""
+    },
+    {
+      "label": "headroom to surge limit",
+      "shown_value": "5.8 °C",
+      "computed_value": "5.8",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L119",
+      "kind": "code_computed",
+      "source_key": "peak_margin_vs_short_term_limit_c",
+      "note": ""
+    },
+    {
+      "label": "peak of second-hottest sensor",
+      "shown_value": "71.4 °C",
+      "computed_value": "71.4",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L157",
+      "kind": "code_computed",
+      "source_key": "s-402_peak_c",
+      "note": ""
+    },
+    {
+      "label": "peak of third sensor",
+      "shown_value": "69.8 °C",
+      "computed_value": "69.8",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L157",
+      "kind": "code_computed",
+      "source_key": "s-401_peak_c",
+      "note": ""
+    },
+    {
+      "label": "last recorded reading",
+      "shown_value": "14 September 2026",
+      "computed_value": "2026-09-14 06:00:00",
+      "passed": true,
+      "source_file": "Production · sensor_S401_logs.txt, Production · sensor_S402_logs.txt, Production · sensor_S403_logs.txt, S402_sensor_datasheet.pdf",
+      "reference": "analysis.py:L130",
+      "kind": "code_computed",
+      "source_key": "data_last_time",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "max_rated_temperature_c",
+      "value": "+85.0 °C",
+      "numeric_value": 85.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "min_continuous_operating_temperature_c",
+      "value": "-20.0 °C",
+      "numeric_value": -20.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "short_term_limit_c",
+      "value": "95.0 °C (< 5 min)",
+      "numeric_value": 95.0,
+      "unit": "°C",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "short_term_surge_limit_duration_min",
+      "value": "< 5 min",
+      "numeric_value": null,
+      "unit": "min",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "limits_apply_to_all_models_when_mounted_as_specified_note",
+      "value": "Text statement: limits are identical for all models in the series, conditional on specified mounting; no per-model differences and no ambient enclosure temperature or cooling condition stated.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Limits apply to all models in the series when mounted as specified.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "mounting_surface_installation_condition_note",
+      "value": "Text statement: rigid mounting surface required, cable secured near connector, verification against reference probe after installation or service.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Use a rigid mounting surface and secure the cable near the connector.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "ingress_protection_condition_note",
+      "value": "IP67 with mating connector installed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ingress Protection: IP67 with mating connector installed",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "measurement_accuracy_reference_conditions_c",
+      "value": "±0.3 °C under reference conditions",
+      "numeric_value": 0.3,
+      "unit": "°C",
+      "verbatim_quote": "Measurement Accuracy: ±0.3 °C under reference conditions",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "warranty_period_months",
+      "value": "24 months",
+      "numeric_value": 24.0,
+      "unit": "months",
+      "verbatim_quote": "Warranty Period: 24 months",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {
+    "s-401_n": 1273,
+    "s-401_mean_c": 58.971091908876666,
+    "s-401_median_c": 58.9,
+    "s-401_p99_c": 64.428,
+    "s-401_peak_c": 69.8,
+    "s-401_peak_time": "2026-09-08 15:30:00",
+    "s-401_data_first_time": "2026-09-01 00:00:00",
+    "s-401_data_last_time": "2026-09-14 06:00:00",
+    "s-401_readings_above_limit": 0,
+    "s-401_exceedance_min": 0,
+    "s-401_first_exceed_time": null,
+    "s-401_last_exceed_time": null,
+    "s-401_longest_consecutive_exceeding_readings": 0,
+    "s-401_longest_consecutive_exceeding_min": 0,
+    "s-401_readings_above_short_term_limit": 0,
+    "s-401_short_term_exceedance_min": 0,
+    "s-401_longest_consecutive_above_short_term_min": 0,
+    "s-401_status_over_temp_rows": 0,
+    "s-401_status_vs_temperature_disagreement": 0,
+    "s-402_n": 1273,
+    "s-402_mean_c": 61.145090337784744,
+    "s-402_median_c": 61.1,
+    "s-402_p99_c": 66.928,
+    "s-402_peak_c": 71.4,
+    "s-402_peak_time": "2026-09-12 14:15:00",
+    "s-402_data_first_time": "2026-09-01 00:00:00",
+    "s-402_data_last_time": "2026-09-14 06:00:00",
+    "s-402_readings_above_limit": 0,
+    "s-402_exceedance_min": 0,
+    "s-402_first_exceed_time": null,
+    "s-402_last_exceed_time": null,
+    "s-402_longest_consecutive_exceeding_readings": 0,
+    "s-402_longest_consecutive_exceeding_min": 0,
+    "s-402_readings_above_short_term_limit": 0,
+    "s-402_short_term_exceedance_min": 0,
+    "s-402_longest_consecutive_above_short_term_min": 0,
+    "s-402_status_over_temp_rows": 0,
+    "s-402_status_vs_temperature_disagreement": 0,
+    "s-403_n": 1273,
+    "s-403_mean_c": 63.80031421838178,
+    "s-403_median_c": 63.6,
+    "s-403_p99_c": 79.77599999999995,
+    "s-403_peak_c": 89.2,
+    "s-403_peak_time": "2026-09-10 13:45:00",
+    "s-403_data_first_time": "2026-09-01 00:00:00",
+    "s-403_data_last_time": "2026-09-14 06:00:00",
+    "s-403_readings_above_limit": 7,
+    "s-403_exceedance_min": 105,
+    "s-403_first_exceed_time": "2026-09-10 13:00:00",
+    "s-403_last_exceed_time": "2026-09-10 14:30:00",
+    "s-403_longest_consecutive_exceeding_readings": 7,
+    "s-403_longest_consecutive_exceeding_min": 105,
+    "s-403_readings_above_short_term_limit": 0,
+    "s-403_short_term_exceedance_min": 0,
+    "s-403_longest_consecutive_above_short_term_min": 0,
+    "s-403_status_over_temp_rows": 7,
+    "s-403_status_vs_temperature_disagreement": 0,
+    "excursions_csv_lines": [
+      "2026-09-10 13:00:00,S-403,85.5,OVER_TEMP",
+      "2026-09-10 13:15:00,S-403,86.4,OVER_TEMP",
+      "2026-09-10 13:30:00,S-403,87.8,OVER_TEMP",
+      "2026-09-10 13:45:00,S-403,89.2,OVER_TEMP",
+      "2026-09-10 14:00:00,S-403,88.1,OVER_TEMP",
+      "2026-09-10 14:15:00,S-403,86.7,OVER_TEMP",
+      "2026-09-10 14:30:00,S-403,85.4,OVER_TEMP"
+    ],
+    "excursions_csv_row_count": 7,
+    "rated_limit_c": 85.0,
+    "short_term_limit_c": 95.0,
+    "question_assumed_limit_c": 85.0,
+    "limit_matches_question": true,
+    "margin_below_rating_c": null,
+    "margin_above_rating_c": 4.200000000000003,
+    "peak_margin_vs_short_term_limit_c": 5.799999999999997,
+    "peak_reading_above_short_term_limit": false,
+    "worst_sensor": "S-403",
+    "peak_temperature_c": 89.2,
+    "peak_time": "2026-09-10 13:45:00",
+    "total_readings_above_limit": 7,
+    "total_readings_above_short_term_limit": 0,
+    "total_exceedance_min": 105,
+    "coverage_incomplete": true,
+    "period_start": "2026-09-01 00:00:00",
+    "period_end_asked": "2026-09-30 23:45:00",
+    "data_last_time": "2026-09-14 06:00:00",
+    "missing_days_at_end_of_month": 16,
+    "verdict": "YES",
+    "final_answer": "Yes - S-403 exceeded the 85 degC rated limit (datasheet prints 85 degC): peak 89.2 degC at 2026-09-10 13:45:00, 4.2 degC above the rating.",
+    "_sources": [
+      "tables/production_sensor_s401.parquet",
+      "tables/production_sensor_s402.parquet",
+      "tables/production_sensor_s403.parquet",
+      "S402_sensor_datasheet.pdf"
+    ],
+    "_units": {
+      "rated_limit_c": "degC",
+      "short_term_limit_c": "degC",
+      "question_assumed_limit_c": "degC",
+      "peak_temperature_c": "degC",
+      "margin_below_rating_c": "degC",
+      "margin_above_rating_c": "degC",
+      "peak_margin_vs_short_term_limit_c": "degC"
+    }
+  },
+  "generated_code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nfiles = {\n    \"S-401\": \"production_sensor_s401.parquet\",\n    \"S-402\": \"production_sensor_s402.parquet\",\n    \"S-403\": \"production_sensor_s403.parquet\",\n}\nframes = []\nper_sensor_coverage = []\nfor rec, fname in files.items():\n    d = pd.read_parquet(DATA_DIR / \"tables\" / fname)\n    print(rec, \"raw rows\", len(d), d[\"time\"].min(), d[\"time\"].max())\n    d = d[(d[\"time\"] >= \"2026-09-01 00:00\") & (d[\"time\"] <= \"2026-09-30 23:45\")]\n    print(\"   in Sept window:\", len(d), \"first\", d[\"time\"].min(), \"last\", d[\"time\"].max(),\n          \"missing temp\", int(d[\"temperature_c\"].isna().sum()))\n    per_sensor_coverage.append((rec, len(d), str(d[\"time\"].min()), str(d[\"time\"].max())))\n    frames.append(d)\ndf = pd.concat(frames, ignore_index=True)\nprint(\"stacked rows\", len(df), df[\"time\"].min(), df[\"time\"].max())\n\nPERIOD_START = pd.Timestamp(\"2026-09-01 00:00\")\nPERIOD_END = pd.Timestamp(\"2026-09-30 23:45\")\ncovered_end = df[\"time\"].max()\ncoverage_incomplete = bool(covered_end < PERIOD_END)\nif coverage_incomplete:\n    print(\"WARNING: log coverage ends before period end -\", covered_end, \"<\", PERIOD_END)\nelse:\n    print(\"coverage reaches period end:\", covered_end)\n\nL = FACTS[\"max_rated_temperature_c\"][\"numeric_value\"]\nshort_term = FACTS[\"short_term_limit_c\"][\"numeric_value\"]\nquestion_assumed_limit = 85.0\nprint(\"datasheet rated limit\", L, \"| question assumed\", question_assumed_limit,\n      \"| short-term surge limit\", short_term)\n\nvals = {}\nsummary_rows = []\nworst_rec, worst_peak, worst_time = None, -np.inf, None\nn_above_short_term_total = 0\nfor rec in [\"S-401\", \"S-402\", \"S-403\"]:\n    key = rec.lower()\n    g = df[df[\"record\"] == rec].sort_values(\"time\")\n    mx = float(g[\"temperature_c\"].max())\n    tmax = g.loc[g[\"temperature_c\"].idxmax(), \"time\"]\n    summary_rows.append((rec, len(g), float(g[\"temperature_c\"].mean()),\n                         float(g[\"temperature_c\"].median()),\n                         float(np.percentile(g[\"temperature_c\"], 99)), mx, str(tmax)))\n    vals[f\"{key}_n\"] = len(g)\n    vals[f\"{key}_mean_c\"] = summary_rows[-1][2]\n    vals[f\"{key}_median_c\"] = summary_rows[-1][3]\n    vals[f\"{key}_p99_c\"] = summary_rows[-1][4]\n    vals[f\"{key}_peak_c\"] = mx\n    vals[f\"{key}_peak_time\"] = str(tmax)\n    vals[f\"{key}_data_first_time\"] = str(g[\"time\"].min()) if len(g) else None\n    vals[f\"{key}_data_last_time\"] = str(g[\"time\"].max()) if len(g) else None\n\n    ex = g[g[\"temperature_c\"] > L].sort_values(\"time\")\n    vals[f\"{key}_readings_above_limit\"] = len(ex)\n    vals[f\"{key}_exceedance_min\"] = len(ex) * 15\n    vals[f\"{key}_first_exceed_time\"] = str(ex[\"time\"].iloc[0]) if len(ex) else None\n    vals[f\"{key}_last_exceed_time\"] = str(ex[\"time\"].iloc[-1]) if len(ex) else None\n    longest = run = 0\n    for v in g[\"temperature_c\"] > L:\n        run = run + 1 if v else 0\n        longest = max(longest, run)\n    vals[f\"{key}_longest_consecutive_exceeding_readings\"] = longest\n    vals[f\"{key}_longest_consecutive_exceeding_min\"] = longest * 15\n\n    st = g[g[\"temperature_c\"] > short_term].sort_values(\"time\")\n    n_above_short_term_total += len(st)\n    srun = slongest = 0\n    for v in g[\"temperature_c\"] > short_term:\n        srun = srun + 1 if v else 0\n        slongest = max(slongest, srun)\n    vals[f\"{key}_readings_above_short_term_limit\"] = len(st)\n    vals[f\"{key}_short_term_exceedance_min\"] = len(st) * 15\n    vals[f\"{key}_longest_consecutive_above_short_term_min\"] = slongest * 15\n\n    n_over_temp = int((g[\"status\"] == \"OVER_TEMP\").sum())\n    vals[f\"{key}_status_over_temp_rows\"] = n_over_temp\n    vals[f\"{key}_status_vs_temperature_disagreement\"] = n_over_temp - len(ex)\n\n    if mx > worst_peak:\n        worst_rec, worst_peak, worst_time = rec, mx, tmax\n\nprint(pd.DataFrame(summary_rows, columns=[\"record\", \"n\", \"mean\", \"median\", \"p99\", \"max\", \"tmax\"]))\n\nabove_all = df[df[\"temperature_c\"] > L].sort_values([\"time\"])\nexcursions_table = above_all[[\"time\", \"record\", \"temperature_c\", \"status\"]].copy()\nprint(\"total readings above rated limit\", len(above_all))\nprint(\"total readings above short-term limit\", n_above_short_term_total)\nlines = [f\"{r.time},{r.record},{r.temperature_c},{r.status}\" for r in excursions_table.itertuples()]\nvals[\"excursions_csv_lines\"] = lines\nvals[\"excursions_csv_row_count\"] = len(lines)\n\nfig, ax = plt.subplots(figsize=(9, 4))\nfor rec in [\"S-401\", \"S-402\", \"S-403\"]:\n    g = df[df[\"record\"] == rec].sort_values(\"time\")\n    ax.plot(g[\"time\"], g[\"temperature_c\"], label=rec, lw=1)\n    p = g.loc[g[\"temperature_c\"].idxmax()]\n    ax.scatter([p[\"time\"]], [p[\"temperature_c\"]], zorder=5)\nax.axhline(L, linestyle=\"--\", color=\"red\", label=f\"Rated limit {L:g} degC\")\nax.set_title(\"Line-3 sensor temperatures vs datasheet rated limit (Sept 2026)\")\nax.set_xlabel(\"date\"); ax.set_ylabel(\"temperature (degC)\")\nax.legend(); fig.autofmt_xdate()\nsave_chart(fig)\n\nyes = bool(worst_peak > L)\nrating_gap = L - worst_peak\nvals.update({\n    \"rated_limit_c\": L,\n    \"short_term_limit_c\": short_term,\n    \"question_assumed_limit_c\": question_assumed_limit,\n    \"limit_matches_question\": bool(abs(L - question_assumed_limit) < 1e-9),\n    \"margin_below_rating_c\": rating_gap if rating_gap > 0 else None,\n    \"margin_above_rating_c\": -rating_gap if rating_gap < 0 else None,\n    \"peak_margin_vs_short_term_limit_c\": short_term - worst_peak,\n    \"peak_reading_above_short_term_limit\": bool(worst_peak > short_term),\n    \"worst_sensor\": worst_rec,\n    \"peak_temperature_c\": float(worst_peak),\n    \"peak_time\": str(worst_time),\n    \"total_readings_above_limit\": int(len(above_all)),\n    \"total_readings_above_short_term_limit\": int(n_above_short_term_total),\n    \"total_exceedance_min\": int(len(above_all) * 15),\n    \"coverage_incomplete\": coverage_incomplete,\n    \"period_start\": str(PERIOD_START),\n    \"period_end_asked\": str(PERIOD_END),\n    \"data_last_time\": str(covered_end),\n    \"missing_days_at_end_of_month\": int((PERIOD_END.normalize() - covered_end.normalize()).days),\n    \"verdict\": \"YES\" if yes else \"NO\",\n})\nif yes:\n    extra = \"\"\n    if worst_peak > short_term:\n        extra = f\"; it also passed the {short_term:g} degC short-term surge limit\"\n    vals[\"final_answer\"] = (f\"Yes - {worst_rec} exceeded the 85 degC rated limit \"\n                            f\"(datasheet prints {L:g} degC): peak {worst_peak:.1f} degC at {worst_time}, \"\n                            f\"{-rating_gap:.1f} degC above the rating{extra}.\")\nelse:\n    vals[\"final_answer\"] = (f\"No sensor on Line 3 exceeded the limit. Highest was {worst_rec} at \"\n                            f\"{worst_peak:.1f} degC ({worst_time}), {rating_gap:.1f} degC below the \"\n                            f\"{L:g} degC datasheet rated limit; no reading reached the \"\n                            f\"{short_term:g} degC short-term surge limit.\")\n    print(\"no exceedances; worst\", worst_rec, worst_peak, worst_time)\n\nvals[\"_sources\"] = [\"tables/production_sensor_s401.parquet\",\n                    \"tables/production_sensor_s402.parquet\",\n                    \"tables/production_sensor_s403.parquet\",\n                    \"S402_sensor_datasheet.pdf\"]\nvals[\"_units\"] = {\"rated_limit_c\": \"degC\", \"short_term_limit_c\": \"degC\",\n                  \"question_assumed_limit_c\": \"degC\", \"peak_temperature_c\": \"degC\",\n                  \"margin_below_rating_c\": \"degC\", \"margin_above_rating_c\": \"degC\",\n                  \"peak_margin_vs_short_term_limit_c\": \"degC\",\n                  **{f\"{k.split('_')[0]}_peak_c\": \"degC\" for k in []}}\nsave_values(vals)\n",
+  "chart_path": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T041254Z-cfce23\\attempt_02\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403"
+    ],
+    "selected_documents": [
+      "procurement/s402_sensor_datasheet"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "procurement/s402_sensor_datasheet",
+        "questions": [
+          "What maximum temperature is rated/recommended for the TempPro S-400 series (models S-401 to S-405) in normal continuous operation?",
+          "Are there separate alarm, trip or short-term surge temperature limits, and how long may they be sustained?",
+          "Do the stated limits differ per model or per installation condition (mounting surface, cooling, ambient enclosure temperature)?",
+          "What does the datasheet say happens if the rated temperature is exceeded (damage, warranty effect)?"
+        ],
+        "target_keys": [
+          "max_rated_temperature_c",
+          "short_term_limit_c",
+          "operating_condition_notes",
+          "over_temperature_effect_notes"
+        ]
+      }
+    ],
+    "analysis_goal": "Test, measurement by measurement, whether any of the three Line-3 process sensors (S-401, S-402, S-403) reached or passed the datasheet temperature limit during September 2026, identify the offending sensor(s), report the peak value and its timestamp, and confirm the 85 °C figure named in the question against the datasheet's own rated limits.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s401.parquet, tables/production_sensor_s402.parquet and tables/production_sensor_s403.parquet (columns: time, record, status, temperature_c), keep only rows with time between 2026-09-01 00:00 and 2026-09-30 23:45, and stack them into one frame tagged by `record`.",
+      "Report row counts, min/max of `time` and count of missing `temperature_c` per sensor so the analyst states the real coverage of the September window (sensor logs end 2026-09-14 06:00, i.e. part of September has no data - say so explicitly).",
+      "Per `record`, compute n, mean, median, p99, max of `temperature_c`, plus the `time` of the maximum (`peak_time`); store as sensor_summary.",
+      "Read the datasheet facts max_rated_temperature_c and short_term_limit_c and use max_rated_temperature_c as the limit L (also report L actually printed in the datasheet vs the 85 °C assumed in the question, so the limit itself is verified).",
+      "Per sensor, count readings with temperature_c > L, compute total exceedance minutes (count * 15 min quarter-hour step), first_exceed_time, last_exceed_time, longest consecutive run of exceeding readings; save sensor_exceedance.",
+      "Save every individual reading above L (time, record, temperature_c, status) to excursions.csv, so the peak and the shape of the event can be checked by hand.",
+      "Cross-check with the `status` column: count rows where status = 'OVER_TEMP' per sensor and compare those counts and timestamps with the readings above L computed from temperature_c; report any disagreement.",
+      "Draw one chart: temperature_c vs time, one line per sensor over the September window, with a horizontal dashed line at L and markers on each sensor's peak point; save as sensor_temperature_september.png, and print the final yes/no verdict with the worst sensor, its peak_temperature_c and peak_time."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-30"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T041254Z-cfce23",
+  "audit": {
+    "run_id": "20261209T041254Z-cfce23",
+    "timestamp_utc": "2026-12-09T04:13:55+00:00",
+    "question": "Did ANY sensor on Line 3 exceed the 85°C datasheet limit in September? Which one and what was its peak?",
+    "question_id": "Q04",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "SPEC EXCEEDED",
+    "total_duration_sec": 60.593028400006006,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 6.810111900005722,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 3.4476114000135567,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 14.414449999982025,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 35.331463999988046,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00010830000974237919,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 24203,
+    "completion_tokens": 19901,
+    "code_retries": 0,
+    "verifier_loops": 1,
+    "claims_total": 11,
+    "claims_passed": 11,
+    "traceability_rate": 1.0,
+    "external_network_calls": 6,
+    "sources_used": [
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s403",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 6,
+    "api_cost_usd": 0.008617,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "audit: No changes required to reproduce the result — entity scope, units, window and row integrity all hold. Before publishing, add one guard-rail so future runs cannot silently under-report: print/assert that the maximum covered timestamp reaches the end of the requested month, or emit an explicit 'coverage_incomplete' flag when df['time'].max() < period end. Also drop or sign-correct margin_below_rating_c in the exceedance branch, and store a comparison of the peak against the 95.0 °C short-term surge limit so the duration question can be answered.",
+      "check gate: claim 'Peak temperature of S-403' shows '89.2 °C' but the code computed S-403 exceeded the limit: peak 89.2 degC at 2026-09-10 13:45:00 (a claim holds exactly one number or date)",
+      "check gate: claim 'Allowed burst duration for the surge limit' shows '5 minutes' but the document states '< 5 min' (a claim holds exactly one number or date)",
+      "check gate: the number 89.2 in the answer is not backed by a verified claim",
+      "check gate: the number 5 in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

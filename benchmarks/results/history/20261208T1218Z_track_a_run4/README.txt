@@ -1,0 +1,1 @@
+Track A run 4 (Gate C final engine, before D33 routing/prompt changes). 9/10 verdicts (Q06 counted the failure-day removal), 14/15 numbers (93.3%; Q09 missed the 5.0 G RMS limit), 10/10 traceable, median 86.3 s. Q09 was cut once at the 590 s per-call limit and finished on its one retry (432 s).

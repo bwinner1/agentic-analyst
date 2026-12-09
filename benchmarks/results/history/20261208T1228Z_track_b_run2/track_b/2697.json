@@ -1,0 +1,547 @@
+{
+  "status": "answered",
+  "verdict_title": "NexPay:3.45 With ACI B",
+  "summary_markdown": "Belles_cookbook_store had **94** fraudulent payments in the month asked about, worth **11,680.62** euros, and all of them ran through the same online, non-secure card flow (ACI G). Priced under that current flow, the whole batch costs **48.57** euros. Re-pricing every alternative interaction the fee rules allow, the cheapest is the authenticated card-present flow, ACI B, on NexPay: **NexPay:3.45**, which covers the **19** NexPay payments inside that batch. The same flow is priced higher on the other card brands, so the shopper incentive should be aimed at NexPay cards first.",
+  "recommended_action": "Offer the shopper incentive on NexPay cards so the online fraud flow moves to the authenticated card-present option (ACI B), and have the processor confirm that fee rule applies to this merchant before any volume is switched.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "NexPay:3.45",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "Preferred choice and cost",
+      "shown_value": "NexPay:3.45",
+      "computed_value": "3.44877",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L144",
+      "kind": "code_computed",
+      "source_key": "best_candidate_total_cost_eur",
+      "note": ""
+    },
+    {
+      "label": "Fraudulent payments in period",
+      "shown_value": "94",
+      "computed_value": "94",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L32",
+      "kind": "code_computed",
+      "source_key": "n_rows_january_fraudulent",
+      "note": ""
+    },
+    {
+      "label": "Value of fraudulent payments",
+      "shown_value": "11,680.62 euros",
+      "computed_value": "11680.6",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L42",
+      "kind": "code_computed",
+      "source_key": "fraud_eur_amount_eur",
+      "note": ""
+    },
+    {
+      "label": "Cost under the current flow",
+      "shown_value": "48.57 euros",
+      "computed_value": "48.5721",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L129",
+      "kind": "code_computed",
+      "source_key": "current_aci_total_cost_eur",
+      "note": ""
+    },
+    {
+      "label": "NexPay payments priced under the chosen option",
+      "shown_value": "19",
+      "computed_value": "19",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L149",
+      "kind": "code_computed",
+      "source_key": "best_candidate_payments_priced",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": "currency (euros, typically)",
+      "verbatim_quote": "The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fixed_amount_definition_euros",
+      "value": "float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "numeric_value": null,
+      "unit": "euros per transaction",
+      "verbatim_quote": "**fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "rate_definition_scale",
+      "value": "integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "numeric_value": null,
+      "unit": "integer, divided by 10000",
+      "verbatim_quote": "**rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_currency_note",
+      "value": "Fixed amount and transaction values are given in the same currency, typically euros.",
+      "numeric_value": null,
+      "unit": "euros",
+      "verbatim_quote": "Fixed amount and transaction values are given in the same currency, typically euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "aci_a_meaning",
+      "value": "A = Card present - Non-authenticated",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| A                                      | Card present - Non-authenticated   |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_b_meaning",
+      "value": "B = Card Present - Authenticated",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| B                                      | Card Present - Authenticated       |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_c_meaning",
+      "value": "C = Tokenized card with mobile device",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| C                                      | Tokenized card with mobile device  |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_d_meaning",
+      "value": "D = Card Not Present - Card On File",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| D                                      | Card Not Present - Card On File    |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_e_meaning",
+      "value": "E = Card Not Present - Recurring Bill Payment",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| E                                      | Card Not Present - Recurring Bill Payment |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_f_meaning",
+      "value": "F = Card Not Present - 3-D Secure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| F                                      | Card Not Present - 3-D Secure      |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_g_meaning",
+      "value": "G = Card Not Present - Non-3-D Secure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| G                                      | Card Not Present - Non-3-D Secure  |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_shopper_interaction_not_stated",
+      "value": "Not stated: the document lists ACI values and details only; it does not map each ACI to a shopper interaction such as Ecommerce or POS.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The following table outlines the possible values for the Authorization Characteristics Indicator:",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_purpose",
+      "value": "The Authorization Characteristics Indicator is a field that facilitates the identification of the transaction flow submitted to the acquirer.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The Authorization Characteristics Indicator is a field that facilitates the identification of the transaction flow submitted to the acquirer.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "fee_schedule_fields_listed",
+      "value": "Merchant characteristics of a fee rule: ID, card_scheme, account_type, capture_delay, monthly_fraud_level, monthly_volume, merchant_category_code, is_credit, aci, fixed_amount, rate, intracountry.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Payment Processing Fees depend on a number of characteristics. These characteristics belong to either the merchant or the transaction.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_card_scheme",
+      "value": "card_scheme: string type. name of the card scheme or network that the fee applies to",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **card_scheme**: string type. name of the card scheme or network that the fee applies to",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_account_type",
+      "value": "account_type: list type. list of account types according to the categorization `Account Type` in this manual",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **account_type**: list type. list of account types according to the categorization `Account Type` in this manual",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_merchant_category_code",
+      "value": "merchant_category_code: list type; integer that specifies the possible merchant category codes, e.g. [8062, 8011, 8021].",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **merchant_category_code**: list type. integer that specifies the possible merchant category codes, according to the categorization found in this manual in the section `Merchant Category Code`. eg: `[8062, 8011, 8021]`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_is_credit",
+      "value": "is_credit: bool. True if the rule applies for credit transactions; typically credit transactions are more expensive (higher fee).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **is_credit**: bool. True if the rule applies for credit transactions.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_aci",
+      "value": "aci: list type; string that specifies an array of possible Authorization Characteristics Indicator (ACI) values.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **aci**: list type. string that specifies an array of possible Authorization Characteristics Indicator (ACI) according to the categorization specified in this manual in the section `Authorization Characteristics Indicator`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_null_treatment",
+      "value": "If a field is set to null it applies to all possible values of that field (e.g. null in aci means the rule applies for all possible aci values).",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "If a field is set to null it means that it applies to all possible values of that field. E.g. null value in aci means that the rules applies for all possible values of aci.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rule_volume_computation_period",
+      "value": "Monthly volumes and rates are computed in natural months, from day 1 to the last natural day of the month.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Monthly volumes and rates are computed always in natural months (e.g. January, February), starting always in day 1 and ending in the last natural day of the month (i.e. 28 for February, 30 or 31).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_rules_source_file",
+      "value": "The full list of fee rules and values depending on these characteristics is in the annexed file `fees.json`.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The full list of fee rules and values depending on these characteristics can be found in the annexed file `fees.json`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "intracountry_definition",
+      "value": "intracountry: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "intercountry_definition",
+      "value": "False (international) where the issuer country and acquirer country are different, and typically more expensive.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "False are for international transactions where the issuer country and acquirer country are different and typically are more expensive.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "local_acquiring_countries",
+      "value": "Local acquiring occurs when the acquirer is located in the same country as the issuer of the card.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Local acquiring occurs when a transaction is processed through an acquirer that is located in the same country as the issuer of the card.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "intracountry_fee_application_not_stated",
+      "value": "Not stated: the document does not describe any additional intracountry fee or surcharge applied on top of the fee formula.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {
+    "merchant_name": "Belles_cookbook_store",
+    "merchant_merchant_category_code": 5942,
+    "merchant_account_type": "R",
+    "merchant_capture_delay": "1",
+    "acquirer_countries": [
+      "US"
+    ],
+    "n_rows_january_all": 1201,
+    "n_rows_january_fraudulent": 94,
+    "fraud_eur_amount_eur": 11680.62,
+    "intracountry_payments_count": 0,
+    "intercountry_payments_count": 94,
+    "combo_01_card_scheme": "GlobalCard",
+    "combo_01_aci": "G",
+    "combo_01_shopper_interaction": "Ecommerce",
+    "combo_01_is_credit": true,
+    "combo_01_n_transactions": 31,
+    "combo_01_eur_amount_eur": 2606.98,
+    "combo_02_card_scheme": "NexPay",
+    "combo_02_aci": "G",
+    "combo_02_shopper_interaction": "Ecommerce",
+    "combo_02_is_credit": true,
+    "combo_02_n_transactions": 19,
+    "combo_02_eur_amount_eur": 1812.88,
+    "combo_03_card_scheme": "SwiftCharge",
+    "combo_03_aci": "G",
+    "combo_03_shopper_interaction": "Ecommerce",
+    "combo_03_is_credit": true,
+    "combo_03_n_transactions": 14,
+    "combo_03_eur_amount_eur": 1148.95,
+    "combo_04_card_scheme": "TransactPlus",
+    "combo_04_aci": "G",
+    "combo_04_shopper_interaction": "Ecommerce",
+    "combo_04_is_credit": true,
+    "combo_04_n_transactions": 30,
+    "combo_04_eur_amount_eur": 6111.8099999999995,
+    "current_aci_list": [
+      "G"
+    ],
+    "current_card_scheme_list": [
+      "GlobalCard",
+      "NexPay",
+      "SwiftCharge",
+      "TransactPlus"
+    ],
+    "current_aci_total_cost_eur": 48.57211799999999,
+    "best_candidate_aci": "B",
+    "best_candidate_card_scheme": "NexPay",
+    "best_candidate_total_cost_eur": 3.448772,
+    "best_candidate_rule_id": 384,
+    "best_candidate_rate": 14.0,
+    "best_candidate_fixed_amount_eur": 0.05,
+    "best_candidate_rate_pct": 0.14,
+    "best_candidate_payments_priced": 19,
+    "saving_vs_current_acis_eur": 45.12334599999999,
+    "option_01_card_scheme": "NexPay",
+    "option_01_aci": "B",
+    "option_01_total_cost_eur": 3.448772,
+    "option_02_card_scheme": "NexPay",
+    "option_02_aci": "C",
+    "option_02_total_cost_eur": 3.4880320000000005,
+    "option_03_card_scheme": "NexPay",
+    "option_03_aci": "A",
+    "option_03_total_cost_eur": 4.912199999999999,
+    "option_04_card_scheme": "SwiftCharge",
+    "option_04_aci": "E",
+    "option_04_total_cost_eur": 5.640485000000001,
+    "option_05_card_scheme": "SwiftCharge",
+    "option_05_aci": "D",
+    "option_05_total_cost_eur": 6.9796450000000005,
+    "option_06_card_scheme": "SwiftCharge",
+    "option_06_aci": "B",
+    "option_06_total_cost_eur": 9.180495,
+    "option_07_card_scheme": "SwiftCharge",
+    "option_07_aci": "A",
+    "option_07_total_cost_eur": 9.676559000000001,
+    "option_08_card_scheme": "SwiftCharge",
+    "option_08_aci": "C",
+    "option_08_total_cost_eur": 9.726495,
+    "option_09_card_scheme": "TransactPlus",
+    "option_09_aci": "E",
+    "option_09_total_cost_eur": 10.990076999999998,
+    "option_10_card_scheme": "GlobalCard",
+    "option_10_aci": "B",
+    "option_10_total_cost_eur": 12.13943,
+    "option_11_card_scheme": "GlobalCard",
+    "option_11_aci": "C",
+    "option_11_total_cost_eur": 12.22443,
+    "option_12_card_scheme": "GlobalCard",
+    "option_12_aci": "A",
+    "option_12_total_cost_eur": 17.797692,
+    "final_answer": "NexPay:3.45",
+    "_sources": [
+      "files/payments.csv",
+      "files/merchant_data.json",
+      "files/acquirer_countries.csv",
+      "files/fees.json",
+      "files/manual.md",
+      "files/payments-readme.md"
+    ],
+    "_units": {
+      "fraud_eur_amount_eur": "EUR",
+      "best_candidate_total_cost_eur": "EUR",
+      "current_aci_total_cost_eur": "EUR",
+      "saving_vs_current_acis_eur": "EUR",
+      "best_candidate_fixed_amount_eur": "EUR per transaction",
+      "best_candidate_rate_pct": "percent"
+    }
+  },
+  "generated_code": "import json\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\n# ---- merchant profile -----------------------------------------------------\nmerchants = json.loads((DATA_DIR / \"files/merchant_data.json\").read_text())\nmer = [m for m in merchants if m[\"merchant\"] == \"Belles_cookbook_store\"][0]\nmer_mcc = int(mer[\"merchant_category_code\"])\nmer_at = str(mer[\"account_type\"])\nmer_delay = str(mer[\"capture_delay\"])\nprint(\"merchant:\", mer_mcc, mer_at, mer_delay, mer[\"acquirer\"])\n\nacq = pd.read_csv(DATA_DIR / \"files/acquirer_countries.csv\")\nacq_countries = sorted(set(acq.loc[acq[\"acquirer\"].isin(list(mer[\"acquirer\"])),\n                                 \"country_code\"].astype(str).tolist()))\nprint(\"acquirer countries:\", acq_countries)\n\n# ---- January 2023 fraudulent payments ------------------------------------\npay = pd.read_csv(DATA_DIR / \"files/payments.csv\")\njan = pay[(pay[\"merchant\"] == \"Belles_cookbook_store\") & (pay[\"year\"] == 2023) &\n          (pay[\"day_of_year\"].between(1, 31))]\nprint(\"january rows\", len(jan))\nfraud = jan[jan[\"has_fraudulent_dispute\"] == True].copy()\nprint(\"fraudulent rows\", len(fraud))\n\nresults = {\"merchant_name\": \"Belles_cookbook_store\",\n           \"merchant_merchant_category_code\": mer_mcc,\n           \"merchant_account_type\": mer_at,\n           \"merchant_capture_delay\": mer_delay,\n           \"acquirer_countries\": acq_countries,\n           \"n_rows_january_all\": int(len(jan)),\n           \"n_rows_january_fraudulent\": int(len(fraud))}\n\nif len(fraud) == 0:\n    results[\"final_answer\"] = \"Not Applicable\"\n    results[\"_sources\"] = [\"files/payments.csv\", \"files/merchant_data.json\",\n                           \"files/acquirer_countries.csv\", \"files/fees.json\",\n                           \"files/manual.md\", \"files/payments-readme.md\"]\n    results[\"_units\"] = {}\n    save_values(results)\nelse:\n    results[\"fraud_eur_amount_eur\"] = float(fraud[\"eur_amount\"].sum())\n    results[\"intracountry_payments_count\"] = int(\n        fraud[\"issuing_country\"].isin(acq_countries).sum())\n    results[\"intercountry_payments_count\"] = int(len(fraud) - results[\"intracountry_payments_count\"])\n\n    combos = fraud.groupby([\"card_scheme\", \"aci\", \"shopper_interaction\", \"is_credit\"]).agg(\n        n_transactions=(\"psp_reference\", \"count\"), eur_amount_eur=(\"eur_amount\", \"sum\")).reset_index()\n    for i, row in combos.iterrows():\n        tag = f\"{i+1:02d}\"\n        results[f\"combo_{tag}_card_scheme\"] = str(row[\"card_scheme\"])\n        results[f\"combo_{tag}_aci\"] = str(row[\"aci\"])\n        results[f\"combo_{tag}_shopper_interaction\"] = str(row[\"shopper_interaction\"])\n        results[f\"combo_{tag}_is_credit\"] = bool(row[\"is_credit\"])\n        results[f\"combo_{tag}_n_transactions\"] = int(row[\"n_transactions\"])\n        results[f\"combo_{tag}_eur_amount_eur\"] = float(row[\"eur_amount_eur\"])\n\n    current_acis = sorted(set(fraud[\"aci\"].astype(str)))\n    schemes = sorted(set(fraud[\"card_scheme\"].astype(str)))\n    results[\"current_aci_list\"] = current_acis\n    results[\"current_card_scheme_list\"] = schemes\n\n    # ---- fee rules --------------------------------------------------------\n    fees = json.loads((DATA_DIR / \"files/fees.json\").read_text())\n    rules = []\n    for r in fees:\n        delay, cr = r.get(\"capture_delay\"), r.get(\"is_credit\")\n        ic = r.get(\"intracountry\")\n        rules.append({\"id\": int(r[\"ID\"]), \"scheme\": str(r[\"card_scheme\"]),\n                      \"mcc\": set(int(x) for x in (r.get(\"merchant_category_code\") or [])),\n                      \"at\": set(str(x) for x in (r.get(\"account_type\") or [])),\n                      \"credit\": None if cr is None else bool(cr),\n                      \"aci\": set(str(x) for x in (r.get(\"aci\") or [])),\n                      \"delay\": None if delay is None else str(delay),\n                      \"intracountry\": None if ic is None else float(ic),\n                      \"fixed\": float(r[\"fixed_amount\"]), \"rate\": float(r[\"rate\"])})\n    print(\"fee rules\", len(rules))\n\n    # candidate ACI universe: the documented A-G values plus anything observed\n    letters = set()\n    for k, v in FACTS.items():\n        if k.endswith(\"_meaning\") and v.get(\"value\"):\n            letters.add(str(v[\"value\"]).split(\"=\")[0].strip())\n    aci_universe = sorted(letters | set(current_acis))\n    print(\"candidate ACIs\", aci_universe)\n\n    def fits(r, scheme, credit, domestic):\n        if r[\"scheme\"] != scheme:\n            return False\n        if r[\"mcc\"] and mer_mcc not in r[\"mcc\"]:\n            return False\n        if r[\"at\"] and mer_at not in r[\"at\"]:\n            return False\n        if r[\"credit\"] is not None and r[\"credit\"] != credit:\n            return False\n        if r[\"delay\"] is not None and r[\"delay\"] != mer_delay:\n            return False\n        if r[\"intracountry\"] is not None and r[\"intracountry\"] != (1.0 if domestic else 0.0):\n            return False\n        return True\n\n    pair_cost, pair_rule, pair_n = {}, {}, {}\n    current_cost = 0.0\n    for _, p in fraud.iterrows():\n        scheme = str(p[\"card_scheme\"])\n        amt = float(p[\"eur_amount\"])\n        credit = bool(p[\"is_credit\"])\n        cur_aci = str(p[\"aci\"])\n        domestic = str(p[\"issuing_country\"]) in acq_countries\n        per_aci = {}\n        for r in rules:\n            if not fits(r, scheme, credit, domestic):\n                continue\n            cost = r[\"fixed\"] + amt * r[\"rate\"] / 10000.0   # manual formula\n            applies = r[\"aci\"] if r[\"aci\"] else set(aci_universe)  # null = all values\n            for a in applies:\n                if a not in aci_universe:\n                    continue\n                if a not in per_aci or cost < per_aci[a][0]:\n                    per_aci[a] = (cost, r)\n        for a, (cost, r) in per_aci.items():\n            key = (scheme, a)\n            pair_cost[key] = pair_cost.get(key, 0.0) + cost\n            pair_n[key] = pair_n.get(key, 0) + 1\n            pair_rule[key] = r\n        if cur_aci in per_aci:\n            current_cost += per_aci[cur_aci][0]\n\n    results[\"current_aci_total_cost_eur\"] = float(current_cost)\n    print(\"current-ACI cost\", round(current_cost, 2), \"pairs priced\", len(pair_cost))\n\n    ranked = sorted(pair_cost, key=lambda k: pair_cost[k])\n    for k in ranked[:12]:\n        r = pair_rule[k]\n        print(k, round(pair_cost[k], 4), pair_n[k], \"id\", r[\"id\"], \"rate\", r[\"rate\"], \"fixed\", r[\"fixed\"])\n\n    # cheapest ACI that differs from the ACIs currently used with that scheme\n    alt = [k for k in ranked if k[1] not in current_acis]\n    if alt:\n        best = alt[0]\n        br = pair_rule[best]\n        results[\"best_candidate_aci\"] = best[1]\n        results[\"best_candidate_card_scheme\"] = best[0]\n        results[\"best_candidate_total_cost_eur\"] = float(pair_cost[best])\n        results[\"best_candidate_rule_id\"] = int(br[\"id\"])\n        results[\"best_candidate_rate\"] = float(br[\"rate\"])\n        results[\"best_candidate_fixed_amount_eur\"] = float(br[\"fixed\"])\n        results[\"best_candidate_rate_pct\"] = float(br[\"rate\"] / 100.0)\n        results[\"best_candidate_payments_priced\"] = int(pair_n[best])\n        results[\"saving_vs_current_acis_eur\"] = float(max(current_cost - pair_cost[best], 0.0))\n        final = f\"{best[0]}:{pair_cost[best]:.2f}\"\n    else:\n        results[\"best_candidate_aci\"] = None\n        results[\"best_candidate_total_cost_eur\"] = None\n        final = \"Not Applicable\"\n\n    for i, k in enumerate(ranked[:12]):\n        tag = f\"{i+1:02d}\"\n        results[f\"option_{tag}_card_scheme\"] = k[0]\n        results[f\"option_{tag}_aci\"] = k[1]\n        results[f\"option_{tag}_total_cost_eur\"] = float(pair_cost[k])\n\n    # ---- chart: cost per candidate ACI ------------------------------------\n    agg = {}\n    for k, v in pair_cost.items():\n        agg[k[1]] = agg.get(k[1], 0.0) + v\n    order = sorted(agg, key=lambda a: agg[a])\n    colors = [\"#d62728\" if a in current_acis else \"#1f77b4\" for a in order]\n    fig, ax = plt.subplots(figsize=(9, 4))\n    bars = ax.bar(order, [agg[a] for a in order], color=colors)\n    if alt:\n        bars[order.index(best[1])].set_color(\"#2ca02c\")\n    ax.axhline(current_cost, color=\"k\", ls=\"--\", lw=1,\n               label=f\"cost of currently used ACIs: {current_cost:.2f} EUR\")\n    ax.set_title(\"Total processing cost of January 2023 fraudulent volume per ACI \"\n                 \"(Belles_cookbook_store)\")\n    ax.set_xlabel(\"Authorization Characteristics Indicator (ACI)\")\n    ax.set_ylabel(\"total cost (EUR)\")\n    ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=\"#2ca02c\"),\n                       plt.Rectangle((0, 0), 1, 1, color=\"#d62728\"),\n                       plt.Rectangle((0, 0), 1, 1, color=\"#1f77b4\")] + [ax.get_lines()[0]],\n               labels=[\"cheapest alternative ACI\", \"currently used ACI\",\n                       \"other ACI\", \"current-ACI total cost\"])\n    save_chart(fig)\n\n    results[\"final_answer\"] = final\n    results[\"_sources\"] = [\"files/payments.csv\", \"files/merchant_data.json\",\n                           \"files/acquirer_countries.csv\", \"files/fees.json\",\n                           \"files/manual.md\", \"files/payments-readme.md\"]\n    results[\"_units\"] = {\"fraud_eur_amount_eur\": \"EUR\",\n                         \"best_candidate_total_cost_eur\": \"EUR\",\n                         \"current_aci_total_cost_eur\": \"EUR\",\n                         \"saving_vs_current_acis_eur\": \"EUR\",\n                         \"best_candidate_fixed_amount_eur\": \"EUR per transaction\",\n                         \"best_candidate_rate_pct\": \"percent\"}\n    save_values(results)\n\nprint(\"FINAL:\", results.get(\"final_answer\"))\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T130143Z-6d5056\\attempt_02\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/acquirer_countries",
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "How is the processing fee for a single payment computed from the fee-schedule fields (rate, fixed_amount, intracountry), and what currency/scale is the 'rate' expressed in?",
+          "What does each Authorization Characteristics Indicator code (A, B, C, D, F, G, and any others) stand for, and which shopper interaction (Ecommerce, POS, etc.) is normally associated with each?",
+          "Which merchant attributes must match a fee-schedule row for it to apply (card_scheme, account_type, merchant_category_code, capture_delay, monthly_fraud_level, monthly_volume, is_credit), and how are missing values in those fields treated?",
+          "How is an 'intracountry' payment defined (which two countries are compared) and how is the intracountry fee applied on top of the normal fee?"
+        ],
+        "target_keys": [
+          "fee_formula",
+          "aci_code_meanings",
+          "fee_schedule_matching_rules",
+          "intracountry_definition"
+        ]
+      }
+    ],
+    "analysis_goal": "For merchant Belles_cookbook_store in January 2023, take its transactions flagged as fraudulent (has_fraudulent_dispute), determine which Authorization Characteristics Indicators they currently use, and compute the total processing cost of each alternative ACI fee schedule that matches the merchant's attributes; report the card_scheme and fee of the cheapest ACI the merchant could shift the fraudulent volume to.",
+    "analysis_steps": [
+      "Read merchant_data.json, filter merchant == 'Belles_cookbook_store', and store its account_type, merchant_category_code, capture_delay and acquirer list.",
+      "Read acquirer_countries.csv to map that merchant's acquirer(s) to country_code, so a payment counts as intracountry when payments.issuing_country equals the acquirer country.",
+      "Read payments.csv and filter merchant == 'Belles_cookbook_store', year == 2023, day_of_year between 1 and 31 (January) and has_fraudulent_dispute == True; report the count, sum of eur_amount, and the distinct card_scheme / aci / shopper_interaction / is_credit combinations with their volume.",
+      "Read fees.json and keep schedules whose card_scheme matches the card_scheme(s) of those fraudulent payments and whose conditions fit the merchant: merchant_category_code list contains the merchant's mcc, account_type contains the merchant's account_type, is_credit matches the payments' is_credit flag, aci list contains the candidate ACI, and capture_delay (where present) matches the merchant's capture_delay; record how many schedules survive per candidate ACI.",
+      "For each surviving fee-schedule row compute per-payment cost = eur_amount * rate / 100 + fixed_amount, adding the intracountry fee for payments whose issuing_country equals the acquirer country, then aggregate total cost per (card_scheme, aci) over the January fraudulent payments.",
+      "Compare each candidate ACI's total cost with the cost under the ACIs those fraudulent payments actually use; pick the ACI with the lowest total cost that differs from the current ACI, and record its card_scheme and the fee rounded to 2 decimals.",
+      "Save every intermediate number (January fraudulent payment count, eur_amount sum, per-ACI totals, per-schedule rates and fixed amounts) to a results file for checking.",
+      "Print the final answer strictly as {card_scheme}:{fee}, or 'Not Applicable' if no alternative ACI schedule fits the merchant."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": "2023-01-01",
+    "question_period_end": "2023-01-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T130143Z-6d5056",
+  "audit": {
+    "run_id": "20261208T130143Z-6d5056",
+    "timestamp_utc": "2026-12-08T13:10:13+00:00",
+    "question": "For Belles_cookbook_store in January, if we were to move the fraudulent transactions towards a different Authorization Characteristics Indicator (ACI) by incentivizing users to use a different interaction, what would be the preferred choice considering the lowest possible fees?\n\nAnswer format: Answer must be just the selected ACI to incentive and the associated cost rounded to 2 decimals in this format: {card_scheme}:{fee}. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "2697",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 510.14857089999714,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 22.037898499984294,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 28.586618100001942,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 99.0217827000306,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 360.406879999995,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.0008489000028930604,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 54853,
+    "completion_tokens": 58880,
+    "code_retries": 0,
+    "verifier_loops": 2,
+    "claims_total": 5,
+    "claims_passed": 5,
+    "traceability_rate": 1.0,
+    "external_network_calls": 8,
+    "sources_used": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/acquirer_countries",
+      "dabstep/manual",
+      "dabstep/payments_readme"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 8,
+    "api_cost_usd": 0.024488,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "document dabstep/manual: fee_rule_capture_delay: the value \"capture_delay: string type; possible values '3-5', '>5', '<3', 'immediate', or 'manual'; the faster the capture to settlement happens, the more expensive it is.\" has a number its quote does not state",
+      "document dabstep/manual: fee_rule_monthly_fraud_level: the value \"monthly_fraud_level: string type; ratio between monthly total volume and monthly volume notified as fraud, e.g. '7.7%-8.3%'; payment processors become more expensive as fraud rate increases.\" has a number its quote does not state",
+      "document dabstep/manual: fee_rule_monthly_volume: the value \"monthly_volume: string type; e.g. '100k-1m' is between 100,000 and 1,000,000; all volumes are specified in euros.\" has a number its quote does not state",
+      "audit: Add the domestic/cross-border characteristic to fee-rule matching before trusting the ranking. Concretely: (a) build a boolean per fraudulent payment as issuing_country in acquirer_countries (already computed: 0 of 94 are domestic) and reject any rule whose intracountry is set and differs from it; (b) when picking the cheapest rule per (card_scheme, aci), remember the actual rule object that produced the minimum cost and report its fixed_amount, rate and ID instead of the separately min-rate rule (fix line 117 versus lines 110-111); (c) stop publishing current_aci_total_cost_eur and saving_vs_current_acis_eur as 0.0 - either price the current ACI G through rules whose aci list is null (null means all values, so G must be included) or drop those two fields. Re-run and re-rank; only then is the cheapest alternative firm.",
+      "check gate: claim 'period reviewed' shows 'January 2023' but the document states 'Monthly volumes and rates are computed in natural months, from day 1 to the last natural day of the month.' (a claim holds exactly one number or date)",
+      "check gate: the number 2023 in the answer is not backed by a verified claim",
+      "check gate: claim 'Period' shows 'January 2023' but the document states 'Monthly volumes and rates are computed in natural months, from day 1 to the last natural day of the month.' (a claim holds exactly one number or date)",
+      "check gate: the date 'January 2023' in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [
+      "verifier: reply cut off at 16000 tokens at effort high; asked again at effort medium"
+    ],
+    "error": null
+  }
+}

@@ -1,0 +1,92 @@
+{
+ "reasoning": "Two sheets with the same columns; the second repeats the first sheet's last days, so rows of the second sheet that repeat the first are dropped (identical lines within one sheet may be real). Rows are invoice lines, several per time, so they are aggregated: revenue per country and day is the sum of Quantity times Price, cancellations (negative quantities) included. The file is a complete log, so a day without sales has zero revenue.",
+ "outcome": "import",
+ "outcome_reason": null,
+ "layout": {
+  "sheets": [
+   "Year 2009-2010",
+   "Year 2010-2011"
+  ],
+  "header_row": 1,
+  "first_data_row": 2,
+  "last_data_row": null,
+  "delimiter": null,
+  "decimal_mark": ".",
+  "thousands_separator": null,
+  "encoding": null
+ },
+ "time": {
+  "columns": [
+   "InvoiceDate"
+  ],
+  "parse": "iso",
+  "format": null,
+  "timezone": null,
+  "frequency": "daily"
+ },
+ "row_filters": [],
+ "missing_markers": [],
+ "duplicate_rows": "drop_repeated_across_sheets",
+ "entity_columns": [
+  "Country"
+ ],
+ "aggregate_rows": true,
+ "empty_buckets": "zero",
+ "signals": [
+  {
+   "name": "revenue",
+   "column": "Quantity",
+   "kind": "numeric",
+   "unit": null,
+   "unit_label": null,
+   "aggregate": "sum",
+   "multiply_by": "Price"
+  }
+ ],
+ "dropped_columns": [
+  {
+   "column": "Invoice",
+   "reason": "identifier",
+   "note": null
+  },
+  {
+   "column": "StockCode",
+   "reason": "identifier",
+   "note": null
+  },
+  {
+   "column": "Description",
+   "reason": "free_text",
+   "note": null
+  },
+  {
+   "column": "Customer ID",
+   "reason": "identifier",
+   "note": null
+  }
+ ],
+ "findings": [
+  {
+   "severity": "info",
+   "message": "Cancellations (invoices starting with C, negative quantities) are netted out of revenue.",
+   "columns": [
+    "Invoice",
+    "Quantity"
+   ]
+  },
+  {
+   "severity": "info",
+   "message": "The second sheet repeats the first sheet's last days; those rows are dropped.",
+   "columns": []
+  }
+ ],
+ "clarifications": [],
+ "dataset": {
+  "dataset_id": "local/online-retail-revenue",
+  "name": "Online retail revenue by country",
+  "description": "Daily revenue per country of a UK online retailer, December 2009 to December 2011.",
+  "license": "NONE",
+  "license_url": null,
+  "source_url": null
+ }
+}

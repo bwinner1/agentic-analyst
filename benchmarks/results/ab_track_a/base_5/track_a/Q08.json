@@ -1,0 +1,230 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "Needs analyst review",
+  "summary_markdown": "I could not verify this answer, so I am not showing it. An analyst should review the run (the fact-check and the run's trace show the details). What failed: 1 number(s) in the draft did not match what the code computed; 2 number(s) or date(s) in the draft had no verified source.",
+  "recommended_action": null,
+  "verdict_badge": "INCONCLUSIVE",
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "work_orders_hall3_september",
+      "shown_value": "12",
+      "computed_value": "12 work orders, combined repair cost 3867.50 CHF",
+      "passed": false,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L53",
+      "kind": "code_computed",
+      "source_key": "final_answer",
+      "note": "the code computed 12 work orders, combined repair cost 3867.50 CHF"
+    },
+    {
+      "label": "combined_repair_cost",
+      "shown_value": "3867.50 CHF",
+      "computed_value": "12 work orders, combined repair cost 3867.50 CHF",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L53",
+      "kind": "code_computed",
+      "source_key": "final_answer",
+      "note": ""
+    },
+    {
+      "label": "period_named",
+      "shown_value": "September 2026",
+      "computed_value": "2026-09-01T00:00:00",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L51",
+      "kind": "code_computed",
+      "source_key": "period_start",
+      "note": ""
+    },
+    {
+      "label": "first_order_date",
+      "shown_value": "2 September 2026",
+      "computed_value": "2026-09-02 00:00:00",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L26",
+      "kind": "code_computed",
+      "source_key": "date_first",
+      "note": ""
+    },
+    {
+      "label": "last_order_date",
+      "shown_value": "28 September 2026",
+      "computed_value": "2026-09-28 00:00:00",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L27",
+      "kind": "code_computed",
+      "source_key": "date_last",
+      "note": ""
+    },
+    {
+      "label": "inspection_jobs",
+      "shown_value": "5",
+      "computed_value": "5",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L58",
+      "kind": "code_computed",
+      "source_key": "worktype_inspection_count",
+      "note": ""
+    },
+    {
+      "label": "preventive_jobs",
+      "shown_value": "5",
+      "computed_value": "5",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L58",
+      "kind": "code_computed",
+      "source_key": "worktype_preventive_count",
+      "note": ""
+    },
+    {
+      "label": "corrective_jobs",
+      "shown_value": "2",
+      "computed_value": "2",
+      "passed": true,
+      "source_file": "Maintenance · sap_pm_work_orders.xlsx",
+      "reference": "analysis.py:L58",
+      "kind": "code_computed",
+      "source_key": "worktype_corrective_count",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [],
+  "computed_values": {
+    "worktype_corrective_count": 2,
+    "worktype_corrective_cost_chf": 1620.0,
+    "worktype_inspection_count": 5,
+    "worktype_inspection_cost_chf": 907.5,
+    "worktype_preventive_count": 5,
+    "worktype_preventive_cost_chf": 1340.0,
+    "rec_hvac_h3_count": 2,
+    "rec_hvac_h3_cost_chf": 442.25,
+    "rec_press_l3_count": 3,
+    "rec_press_l3_cost_chf": 905.0,
+    "rec_pump_l3_count": 1,
+    "rec_pump_l3_cost_chf": 260.5,
+    "rec_s_401_count": 2,
+    "rec_s_401_cost_chf": 258.75,
+    "rec_s_402_count": 2,
+    "rec_s_402_cost_chf": 1620.0,
+    "rec_s_403_count": 2,
+    "rec_s_403_cost_chf": 381.0,
+    "date_first": "2026-09-02 00:00:00",
+    "date_last": "2026-09-28 00:00:00",
+    "hall": "Hall_3",
+    "period_start": "2026-09-01T00:00:00",
+    "period_end": "2026-09-30T23:59:59",
+    "final_answer": "12 work orders, combined repair cost 3867.50 CHF",
+    "_sources": [
+      "tables/maintenance_pm_orders.parquet"
+    ],
+    "_units": {
+      "total_cost_chf": "CHF",
+      "total_downtime_min": "minute"
+    }
+  },
+  "generated_code": "import pandas as pd\n\ndf = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\nprint(\"all rows\", len(df), df[\"time\"].min(), df[\"time\"].max())\n\nsep = df[(df[\"hall\"] == \"Hall_3\") &\n         (df[\"time\"] >= pd.Timestamp(\"2026-09-01\")) &\n         (df[\"time\"] < pd.Timestamp(\"2026-10-01\"))].copy()\nprint(\"hall3 september rows\", len(sep))\n\norder_count = int(len(sep))\ndistinct_ids = int(sep[\"order_id\"].nunique())\ntotal_cost_chf = float(sep[\"cost_chf\"].sum()) if order_count else 0.0\ntotal_downtime_min = float(sep[\"downtime_min\"].sum()) if order_count else 0.0\n\nvalues = {}\nif order_count:\n    for wt, g in sep.groupby(\"work_type\"):\n        key = f\"worktype_{str(wt).lower()}\"\n        values[key + \"_count\"] = int(len(g))\n        values[key + \"_cost_chf\"] = float(g[\"cost_chf\"].sum())\n    for rec, g in sep.groupby(\"record\"):\n        key = f\"rec_{str(rec).lower().replace('-', '_')}\"\n        values[key + \"_count\"] = int(len(g))\n        values[key + \"_cost_chf\"] = float(g[\"cost_chf\"].sum())\n    values[\"date_first\"] = str(sep[\"time\"].min())\n    values[\"date_last\"] = str(sep[\"time\"].max())\nelse:\n    values[\"note\"] = \"no Hall_3 work orders with a date inside September 2026\"\n\n# output summary table\nrows = [[\"period_start\", \"2026-09-01T00:00:00\"], [\"period_end\", \"2026-09-30T23:59:59\"],\n        [\"hall\", \"Hall_3\"], [\"order_count\", order_count],\n        [\"distinct_order_id_count\", distinct_ids],\n        [\"total_cost_chf\", round(total_cost_chf, 2)],\n        [\"total_downtime_min\", total_downtime_min]]\nfor k in sorted(values):\n    rows.append([k, values[k]])\nsummary = pd.DataFrame(rows, columns=[\"metric\", \"value\"])\nout_dir = OUTPUT_DIR\ntry:\n    out_dir.mkdir(parents=True, exist_ok=True)\n    summary.to_csv(out_dir / \"hall3_september_summary.csv\", index=False)\n    print(summary.to_string(index=False))\nexcept Exception as exc:\n    print(\"summary csv skipped:\", exc)\n    print(summary.to_string(index=False))\n\nvalues.update({\n    \"hall\": \"Hall_3\",\n    \"period_start\": \"2026-09-01T00:00:00\",\n    \"period_end\": \"2026-09-30T23:59:59\",\n    \"final_answer\": (f\"{order_count} work orders, combined repair cost {total_cost_chf:.2f} CHF\"\n                     if order_count else \"No Hall_3 work orders dated inside September 2026\"),\n    \"_sources\": [\"tables/maintenance_pm_orders.parquet\"],\n    \"_units\": {\"total_cost_chf\": \"CHF\", \"total_downtime_min\": \"minute\"},\n})\nsave_values(values)\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Count the SAP PM work orders recorded for Hall_3 with a completion/order date inside September 2026 and total their repair cost in CHF.",
+    "analysis_steps": [
+      "Load tables/maintenance_pm_orders.parquet (columns: time, record, cost_chf, downtime_min, hall, notes, order_id, work_type).",
+      "Filter rows where hall == 'Hall_3' (exact match on the two hall values Hall_1 / Hall_3).",
+      "Restrict to the question period: time >= 2026-09-01 00:00 and time < 2026-10-01 00:00 (orders dated August or October are excluded even though the file covers 2026-08-18 to 2026-10-06).",
+      "Count matching rows as the number of work orders and also count distinct order_id values to confirm no duplicate order was logged twice; report both if they differ.",
+      "Sum cost_chf over the filtered rows to get the combined repair cost in CHF; keep full precision and round only for display (2 decimals).",
+      "Cross-check the total against a breakdown by work_type (Preventive / Corrective / Inspection) and by record, saving both breakdowns alongside the headline figures so the sum can be reconciled.",
+      "Save all computed numbers (order_count, distinct_order_id_count, total_cost_chf, per-work_type and per-record breakdown) to an output table such as outputs/hall3_september_summary.csv with metric/value columns.",
+      "No chart is required: the question asks for a count and a cost total over one month, not for measurements over time."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-09-01",
+    "question_period_end": "2026-09-30"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T041555Z-80e8b8",
+  "audit": {
+    "run_id": "20261209T041555Z-80e8b8",
+    "timestamp_utc": "2026-12-09T04:16:33+00:00",
+    "question": "How many total maintenance work orders were logged for Hall 3 in September, and what was their combined repair cost in CHF?",
+    "question_id": "Q08",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "needs_analyst_review",
+    "verdict_badge": "INCONCLUSIVE",
+    "total_duration_sec": 37.200020399992354,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 2.4515759000205435,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 4.092862599994987,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 30.60014070000034,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00012939999578520656,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 14041,
+    "completion_tokens": 14158,
+    "code_retries": 0,
+    "verifier_loops": 2,
+    "claims_total": 8,
+    "claims_passed": 7,
+    "traceability_rate": 1.0,
+    "external_network_calls": 5,
+    "sources_used": [
+      "hero/maintenance-pm-orders"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 5,
+    "api_cost_usd": 0.005939,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "check gate: claim 'order_count' shows '12' but the code computed 12 work orders, combined repair cost 3867.50 CHF (a claim holds exactly one number or date)",
+      "check gate: claim 'action_order_count' shows '12' but the code computed 12 work orders, combined repair cost 3867.50 CHF (a claim holds exactly one number or date)",
+      "check gate: the number 12 in the answer is not backed by a verified claim",
+      "check gate: the date '3 September' in the answer is not backed by a verified claim",
+      "check gate: claim 'work_orders_hall3_september' shows '12' but the code computed 12 work orders, combined repair cost 3867.50 CHF (a claim holds exactly one number or date)"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

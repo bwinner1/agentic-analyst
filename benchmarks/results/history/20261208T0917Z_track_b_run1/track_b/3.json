@@ -1,0 +1,180 @@
+{
+  "status": "answered",
+  "verdict_title": "27647 Missing IP Addresses",
+  "summary_markdown": "**27647** payment transactions have no IP address recorded. This is out of **138236** transactions in the payment file. They break down as **25142** from online checkout and **2505** from in-store terminals.",
+  "recommended_action": "Ask the payments team to correct the terminal and checkout configuration so an IP address is captured on every transaction, then re-run this check to confirm the gap closes.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "27647",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "missing_ip_count",
+      "shown_value": "27647",
+      "computed_value": "27647",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L23",
+      "kind": "code_computed",
+      "source_key": "ip_address_missing_count",
+      "note": ""
+    },
+    {
+      "label": "total_transactions",
+      "shown_value": "138236",
+      "computed_value": "138236",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L22",
+      "kind": "code_computed",
+      "source_key": "total_rows",
+      "note": ""
+    },
+    {
+      "label": "ecommerce_missing",
+      "shown_value": "25142",
+      "computed_value": "25142",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L37",
+      "kind": "code_computed",
+      "source_key": "ip_missing_count_ecommerce",
+      "note": ""
+    },
+    {
+      "label": "pos_missing",
+      "shown_value": "2505",
+      "computed_value": "2505",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L37",
+      "kind": "code_computed",
+      "source_key": "ip_missing_count_pos",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [],
+  "computed_values": {
+    "total_rows": 138236,
+    "ip_address_missing_count": 27647,
+    "ip_address_present_count": 110589,
+    "ip_address_missing_share": 0.19999855319887727,
+    "ip_address_null_count": 27647,
+    "ip_address_blank_count": 0,
+    "final_answer": "27647",
+    "_sources": [
+      "files/payments.csv"
+    ],
+    "_units": {
+      "ip_address_missing_count": "transactions",
+      "total_rows": "transactions"
+    },
+    "ip_missing_count_year_2023": 27647,
+    "ip_missing_count_ecommerce": 25142,
+    "ip_missing_count_pos": 2505
+  },
+  "generated_code": "import pandas as pd\n\ndf = pd.read_csv(DATA_DIR / \"files/payments.csv\")\nprint(\"total rows\", len(df))\n\nip = df[\"ip_address\"]\nblank = ip.fillna(\"\").astype(\"str\").str.strip() == \"\"\nmask = ip.isna() | blank\nprint(\"null ip\", int(ip.isna().sum()), \"blank ip\", int((~ip.isna() & blank).sum()))\n\ntotal_rows = int(len(df))\nip_address_missing_count = int(mask.sum())\nip_address_present_count = total_rows - ip_address_missing_count\nmissing_share = ip_address_missing_count / total_rows if total_rows else None\n\nby_year = df[mask].groupby(\"year\").size()\nby_interaction = df[mask].groupby(\"shopper_interaction\").size()\nprint(\"by year\", by_year.to_dict())\nprint(\"by interaction\", by_interaction.to_dict())\n\nvalues = {\n    \"total_rows\": total_rows,\n    \"ip_address_missing_count\": ip_address_missing_count,\n    \"ip_address_present_count\": ip_address_present_count,\n    \"ip_address_missing_share\": missing_share,\n    \"ip_address_null_count\": int(ip.isna().sum()),\n    \"ip_address_blank_count\": int((~ip.isna() & blank).sum()),\n    \"final_answer\": str(ip_address_missing_count),\n    \"_sources\": [\"files/payments.csv\"],\n    \"_units\": {\"ip_address_missing_count\": \"transactions\", \"total_rows\": \"transactions\"},\n}\nfor year, count in by_year.items():\n    values[f\"ip_missing_count_year_{year}\"] = int(count)\nfor inter, count in by_interaction.items():\n    values[f\"ip_missing_count_{str(inter).lower()}\"] = int(count)\n\nsave_values(values)\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual",
+      "dabstep/payments_readme",
+      "dabstep/acquirer_countries",
+      "dabstep/merchant_category_codes"
+    ],
+    "doc_tasks": [],
+    "analysis_goal": "Count the payment transactions in payments.csv whose ip_address field is missing (null), out of the full dataset.",
+    "analysis_steps": [
+      "Load files/payments.csv (dabstep/payments) with pandas.",
+      "Confirm total row count (len of dataframe) as the denominator to report context.",
+      "Build a boolean mask of missing IP addresses: df['ip_address'].isna() (also treat empty strings as missing if any).",
+      "Count missing IP addresses with mask.sum() and save as ip_address_missing_count; also save ip_address_present_count = (~mask).sum() and missing_share = ip_address_missing_count / total rows.",
+      "Optionally save the same counts broken down by year and by shopper_interaction for a sanity check that the missingness is spread across the data (not required by the question).",
+      "Write all counts to a small JSON/CSV output (e.g. files/out/ip_missing.json) with keys ip_address_missing_count, ip_address_present_count, total_rows.",
+      "No chart is required since the question is a single count, not a measurement over time."
+    ],
+    "expected_verdict_type": "metric_lookup",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261208T100921Z-8f06c0",
+  "audit": {
+    "run_id": "20261208T100921Z-8f06c0",
+    "timestamp_utc": "2026-12-08T10:09:53+00:00",
+    "question": "How many transactions have missing IP addresses?\n\nAnswer format: Answer must be just a number. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+    "question_id": "3",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 32.676339399971766,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 3.087360700010322,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 6.1888863000203855,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 23.34147560002748,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 1
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00009930002852343023,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 10164,
+    "completion_tokens": 5056,
+    "code_retries": 0,
+    "verifier_loops": 1,
+    "claims_total": 4,
+    "claims_passed": 4,
+    "traceability_rate": 1.0,
+    "external_network_calls": 4,
+    "sources_used": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/manual",
+      "dabstep/payments_readme",
+      "dabstep/acquirer_countries",
+      "dabstep/merchant_category_codes"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 4,
+    "api_cost_usd": 0.00243,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "check gate: claim 'summary_year' shows '2023' but the code computed 27647 (a claim holds exactly one number or date)",
+      "check gate: the number 2023 in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

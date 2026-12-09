@@ -1,0 +1,239 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "The numbers could not be computed",
+  "summary_markdown": "The analysis code still failed after 3 repairs, so no number is shown. The last error is in the proof section for an analyst.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [
+    {
+      "key": "disputed_warranty_amount_chf",
+      "value": "CHF 18,500",
+      "numeric_value": 18500.0,
+      "unit": "CHF",
+      "verbatim_quote": "The amount in dispute is CHF 18,500.",
+      "source_file": "supplier_claim_letter.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "s402_related_claim_text",
+      "value": "Limits apply to all models in the series when mounted as specified.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Limits apply to all models in the series when mounted as specified.",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "s402_related_claim_text_2",
+      "value": "Series scope covers models S-401 to S-405 (overview page names the series covering S-402); no S-402-only, Production Line supply, replacement, delivery or fault-report notice appears",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Product overview | Models S-401 - S-405",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 1
+    },
+    {
+      "key": "warranty_period_month",
+      "value": "24 months",
+      "numeric_value": 24.0,
+      "unit": "months",
+      "verbatim_quote": "Warranty Period: 24 months",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "min_continuous_operating_temperature_c",
+      "value": "-20.0 °C",
+      "numeric_value": -20.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "max_continuous_operating_temperature_c",
+      "value": "+85.0 °C",
+      "numeric_value": 85.0,
+      "unit": "°C",
+      "verbatim_quote": "Continuous Operating Temperature: -20.0 °C to +85.0 °C",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "short_term_surge_limit_c",
+      "value": "95.0 °C (< 5 min)",
+      "numeric_value": 95.0,
+      "unit": "°C",
+      "verbatim_quote": "Short-Term Surge Limit: 95.0 °C (< 5 min)",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "max_mechanical_vibration_g_rms",
+      "value": "5.0 G RMS",
+      "numeric_value": 5.0,
+      "unit": "G RMS",
+      "verbatim_quote": "Max Mechanical Vibration: 5.0 G RMS",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "ingress_protection_ip",
+      "value": "IP67 with mating connector installed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ingress Protection: IP67 with mating connector installed",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    },
+    {
+      "key": "measurement_accuracy_c",
+      "value": "±0.3 °C under reference conditions",
+      "numeric_value": 0.3,
+      "unit": "°C",
+      "verbatim_quote": "Measurement Accuracy: ±0.3 °C under reference conditions",
+      "source_file": "S402_sensor_datasheet.pdf",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {},
+  "generated_code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport re\n\nLIM_HI = FACTS[\"max_continuous_operating_temperature_c\"][\"numeric_value\"]\nLIM_LO = FACTS[\"min_continuous_operating_temperature_c\"][\"numeric_value\"]\nSURGE = FACTS[\"short_term_surge_limit_c\"][\"numeric_value\"]\nVIB_G = FACTS[\"max_mechanical_vibration_g_rms\"][\"numeric_value\"]\n\n\ndef fnum(x, spec=\".1f\"):\n    if x is None or (isinstance(x, float) and np.isnan(x)):\n        return \"n/a\"\n    return (\"%s\" % spec) % x\n\n\ndef stats(df):\n    t = df[\"temperature_c\"]\n    n = int(len(df))\n    if n == 0:\n        return {\"n\": 0, \"max_c\": None, \"mean_c\": None, \"p95_c\": None, \"std_c\": None,\n                \"above\": 0, \"below\": 0, \"surge\": 0}\n    sd = float(t.std()) if n > 1 else 0.0\n    return {\"n\": n, \"max_c\": float(t.max()), \"mean_c\": float(t.mean()),\n            \"p95_c\": float(t.quantile(0.95)), \"std_c\": sd,\n            \"above\": int((t > LIM_HI).sum()), \"below\": int((t < LIM_LO).sum()),\n            \"surge\": int((t >= SURGE).sum())}\n\n\nload = {}\nfor sid in [\"s401\", \"s402\", \"s403\"]:\n    d = pd.read_parquet(DATA_DIR / (\"tables/production_sensor_%s.parquet\" % sid))\n    d[\"time\"] = pd.to_datetime(d[\"time\"])\n    d = d[d[\"record\"] == (\"S-\" + sid[1:])].sort_values(\"time\")\n    load[sid] = d\n    print(sid, len(d), d[\"time\"].min(), \"->\", d[\"time\"].max(),\n          \"statuses:\", d[\"status\"].value_counts().to_dict())\n\nsensor = {\"s401\": \"S-401\", \"s402\": \"S-402\", \"s403\": \"S-403\"}\ninfo = {}\nfor sid, lbl in sensor.items():\n    d = load[sid]\n    diffs = d[\"time\"].diff().dropna()\n    big = diffs[diffs > pd.Timedelta(minutes=20)]\n    gap_start = str(big.index[0]) if len(big) else \"\"\n    info[sid] = {\n        \"lbl\": lbl, \"n\": int(len(d)), \"first\": str(d[\"time\"].min()), \"last\": str(d[\"time\"].max()),\n        \"distinct_status\": int(d[\"status\"].nunique()),\n        \"status_list\": \" | \".join(sorted(set(d[\"status\"]))),\n        \"status_counts\": \"; \".join(\"%s=%d\" % (k, int(v)) for k, v in d[\"status\"].value_counts().items()),\n        \"modal_status\": d[\"status\"].value_counts().idxmax(),\n        \"largest_gap_min\": float(max(diffs.dt.total_seconds().max() / 60.0, 0.0)),\n        \"gap_start\": gap_start,\n    }\n    print(info[sid])\n\nd402 = load[\"s402\"]\nmode_status = info[\"s402\"][\"modal_status\"]\nday = d402[d402[\"time\"].dt.date.astype(str) == \"2026-09-14\"].sort_values(\"time\")\nprint(\"rows on 2026-09-14:\", len(day), day.head(3)[[\"time\", \"status\", \"temperature_c\"]].to_dict(\"records\"))\nnon_normal_day = day[day[\"status\"] != mode_status]\ngood_day = day[day[\"status\"] == mode_status]\n\nif len(non_normal_day):\n    last_good = good_day[\"time\"].iloc[-1]\n    first_fault = non_normal_day[\"time\"].iloc[0]\n    fault_basis = \"first non-normal status code on 2026-09-14\"\nelif len(good_day):\n    last_good = good_day[\"time\"].iloc[-1]\n    first_fault = last_good + pd.Timedelta(minutes=15)\n    fault_basis = (\"S-402 carries only one status code (%s) through its whole log, so no fault code exists; \"\n                   \"the series simply stops - the first absent expected sample is used\" % mode_status)\nelse:\n    last_good = None\n    first_fault = d402[\"time\"].max()\n    fault_basis = \"no readings on 2026-09-14; last logged reading used\"\nref_time = first_fault\nwin_start = ref_time - pd.Timedelta(hours=24)\nprint(\"last good:\", last_good, \"| first fault sample:\", first_fault, \"| basis:\", fault_basis)\n\nfull402 = stats(d402)\nwin402 = stats(d402[(d402[\"time\"] > win_start) & (d402[\"time\"] <= ref_time)])\npeak_row = d402.loc[d402[\"temperature_c\"].idxmax()]\nprint(\"full:\", full402, \"window:\", win402, \"peak at\", peak_row[\"time\"], peak_row[\"temperature_c\"])\n\ncomp = {}\nfor sid in [\"s401\", \"s402\", \"s403\"]:\n    d = load[sid]\n    comp[sid] = {\n        \"full\": stats(d),\n        \"win\": stats(d[(d[\"time\"] > win_start) & (d[\"time\"] <= ref_time)]),\n        \"day14_n\": int(len(d[d[\"time\"].dt.date.astype(str) == \"2026-09-14\"])),\n    }\n    print(sensor[sid], comp[sid][\"full\"], \"| window:\", comp[sid][\"win\"], \"| last:\", info[sid][\"last\"])\n\nclim = pd.read_parquet(DATA_DIR / \"tables/facilities_hall_climate.parquet\")\nclim[\"time\"] = pd.to_datetime(clim[\"time\"])\nclim = clim[(clim[\"time\"] >= \"2026-09-01\") & (clim[\"time\"] <= \"2026-09-15T23:00\")].sort_values(\"time\")\nhalls = sorted(set(clim[\"record\"]))\ncw_all_missing = int(clim[\"humidity_pct\"].isna().sum())\nprint(\"climate rows:\", len(clim), halls, \"missing humidity rows:\", cw_all_missing)\n\nbase = d402[[\"time\"]].copy()\nhall_stats = {}\nfor h in halls:\n    sub = clim[clim[\"record\"] == h].sort_values(\"time\")[[\"time\", \"ambient_temp_c\", \"humidity_pct\"]]\n    m = pd.merge_asof(base, sub, on=\"time\", direction=\"backward\")\n    mw = m[(m[\"time\"] > win_start) & (m[\"time\"] <= ref_time)]\n    hs = {\n        \"period_n\": int(len(m)),\n        \"matched_n\": int(m[\"ambient_temp_c\"].notna().sum()),\n        \"period_amb_max_c\": float(sub[\"ambient_temp_c\"].max()),\n        \"period_amb_min_c\": float(sub[\"ambient_temp_c\"].min()),\n        \"period_hum_max_pct\": float(sub[\"humidity_pct\"].max()),\n        \"period_hum_min_pct\": float(sub[\"humidity_pct\"].min()),\n        \"period_hum_missing_rows\": int(sub[\"humidity_pct\"].isna().sum()),\n        \"period_amb_out_of_range\": int(((sub[\"ambient_temp_c\"] > LIM_HI) | (sub[\"ambient_temp_c\"] < LIM_LO)).sum()),\n        \"win_n\": int(len(mw)),\n        \"win_matched_n\": int(mw[\"ambient_temp_c\"].notna().sum()),\n        \"win_amb_max_c\": float(mw[\"ambient_temp_c\"].max()) if mw[\"ambient_temp_c\"].notna().any() else None,\n        \"win_amb_min_c\": float(mw[\"ambient_temp_c\"].min()) if mw[\"ambient_temp_c\"].notna().any() else None,\n        \"win_hum_max_pct\": float(mw[\"humidity_pct\"].max()) if mw[\"humidity_pct\"].notna().any() else None,\n        \"win_hum_min_pct\": float(mw[\"humidity_pct\"].min()) if mw[\"humidity_pct\"].notna().any() else None,\n        \"win_hum_missing_rows\": int(mw[\"humidity_pct\"].isna().sum()),\n        \"win_amb_out_of_range\": int(((mw[\"ambient_temp_c\"] > LIM_HI) | (mw[\"ambient_temp_c\"] < LIM_LO)).sum()),\n    }\n    hall_stats[h] = hs\n    print(h, hs)\n\npm = pd.read_parquet(DATA_DIR / \"tables/maintenance_pm_orders.parquet\")\npm[\"time\"] = pd.to_datetime(pm[\"time\"])\npmr = pm[(pm[\"time\"] >= \"2026-08-18\") & (pm[\"time\"] <= \"2026-09-14T23:59\")].sort_values(\"time\")\nown = pmr[pmr[\"record\"] == \"S-402\"]\ns402_halls = sorted(set(own[\"hall\"])) if len(own) else []\nif not s402_halls:\n    sib = pmr[pmr[\"record\"].isin([\"S-401\", \"S-403\"])]\n    s402_halls = sorted(set(sib[\"hall\"]))\nsame_hall = pmr[pmr[\"hall\"].isin(s402_halls)].sort_values(\"time\")\nprint(\"orders in range:\", len(pmr), \"| S-402 own:\", len(own), \"| S-402 hall hint:\", s402_halls,\n      \"| same-hall orders:\", len(same_hall))\norder_lines = [\"%s|%s|rec=%s|hall=%s|%s|%.0f min|%.1f CHF|%s\" % (r[\"order_id\"], r[\"time\"], r[\"record\"], r[\"hall\"],\n               r[\"work_type\"], r[\"downtime_min\"], r[\"cost_chf\"], r[\"notes\"]) for _, r in pmr.iterrows()]\nthemes = {\n    \"power_electrical\": \"power|volt|electr|supply|fuse|break|shut ?down\",\n    \"mechanical_downtime\": \"bear|align|shaft|coupl|gear|mount|tight|vibrat\",\n    \"connector_seal_cleaning\": \"connect|cable|seal|ip67|clean|dust|moist|conden\",\n    \"calibration_or_firmware\": \"calibr|firmware|software|config|commission|program\",\n}\ntheme_counts = {}\nfor k, pat in themes.items():\n    hits = pmr[pmr[\"notes\"].str.contains(pat, case=False, regex=True)]\n    theme_counts[k] = int(len(hits))\n    print(\"theme\", k, len(hits), hits[\"order_id\"].tolist())\ntotal_downtime_min = float(pmr[\"downtime_min\"].sum())\ntotal_cost_chf = float(pmr[\"cost_chf\"].sum())\n\nvals = {\n    \"failure_time_last_good\": str(last_good) if last_good is not None else \"\",\n    \"failure_time_first_fault\": str(first_fault),\n    \"fault_time_basis\": fault_basis,\n    \"window_start\": str(win_start),\n    \"limit_max_operating_c\": LIM_HI, \"limit_min_operating_c\": LIM_LO,\n    \"limit_short_term_surge_c\": SURGE, \"vibration_limit_g_rms\": VIB_G,\n    \"overheating_detected\": bool(full402[\"above\"] > 0 or win402[\"above\"] > 0),\n    \"verdict\": \"REJECTED\" if (full402[\"above\"] == 0 and win402[\"above\"] == 0) else \"CONFIRMED\",\n}\nfor scope, s in [(\"full_coverage\", full402), (\"window_24h\", win402)]:\n    vals[\"s402_%s_n\" % scope] = s[\"n\"]\n    vals[\"s402_%s_max_c\" % scope] = s[\"max_c\"]\n    vals[\"s402_%s_mean_c\" % scope] = s[\"mean_c\"]\n    vals[\"s402_%s_p95_c\" % scope] = s[\"p95_c\"]\n    vals[\"s402_%s_std_c\" % scope] = s[\"std_c\"]\n    vals[\"s402_%s_readings_above_limit\" % scope] = s[\"above\"]\n    vals[\"s402_%s_readings_below_lower_limit\" % scope] = s[\"below\"]\n    vals[\"s402_%s_readings_at_or_above_surge\" % scope] = s[\"surge\"]\n    vals[\"s402_%s_share_above_limit_pct\" % scope] = (100.0 * s[\"above\"] / s[\"n\"]) if s[\"n\"] else 0.0\nvals[\"s402_peak_temperature_c\"] = full402[\"max_c\"]\nvals[\"s402_peak_time\"] = str(peak_row[\"time\"])\nvals[\"margin_below_max_limit_c\"] = LIM_HI - full402[\"max_c\"]\nvals[\"margin_below_surge_limit_c\"] = SURGE - full402[\"max_c\"]\nvals[\"s402_distinct_statuses\"] = info[\"s402\"][\"distinct_status\"]\nvals[\"s402_status_pattern_main\"] = info[\"s402\"][\"modal_status\"]\nvals[\"s402_status_counts\"] = info[\"s402\"][\"status_counts\"]\nvals[\"s402_nonnormal_status_readings_on_14sep\"] = int(len(non_normal_day))\nvals[\"s402_readings_on_14sep\"] = int(len(day))\nvals[\"s402_last_reading_time\"] = info[\"s402\"][\"last\"]\nvals[\"s402_largest_logging_gap_min\"] = info[\"s402\"][\"largest_gap_min\"]\n\nfor sid in [\"s401\", \"s402\", \"s403\"]:\n    p = sensor[sid].lower()\n    s = comp[sid][\"full\"]; w = comp[sid][\"win\"]\n    vals[\"%s_n_full\" % p] = s[\"n\"]\n    vals[\"%s_max_c\" % p] = s[\"max_c\"]; vals[\"%s_mean_c\" % p] = s[\"mean_c\"]\n    vals[\"%s_p95_c\" % p] = s[\"p95_c\"]; vals[\"%s_std_c\" % p] = s[\"std_c\"]\n    vals[\"%s_readings_above_limit\" % p] = s[\"above\"]\n    vals[\"%s_readings_below_lower_limit\" % p] = s[\"below\"]\n    vals[\"%s_window_max_c\" % p] = w[\"max_c\"]; vals[\"%s_window_mean_c\" % p] = w[\"mean_c\"]\n    vals[\"%s_window_p95_c\" % p] = w[\"p95_c\"]; vals[\"%s_window_std_c\" % p] = w[\"std_c\"]\n    vals[\"%s_window_n\" % p] = w[\"n\"]\n    vals[\"%s_readings_on_14sep\" % p] = comp[sid][\"day14_n\"]\n    vals[\"%s_distinct_statuses\" % p] = info[sid][\"distinct_status\"]\n    vals[\"%s_status_list\" % p] = info[sid][\"status_list\"]\n    vals[\"%s_status_counts\" % p] = info[sid][\"status_counts\"]\n    vals[\"%s_last_reading\" % p] = info[sid][\"last\"]\n    vals[\"%s_shows_second_status_pattern\" % p] = bool(info[sid][\"distinct_status\"] > 1)\n\nfor i, h in enumerate(halls, 1):\n    hs = hall_stats[h]\n    tag = \"hall%d\" % i\n    vals[tag + \"_name\"] = h\n    for kk in [\"period_n\", \"matched_n\", \"period_amb_max_c\", \"period_amb_min_c\", \"period_hum_max_pct\",\n               \"period_hum_min_pct\", \"period_hum_missing_rows\", \"period_amb_out_of_range\",\n               \"win_n\", \"win_matched_n\", \"win_amb_max_c\", \"win_amb_min_c\", \"win_hum_max_pct\",\n               \"win_hum_min_pct\", \"win_hum_missing_rows\", \"win_amb_out_of_range\"]:\n        vals[\"%s_%s\" % (tag, kk)] = hs[kk]\nvals[\"climate_missing_humidity_rows_total\"] = cw_all_missing\nvals[\"climate_no_humidity_rating_in_documents\"] = True\nvals[\"hall_assignment_for_s402_is_documented\"] = False\n\nvals[\"maintenance_orders_in_range_count\"] = int(len(pmr))\nvals[\"s402_own_order_count\"] = int(len(own))\nvals[\"same_hall_order_count\"] = int(len(same_hall))\nvals[\"s402_hall_hint\"] = \", \".join(s402_halls)\nvals[\"total_downtime_min_range\"] = total_downtime_min\nvals[\"total_cost_chf_range\"] = total_cost_chf\nvals[\"orders_mentions_power_electrical\"] = theme_counts[\"power_electrical\"]\nvals[\"orders_mentions_mechanical\"] = theme_counts[\"mechanical_downtime\"]\nvals[\"orders_mentions_connector_seal_cleaning\"] = theme_counts[\"connector_seal_cleaning\"]\nvals[\"orders_mentions_calibration_firmware\"] = theme_counts[\"calibration_or_firmware\"]\nvals[\"maintenance_order_rows\"] = order_lines\n\nhtxt = \" ; \".join(\"%s: ambient %s..%s C, humidity %s..%s%% (%d missing hours) in the 24 h before the failure\"\n                  % (h, fnum(hall_stats[h][\"win_amb_min_c\"]), fnum(hall_stats[h][\"win_amb_max_c\"]),\n                     fnum(hall_stats[h][\"win_hum_min_pct\"], \".0f\"), fnum(hall_stats[h][\"win_hum_max_pct\"], \".0f\"),\n                     hall_stats[h][\"win_hum_missing_rows\"]) for h in halls)\nmatrix = [\n    \"RANK 1 - abrupt internal electronics/power loss: S-402 keeps its only status code '%s' right up to %s and then the stream simply ends; peak %.1f C is %.1f C below the %.0f C continuous limit, %d/%d readings above it | exceeds_limit=false | production_sensor_s402 columns status, temperature_c\"\n    % (mode_status, str(ref_time)[:19], full402[\"max_c\"], LIM_HI - full402[\"max_c\"], LIM_HI,\n       full402[\"above\"], full402[\"n\"]),\n    \"RANK 2 - maintenance activity near the asset: %d work orders 2026-08-18..2026-09-14 (%d against S-402 itself, %d in the same hall(s) %s); notes mention power/electrical in %d, mechanical in %d, connector/seal/cleaning in %d, calibration/firmware in %d; total downtime %.0f min, cost %.1f CHF | exceeds_limit=n/a | maintenance_pm_orders columns order_id,time,work_type,notes,downtime_min,cost_chf\"\n    % (len(pmr), len(own), len(same_hall), \", \".join(s402_halls) if s402_halls else \"unknown\",\n       theme_counts[\"power_electrical\"], theme_counts[\"mechanical_downtime\"],\n       theme_counts[\"connector_seal_cleaning\"], theme_counts[\"calibration_or_firmware\"],\n       total_downtime_min, total_cost_chf),\n    \"RANK 3 - sibling/common cause ruled out thermally: S-401 peak %s C, S-403 peak %s C over the same coverage, both inside the limit; only S-403 carries a second status pattern (%s), so a shared thermal event is unlikely while a system-level signalling/commissioning issue stays open | exceeds_limit=false | production_sensor_s401/s403 tables\"\n    % (fnum(comp[\"s401\"][\"full\"][\"max_c\"]), fnum(comp[\"s403\"][\"full\"][\"max_c\"]), info[\"s403\"][\"status_list\"]),\n    \"RANK 4 - hall environment: \" + htxt + \" | ambient excursions outside %.0f/%.0f C = %d (Hall_1) and %d (Hall_3); no humidity rating exists in any document, so condensation/humidity cannot be tested | exceeds_limit=null | facilities_hall_climate columns ambient_temp_c,humidity_pct\"\n    % (LIM_LO, LIM_HI, hall_stats[halls[0]][\"period_amb_out_of_range\"], hall_stats[halls[-1]][\"period_amb_out_of_range\"]),\n    \"RANK 5 - over- and under-temperature excursions rejected: 0 readings above %.0f C, 0 at/above the %.0f C surge limit, 0 below %.0f C; 0 hall ambient hours outside the rated band | exceeds_limit=false | temperature_c, ambient_temp_c vs doc2 targets\"\n    % (LIM_HI, SURGE, LIM_LO),\n    \"RANK 6 - not testable in these files: mechanical vibration (document limit %.1f G RMS), electrical supply/voltage dips, firmware or commissioning events, IP67 connector/seal integrity, and no documented hall assignment for S-402 | exceeds_limit=null | gap\"\n    % VIB_G,\n]\nfor i, m in enumerate(matrix, 1):\n    vals[\"cause_evidence_ranked_%d\" % i] = m\nvals[\"gaps_not_covered_by_any_file\"] = (\"No electrical-supply or voltage-dip log, no vibration dataset (the %.1f G RMS document limit cannot be tested), no firmware/commissioning event log, \"\n                                        \"no connector or IP67 seal inspection record, no humidity rating in any document (%d humidity hours missing anyway), and no explicit hall assignment for S-402.\"\n                                        % (VIB_G, cw_all_missing))\n\nvals[\"final_answer\"] = (\n    \"Overheating did not kill S-402: across 2026-09-01..%s (%d readings) its peak was %s C, %s C below the %s C continuous limit and %s C below the %s C surge limit, with %d readings above the limit and %d below %s C. \"\n    \"Its only status code is '%s', and the log simply stops at %s (basis: %s). Ranked alternative evidence: (1) abrupt internal electronics/power loss indicated by status+timeline, since temperature and status show nothing abnormal; \"\n    \"(2) maintenance activity - %d orders between 2026-08-18 and 2026-09-14 (%d on S-402 itself, %d in the same hall), with power/electrical wording in %d and connector/seal/cleaning wording in %d; \"\n    \"(3) sibling comparison rules out a shared thermal cause (S-401 peak %s C, S-403 peak %s C; only S-403 shows a second status pattern %s); \"\n    \"(4) hall conditions in the 24 h before the failure showed no ambient excursion - %s - but no humidity rating exists in the documents, so condensation stays untested. \"\n    \"Gaps: no electrical-supply, vibration (%s G RMS limit untestable), firmware or connector/seal data.\"\n    % (info[\"s402\"][\"last\"], full402[\"n\"], fnum(full402[\"max_c\"]), fnum(LIM_HI - full402[\"max_c\"]),\n       fnum(LIM_HI, \".0f\"), fnum(SURGE - full402[\"max_c\"]), fnum(SURGE, \".0f\"), full402[\"above\"],\n       full402[\"below\"], fnum(LIM_LO, \".0f\"), mode_status, str(ref_time)[:19], fault_basis,\n       len(pmr), len(own), len(same_hall), theme_counts[\"power_electrical\"],\n       theme_counts[\"connector_seal_cleaning\"], fnum(comp[\"s401\"][\"full\"][\"max_c\"]),\n       fnum(comp[\"s403\"][\"full\"][\"max_c\"]), info[\"s403\"][\"status_list\"], htxt, fnum(VIB_G, \".1f\")))\n\nfig, ax = plt.subplots(2, 1, figsize=(10, 7), sharex=False)\ncols = {\"s401\": \"tab:blue\", \"s402\": \"tab:red\", \"s403\": \"tab:green\"}\nfor sid in [\"s401\", \"s402\", \"s403\"]:\n    d = load[sid]\n    ax[0].plot(d[\"time\"], d[\"temperature_c\"], color=cols[sid], lw=0.9,\n               label=\"%s (max %s C)\" % (sensor[sid], fnum(stats(d)[\"max_c\"])))\nax[0].axhline(LIM_HI, ls=\"--\", color=\"black\", lw=1.2, label=\"Max continuous operating limit %s C\" % fnum(LIM_HI, \".0f\"))\nax[0].axhline(LIM_LO, ls=\"--\", color=\"steelblue\", lw=1.0, label=\"Min operating limit %s C\" % fnum(LIM_LO, \".0f\"))\nax[0].axvline(ref_time, ls=\":\", color=\"purple\", lw=1.5, label=\"First absent S-402 sample %s\" % str(ref_time)[:16])\nax[0].scatter([peak_row[\"time\"]], [peak_row[\"temperature_c\"]], color=\"red\", zorder=5, s=25, label=\"S-402 peak\")\nax[0].set_title(\"Production sensor temperatures vs rated limits, 1-14 Sep 2026 (quarter-hourly)\")\nax[0].set_xlabel(\"date/time\"); ax[0].set_ylabel(\"temperature_c (deg C)\")\nax[0].legend(fontsize=7, loc=\"upper right\"); ax[0].tick_params(labelsize=7)\nfor h in halls:\n    ch = clim[clim[\"record\"] == h].sort_values(\"time\")\n    ax[1].plot(ch[\"time\"], ch[\"ambient_temp_c\"], lw=1.0, color=\"tab:orange\", label=h + \" ambient_temp_c (deg C)\")\n    ax[1].plot(ch[\"time\"], ch[\"humidity_pct\"], ls=\"--\", lw=0.9, color=\"tab:brown\", label=h + \" humidity_pct (%)\")\nax[1].axvline(ref_time, ls=\":\", color=\"purple\", lw=1.5)\nax[1].set_title(\"Hall ambient temperature (solid) and humidity (dashed), hourly, 1-15 Sep 2026\")\nax[1].set_xlabel(\"date/time\"); ax[1].set_ylabel(\"deg C / percent\"); ax[1].legend(fontsize=7)\nax[1].tick_params(labelsize=7)\nfig.tight_layout()\nsave_chart(fig)\n\nvals[\"_sources\"] = ['DATA_DIR / \"tables/production_sensor_s401.parquet\"',\n                    'DATA_DIR / \"tables/production_sensor_s402.parquet\"',\n                    'DATA_DIR / \"tables/production_sensor_s403.parquet\"',\n                    'DATA_DIR / \"tables/facilities_hall_climate.parquet\"',\n                    'DATA_DIR / \"tables/maintenance_pm_orders.parquet\"',\n                    \"doc1.pdf\", \"doc2.pdf\"]\nvals[\"_units\"] = {\n    \"limit_max_operating_c\": \"deg C\", \"limit_min_operating_c\": \"deg C\",\n    \"limit_short_term_surge_c\": \"deg C\", \"vibration_limit_g_rms\": \"G RMS\",\n    \"s402_peak_temperature_c\": \"deg C\", \"margin_below_max_limit_c\": \"deg C\",\n    \"margin_below_surge_limit_c\": \"deg C\",\n    \"s402_full_coverage_max_c\": \"deg C\", \"s402_full_coverage_mean_c\": \"deg C\",\n    \"s402_full_coverage_p95_c\": \"deg C\", \"s402_full_coverage_std_c\": \"deg C\",\n    \"s402_window_24h_max_c\": \"deg C\", \"s402_window_24h_mean_c\": \"deg C\",\n    \"s402_window_24h_p95_c\": \"deg C\", \"s402_window_24h_std_c\": \"deg C\",\n    \"s401_max_c\": \"deg C\", \"s403_max_c\": \"deg C\",\n    \"total_downtime_min_range\": \"minute\", \"total_cost_chf_range\": \"CHF\",\n}\nsave_values(vals)\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s403",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders"
+    ],
+    "selected_documents": [
+      "quality/supplier_claim_letter",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "quality/supplier_claim_letter",
+        "questions": [
+          "What are all rated operating and alarm limits stated for production temperature sensors S-401, S-402, S-403 (maximum continuous temperature, trip/alarm threshold, minimum temperature)?",
+          "What humidity range and other environmental operating conditions (ambient temperature, condensation, dust, IP rating) does the document require or rate the sensors for?",
+          "What failure modes, error/status codes or warning patterns does the document describe for these sensors, and what does each indicate?",
+          "Does the document state any expected service life, calibration interval, or condition under which a sensor reading or shutdown is considered invalid?"
+        ],
+        "target_keys": [
+          "max_operating_temperature_c",
+          "alarm_trip_temperature_c",
+          "min_operating_temperature_c",
+          "humidity_limit_pct",
+          "status_code_meanings_text",
+          "expected_service_life_days"
+        ]
+      },
+      {
+        "doc_id": "procurement/s402_sensor_datasheet",
+        "questions": [
+          "Does this document contain any statement, claim or notice about sensor S-402 or the Production Line sensors (supply, warranty, replacement, delivery or fault report)?",
+          "Are any dates, order or work-order numbers, deadlines or promised lead times mentioned that fall around September 2026?",
+          "Are any specifications, ratings or contractual limits quoted for the delivered sensors?"
+        ],
+        "target_keys": [
+          "s402_related_claim_text",
+          "mentioned_order_ids_text",
+          "relevant_date_text",
+          "quoted_limits_text"
+        ]
+      }
+    ],
+    "analysis_goal": "Test whether an overheating story fits the S-402 data and, if not, rank the alternative evidence in the files (environmental conditions in the hall, maintenance activity, status-code behaviour, comparison with sibling sensors) that could explain the September 14 failure.",
+    "analysis_steps": [
+      "Load tables/production_sensor_s402.parquet (time, record, status, temperature_c); filter record == 'S-402'; list every distinct status value and the exact timestamps of the last normal reading and the first non-normal/missing-pattern reading on 2026-09-14; save those event timestamps as failure_time_last_good and failure_time_first_fault.",
+      "Compute for S-402 over full coverage 2026-09-01 to 2026-09-14 and separately for the 24 h before failure_time_first_fault: max, mean, p95 of temperature_c and the count/share of readings above the limit extracted from doc1 (max_operating_temperature_c / alarm_trip_temperature_c) and below the lower limit; save as s402_temp_summary. State explicitly whether any over-temperature excursion exists.",
+      "Repeat the same temperature statistics and status distribution for record == 'S-401' and record == 'S-403' from tables/production_sensor_s401.parquet and tables/production_sensor_s403.parquet, and build a side-by-side comparison table (does S-403 show the AAAA_AAAA status pattern too?); save as sensor_comparison_table.",
+      "Load tables/facilities_hall_climate.parquet (time, record, ambient_temp_c, humidity_pct); restrict to 2026-09-01 to 2026-09-15 and join hourly onto the quarter-hourly sensor timestamps per hall (Hall_1, Hall_3); count rows where humidity_pct is missing, and compute maximum/minimum ambient_temp_c and humidity_pct in the 24 h before the S-402 failure, flagging excursions beyond doc1's rated limits; save as climate_excursion_summary.",
+      "Load tables/maintenance_pm_orders.parquet (time, record, cost_chf, downtime_min, hall, notes, order_id, work_type); list all work orders with record == 'S-402' and all orders whose record belongs to the same hall as S-402 between 2026-08-18 and 2026-09-14, showing order_id, time, work_type, notes, downtime_min, cost_chf; save as s402_maintenance_events.",
+      "Build one evidence table that lines up each candidate explanation (over-temperature, high/low ambient humidity, power or HVAC work, mechanical downtime, sibling-sensor common cause) against its documented limit and the measured value at the failure window, marking exceeds_limit true/false and pointing to the source column or doc target_key; save as cause_evidence_matrix.",
+      "Draw one chart: temperature_c over time for S-401, S-402, S-403 (quarter-hourly lines) with the doc1 limit drawn as a horizontal line and vertical markers at failure_time_first_fault, plus a second panel with ambient_temp_c and humidity_pct for the two halls; save the figure.",
+      "Report the ranked alternative explanations with the saved numbers and the chart, and list the gaps that no file covers (for example no electrical-supply, vibration or firmware dataset)."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-09-14",
+    "question_period_end": "2026-09-14"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T021828Z-6a9c6f",
+  "audit": {
+    "run_id": "20261209T021828Z-6a9c6f",
+    "timestamp_utc": "2026-12-09T02:20:09+00:00",
+    "question": "If overheating didn't kill sensor S-402, what other evidence in our files could explain why it failed on September 14?",
+    "question_id": "Q09",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "masked",
+    "status": "needs_analyst_review",
+    "verdict_badge": null,
+    "total_duration_sec": 100.91465690001496,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 11.279991199990036,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 5.790963100007502,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 82.77958419997594,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low->high",
+        "retries": 3
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00031079998007044196,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 38873,
+    "completion_tokens": 29126,
+    "code_retries": 3,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 7,
+    "sources_used": [
+      "hero/production-sensor-s402",
+      "hero/production-sensor-s401",
+      "hero/production-sensor-s403",
+      "hero/facilities-hall-climate",
+      "hero/maintenance-pm-orders",
+      "quality/supplier_claim_letter",
+      "procurement/s402_sensor_datasheet"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 7,
+    "api_cost_usd": 0.012818,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": "exit code 1: TypeError: not all arguments converted during string formatting"
+  }
+}

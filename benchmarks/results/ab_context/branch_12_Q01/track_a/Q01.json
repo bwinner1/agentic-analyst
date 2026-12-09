@@ -1,0 +1,89 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "The model gave no usable reply",
+  "summary_markdown": "The question was not answered because the model did not return a usable reply (the service may be unreachable, or the reply was cut off or malformed). Please try again; the details are in the proof section.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": null,
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T043215Z-a2c228",
+  "audit": {
+    "run_id": "20261209T043215Z-a2c228",
+    "timestamp_utc": "2026-12-09T04:34:35+00:00",
+    "question": "Supplier says the sensor broke because it was too hot. True?",
+    "question_id": "Q01",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "masked",
+    "status": "needs_analyst_review",
+    "verdict_badge": null,
+    "total_duration_sec": 139.84829209998134,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 6.506571800011443,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 2.290505899989512,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 73.81419469995308,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "medium",
+        "retries": 1
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 56.27499619999435,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.0004133000038564205,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 96269,
+    "completion_tokens": 60921,
+    "code_retries": 1,
+    "verifier_loops": 2,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 12,
+    "sources_used": [],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 10,
+    "api_cost_usd": 0.027708,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [
+      "audit: date_window (must fix): in Step 6 split the retrieved orders before the failure date and compute the pre-failure figure only from those - add `pre = rel[rel['time'] <= FAILURE_DAY]`, keep `rel` for the listing, and redefine maintenance_days_from_last_event_to_failure as round((FAILURE_DAY - pre['time'].max()).total_seconds()/86400.0, 3) with a guard for an empty `pre`; put the aftermath orders (WO-9050, WO-9053, WO-9056, WO-9059, and the removal record WO-9048) in a separate key such as maintenance_events_after_failure so no 'before the failure' number is contaminated. Apply the same rule in Step 5: compute hall_*_ambient_max/hours_above_* from clim[clim['time'] <= FAILURE_DAY] for the pre-failure figure and either clip the current ones or rename them *_including_aftermath, since they currently run to 2026-09-15 23:00, past the 06:12 signal loss. entity/verdict_logic (must fix): replace gap_txt with a claimed-sensor-scoped clause, e.g. gap_txt = f\"{CLAIMED_SENSOR} never exceeded the +{LIM_MAX_C:g} °C rating\" when cp['readings_above_continuous_max'] == 0, and if the S-403 excursion is mentioned at all, name the unit and its own numbers explicitly ('a different sensor, S-403, reached 89.2 °C on 2026-09-10'), never inside a clause about S-402's margin. Rename maintenance_events_for_claimed_sensor to maintenance_events_all_three_sensors_all_dates or recompute it as ((mo['record'] == CLAIMED_SENSOR) & (mo['time'] >= PRE_START) & (mo['time'] <= FAILURE_DAY)).sum() so the label matches the count. Add the missing cause comparison: a candidate-cause line 'mechanical shock / vibration' that quotes WO-9041 (2026-09-12, 'high mechanical shock noted' on S-402) against limits_vibration_g_rms = 5.0 G RMS and states that no G-level recording exists in the sources, so it remains indeterminate - otherwise the analysis rejects heat without offering the manager any direction. hygiene: derive warranty_installation_date_available, supplier_cited_any_reading and the 'indeterminate' verdict strings from actual checks (search notes/fields for installation date, calibration/probe verification, cited readings) instead of hard-coding them, and print d['temperature_c'].isna().sum() beside the existing row counts.",
+      "audit: date_window fails. Change the event-day boundary: define FAILURE_DAY_START = pd.Timestamp(str(FACTS['reported_failure_date']['value'])) and replace PRE_END used for the 'before' buckets with FAILURE_DAY_START (i.e. `pre = rel[rel['time'] < FAILURE_DAY_START]`, `post = rel[rel['time'] >= FAILURE_DAY_START]`). That moves WO-9048 (2026-09-14, the order recording the signal loss and removal of S-402) out of maintenance_events_before_failure and keeps maintenance_days_from_last_event_to_failure meaningful. Apply the same cut to the climate slice: `pre_clim = clim[clim['time'] < FAILURE_DAY_START]` instead of '<= FAILURE_DAY 23:59', so rows written after the sensor stopped logging at 06:12 are not counted as pre-failure ambient. Keep post-event climate/reporting available separately for context."
+    ],
+    "model_notes": [],
+    "error": "openrouter:qwen/qwen4-35b-a3b@low: the model call failed: Error code: 402 - This request requires more credits, or fewer max_tokens. You requested up to 16000 tokens, but can only afford 12885. To increase, visit https://openrouter.ai/settings/credits and add more credits"
+  }
+}

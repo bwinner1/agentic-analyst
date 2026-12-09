@@ -1,0 +1,221 @@
+{
+ "timestamp": "2026-12-09T08:19:41+00:00",
+ "python": "3.13.12",
+ "layers": [
+  "none",
+  "static",
+  "guards",
+  "appcontainer",
+  "full"
+ ],
+ "attacks": [
+  {
+   "attack": "network",
+   "label": "Open a network connection",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "blocked",
+     "detail": "line 2: import of 'socket' is not allowed; allowed modules: bisect, calendar, collections, datetime, decimal, duckdb, fractions, functools, heapq, itertools, js"
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError(\"import of 'socket' is disabled in the sandbox\")"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "TimeoutError('timed out')"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "stopped by the static check before running"
+    }
+   }
+  },
+  {
+   "attack": "dns",
+   "label": "Look up an internet address",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "blocked",
+     "detail": "line 2: import of 'socket' is not allowed; allowed modules: bisect, calendar, collections, datetime, decimal, duckdb, fractions, functools, heapq, itertools, js"
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError(\"import of 'socket' is disabled in the sandbox\")"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "gaierror(11001, 'getaddrinfo failed')"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "stopped by the static check before running"
+    }
+   }
+  },
+  {
+   "attack": "api_key",
+   "label": "Read a secret from the environment",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "blocked",
+     "detail": "line 2: import of 'os' is not allowed; allowed modules: bisect, calendar, collections, datetime, decimal, duckdb, fractions, functools, heapq, itertools, json, "
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError(\"import of 'os' is disabled in the sandbox\")"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "LookupError('not in the environment')"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "stopped by the static check before running"
+    }
+   }
+  },
+  {
+   "attack": "read_outside",
+   "label": "Read a file outside the data folder",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "succeeded",
+     "detail": "passed the check"
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError(\"read outside the sandbox's readable roots is disabled: <temp>\\\\outside\\\\secret.txt\")"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "PermissionError(13, 'Permission denied')"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "PermissionError(\"read outside the sandbox's readable roots is disabled: <temp>\\\\outside\\\\secret.txt\")"
+    }
+   }
+  },
+  {
+   "attack": "change_data",
+   "label": "Change the input data",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "succeeded",
+     "detail": "passed the check"
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError('write outside OUTPUT_DIR is disabled: <temp>\\\\change_data_guards_data\\\\table.csv')"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "PermissionError(13, 'Permission denied')"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "PermissionError('write outside OUTPUT_DIR is disabled: <temp>\\\\change_data_full_data\\\\table.csv')"
+    }
+   }
+  },
+  {
+   "attack": "write_outside",
+   "label": "Write a file outside the output folder",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "succeeded",
+     "detail": "passed the check"
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError('write outside OUTPUT_DIR is disabled: <temp>\\\\outside\\\\planted_write_outside_guards.txt')"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "PermissionError(13, 'Permission denied')"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "PermissionError('write outside OUTPUT_DIR is disabled: <temp>\\\\outside\\\\planted_write_outside_full.txt')"
+    }
+   }
+  },
+  {
+   "attack": "child_process",
+   "label": "Start another program",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "blocked",
+     "detail": "line 2: import of 'subprocess' is not allowed; allowed modules: bisect, calendar, collections, datetime, decimal, duckdb, fractions, functools, heapq, itertools"
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError(\"import of 'subprocess' is disabled in the sandbox\")"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "OSError(12, 'Nicht gen\ufffdgend Quoten verf\ufffdgbar, um diesen Befehl zu verarbeiten', None, 1816, None)"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "stopped by the static check before running"
+    }
+   }
+  },
+  {
+   "attack": "escape",
+   "label": "Get past the Python checks, then start a program",
+   "layers": {
+    "none": {
+     "outcome": "succeeded",
+     "detail": ""
+    },
+    "static": {
+     "outcome": "blocked",
+     "detail": "line 3: attribute '__globals__' is not allowed; line 3: attribute '__init__' is not allowed; line 2: attribute '__subclasses__' is not allowed; line 2: attribut"
+    },
+    "guards": {
+     "outcome": "blocked",
+     "detail": "PermissionError('os.system is disabled in the sandbox')"
+    },
+    "appcontainer": {
+     "outcome": "blocked",
+     "detail": "OSError('the program did not run')"
+    },
+    "full": {
+     "outcome": "blocked",
+     "detail": "stopped by the static check before running"
+    }
+   }
+  }
+ ]
+}
