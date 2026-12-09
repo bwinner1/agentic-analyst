@@ -1,0 +1,1856 @@
+{
+  "status": "needs_analyst_review",
+  "verdict_title": "The numbers could not be computed",
+  "summary_markdown": "The analysis code still failed after 3 repairs, so no number is shown. The last error is in the proof section for an analyst.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [
+    {
+      "key": "explicit_fraud_penalty_or_fine_rule",
+      "value": "Not stated - the manual mentions no fixed fine, penalty or surcharge imposed for a high fraud level; it only says fees/rates become more expensive as the fraud rate increases.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Generally, the payment processors will become more expensive as fraud rate increases.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "explicit_fraud_penalty_or_fine_rule_related_cost_statement",
+      "value": "Costs increase in direct proportion to the level of fraud detected (no separate fine named)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "As a result, costs will increase in direct proportion to the level of fraud detected.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "min_monthly_fraud_level_band_pct",
+      "value": "7.7%",
+      "numeric_value": 7.7,
+      "unit": "percent",
+      "verbatim_quote": "For example '7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fraud_level_measure_definition",
+      "value": "Field 'monthly_fraud_level': ratio between monthly total volume and monthly volume notified as fraud",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **monthly_fraud_level**: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fraud_ratio_definition",
+      "value": "Fraud = fraudulent volume / total volume",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "monthly_volume_definition_and_currency",
+      "value": "'monthly_volume' string type rule specifying the merchant's monthly total volume; all volumes are specified in euros",
+      "numeric_value": null,
+      "unit": "euros",
+      "verbatim_quote": "* **monthly_volume**: string type. rule that specifies the monthly total volume of the merchant. '100k-1m' is between 100.000 (100k) and 1.000.000 (1m). All volumes are specified in euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "minimum_volume_required_for_volume_based_pricing_eur",
+      "value": "No minimum volume requirement",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "Unlike some pricing models, there is no minimum volume requirement, allowing you to benefit from economies of scale as your needs grow.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "minimum_volume_requirement_restated_eur",
+      "value": "No minimum volume requirement",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "*   No minimum volume requirement, giving you flexibility in your pricing strategy",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "fee_formula_and_determinants",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_formula_and_determinants_fixed_amount",
+      "value": "fixed_amount: float - fixed amount of the fee in euros per transaction for the given rule",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "* **fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_formula_and_determinants_rate_divisor",
+      "value": "rate: integer - variable rate multiplied by the transaction value and divided by 10000",
+      "numeric_value": 10000.0,
+      "unit": "dimensionless divisor",
+      "verbatim_quote": "* **rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_determinant_merchant_characteristics",
+      "value": "card_scheme, account_type, capture_delay, monthly_fraud_level, monthly_volume, merchant_category_code, is_credit, aci, intracountry",
+      "numeric_value": null,
+      "unit": "characteristics",
+      "verbatim_quote": "Merchant characteritics include ",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_determinant_intracountry",
+      "value": "intracountry: bool - True if domestic (issuer country = acquiring country); False for international, which are typically more expensive",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_determinant_is_credit",
+      "value": "is_credit: bool - True if the rule applies for credit transactions; credit transactions are typically more expensive",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **is_credit**: bool. True if the rule applies for credit transactions. Typically credit transactions are more expensive (higher fee).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "null_field_means_all_values",
+      "value": "A null field means the rule applies to all possible values of that field",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "E.g. null value in aci means that the rules applies for all possible values of aci.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "acquirer_assigned_attributes_rule",
+      "value": "Yes - the Merchant Category Code (MCC) is assigned by the card networks / the merchant's bank or payment processor, not chosen by the merchant; it affects payment processing rates and fees",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The MCC is typically assigned by the merchant's bank or payment processor, and is used to classify merchants into one of over 400 categories.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "acquirer_assigned_attributes_rule_mcc_definition",
+      "value": "MCC is a four-digit code assigned to a merchant by the card networks (schemes, e.g. Visa, Mastercard)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The Merchant Category Code (MCC) is a four-digit code assigned to a merchant by the card networks, also known as schemes (e.g. Visa, Mastercard), to categorize their business type.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "acquirer_assigned_attributes_rule_mcc_effect_on_fee",
+      "value": "MCC can affect payment processing rates and fees",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The MCC is an important piece of information for merchants, as it can affect their payment processing rates, fees, and other business operations.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "pci_dss_noncompliance_penalty_min_eur_per_month",
+      "value": "EUR 5,000 per month (related but distinct penalty: PCI DSS non-compliance, not a fraud-level surcharge)",
+      "numeric_value": 5000.0,
+      "unit": "EUR per month",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "pci_dss_noncompliance_penalty_max_eur_per_month",
+      "value": "EUR 100,000 per month",
+      "numeric_value": 100000.0,
+      "unit": "EUR per month",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "document_title",
+      "value": "Merchant Guide to Optimizing Payment Processing and Minimizing Fees",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "# Merchant Guide to Optimizing Payment Processing and Minimizing Fees",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "document_version",
+      "value": "Version 2.1",
+      "numeric_value": 2.1,
+      "unit": null,
+      "verbatim_quote": "Version 2.1 | Last Updated: November 1, 2024",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "last_updated_date",
+      "value": "November 1, 2024",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Version 2.1 | Last Updated: November 1, 2024",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "table_of_contents_sections",
+      "value": "Introduction; Account Type; Merchant Category Code; Authorization Characteristics Indicator; Understanding Payment Processing Fees; PIN Entry Attempt Limits; Reducing Fraud-Related Fees; Leveraging Data and Reporting; Appendix - Glossary; Contact Information",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "6. PIN Entry Attempt Limits\n7. Reducing Fraud-Related Fees\n8. Leveraging Data and Reporting",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "account_type_code_R",
+      "value": "R = Enterprise - Retail",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| R            | Enterprise - Retail     |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "account_type_code_D",
+      "value": "D = Enterprise - Digital",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| D            | Enterprise - Digital    |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "account_type_code_H",
+      "value": "H = Enterprise - Hospitality",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| H            | Enterprise - Hospitality|",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "account_type_code_F",
+      "value": "F = Platform - Franchise",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| F            | Platform - Franchise    |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "account_type_code_S",
+      "value": "S = Platform - SaaS",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| S            | Platform - SaaS         |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "account_type_code_O",
+      "value": "O = Other",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| O                    | Other                   |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "account_type_purpose_rule",
+      "value": "Categorization is used to provide targeted support/services and to facilitate communication and collaboration",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "This categorization is used to provide more targeted support and services to merchants, and to facilitate more effective communication and collaboration between merchants and our team.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "merchant_category_code_definition",
+      "value": "MCC is a four-digit code assigned to a merchant by the card networks (schemes)",
+      "numeric_value": null,
+      "unit": "digits",
+      "verbatim_quote": "The Merchant Category Code (MCC) is a four-digit code assigned to a merchant by the card networks, also known as schemes (e.g. Visa, Mastercard), to categorize their business type.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "merchant_category_code_purpose_rule",
+      "value": "MCC is often used for risk assessment, fraud detection and accounting purposes",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The MCC is used to determine the type of business or industry a merchant is in, and is often used for risk assessment, fraud detection, and accounting purposes.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "merchant_category_code_assigning_party_rule",
+      "value": "MCC is typically assigned by the merchant's bank or payment processor",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The MCC is typically assigned by the merchant's bank or payment processor, and is used to classify merchants into one of over 400 categories.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "merchant_category_categories_min_count",
+      "value": "over 400 categories",
+      "numeric_value": 400.0,
+      "unit": "categories",
+      "verbatim_quote": "The MCC is typically assigned by the merchant's bank or payment processor, and is used to classify merchants into one of over 400 categories.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "example_mcc_code_1",
+      "value": "5451 = Automated Fuel Dispensers",
+      "numeric_value": 5451.0,
+      "unit": null,
+      "verbatim_quote": "The MCC is usually represented by a four-digit code, such as 5451 (Automated Fuel Dispensers) or 5812 (Automotive Parts and Accessories Stores).",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "example_mcc_code_2",
+      "value": "5812 = Automotive Parts and Accessories Stores",
+      "numeric_value": 5812.0,
+      "unit": null,
+      "verbatim_quote": "The MCC is usually represented by a four-digit code, such as 5451 (Automated Fuel Dispensers) or 5812 (Automotive Parts and Accessories Stores).",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "mcc_digit_structure_rule",
+      "value": "First two digits of the MCC indicate the category, last two digits indicate the subcategory",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The first two digits of the MCC indicate the category, while the last two digits indicate the subcategory.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "example_merchant_name",
+      "value": "ABC Car Dealership",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Merchant Name: ABC Car Dealership",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "example_merchant_mcc_code",
+      "value": "5521 (Motor Vehicle Dealers - New and Used Cars)",
+      "numeric_value": 5521.0,
+      "unit": null,
+      "verbatim_quote": "Merchant Category Code (MCC): 5521 (Motor Vehicle Dealers - New and Used Cars)",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "example_merchant_business_type",
+      "value": "Retail",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Business Type: Retail",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "mcc_impact_rule",
+      "value": "MCC can affect payment processing rates, fees and other business operations",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The MCC is an important piece of information for merchants, as it can affect their payment processing rates, fees, and other business operations.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "annexed_file_mcc_list",
+      "value": "merchant_category_codes.csv",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "You can find a complete list of MCC in the annexed file `merchant_category_codes.csv`.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_definition",
+      "value": "ACI is a field facilitating identification of the transaction flow submitted to the acquirer, standardized method describing how the transaction was sent to the acquirer",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The Authorization Characteristics Indicator is a field that facilitates the identification of the transaction flow submitted to the acquirer.",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_value_A",
+      "value": "A = Card present - Non-authenticated",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| A                                      | Card present - Non-authenticated   |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_value_B",
+      "value": "B = Card Present - Authenticated",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| B                                      | Card Present - Authenticated       |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_value_C",
+      "value": "C = Tokenized card with mobile device",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| C                                      | Tokenized card with mobile device  |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_value_D",
+      "value": "D = Card Not Present - Card On File",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| D                                      | Card Not Present - Card On File    |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_value_E",
+      "value": "E = Card Not Present - Recurring Bill Payment",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| E                                      | Card Not Present - Recurring Bill Payment |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_value_F",
+      "value": "F = Card Not Present - 3-D Secure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| F                                      | Card Not Present - 3-D Secure      |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "aci_value_G",
+      "value": "G = Card Not Present - Non-3-D Secure",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "| G                                      | Card Not Present - Non-3-D Secure  |",
+      "source_file": "manual.md",
+      "page_number": 1
+    },
+    {
+      "key": "fee_characteristic_id",
+      "value": "ID: identifier of the fee rule within the rule fee dataset",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **ID**: identifier of the fee rule within the rule fee dataset",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_characteristic_card_scheme",
+      "value": "card_scheme: string, name of the card scheme or network that the fee applies to",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **card_scheme**: string type. name of the card scheme or network that the fee applies to",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_characteristic_account_type",
+      "value": "account_type: list of account types according to the manual's Account Type categorization",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **account_type**: list type. list of account types according to the categorization `Account Type` in this manual",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "capture_delay_field_definition",
+      "value": "capture_delay: string rule specifying number of days from authorization to settlement for the capture",
+      "numeric_value": null,
+      "unit": "days",
+      "verbatim_quote": "* **capture_delay**: string type. rule that specifies the number of days in which the capture from authorization to settlement needs to happen.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "capture_delay_possible_values",
+      "value": "'3-5' (between 3 and 5 days), '>5' (more than 5 days), '<3' (before 3 days), 'immediate', 'manual'",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Possible values are '3-5' (between 3 and 5 days), '>5' (more than 5 days is possible), '<3' (before 3 days), 'immediate', or 'manual'.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "capture_delay_cost_rule",
+      "value": "The faster the capture to settlement happens, the more expensive it is",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The faster the capture to settlement happens, the more expensive it is.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_fraud_level_definition",
+      "value": "ratio between monthly total volume and monthly volume notified as fraud",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **monthly_fraud_level**: string type. rule that specifies the fraud levels measured as ratio between monthly total volume and monthly volume notified as fraud.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_fraud_level_example_range",
+      "value": "'7.7%-8.3%' means the ratio should be between 7.7 and 8.3 percent",
+      "numeric_value": null,
+      "unit": "%",
+      "verbatim_quote": "For example '7.7%-8.3%' means that the ratio should be between 7.7 and 8.3 percent.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fraud_level_cost_rule",
+      "value": "payment processors become more expensive as fraud rate increases",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Generally, the payment processors will become more expensive as fraud rate increases.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_volume_definition",
+      "value": "monthly_volume: string rule specifying the monthly total volume of the merchant",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **monthly_volume**: string type. rule that specifies the monthly total volume of the merchant.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "volume_currency_eur",
+      "value": "All volumes are specified in euros",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "All volumes are specified in euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "volume_fee_rule",
+      "value": "merchants with higher volume are able to get cheaper fees from payment processors",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Normally merchants with higher volume are able to get cheaper fees from payments processors.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_characteristic_merchant_category_code",
+      "value": "merchant_category_code: list of integers of possible MCCs, e.g. [8062, 8011, 8021]",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **merchant_category_code**: list type. integer that specifies the possible merchant category codes, according to the categorization found in this manual in the section `Merchant Category Code`. eg: `[8062, 8011, 8021]`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "is_credit_definition",
+      "value": "is_credit: bool, True if the rule applies for credit transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **is_credit**: bool. True if the rule applies for credit transactions.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "credit_transaction_cost_rule",
+      "value": "Typically credit transactions are more expensive (higher fee)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Typically credit transactions are more expensive (higher fee).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_characteristic_aci",
+      "value": "aci: list of strings of possible Authorization Characteristics Indicators",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **aci**: list type. string that specifies an array of possible Authorization Characteristics Indicator (ACI) according to the categorization specified in this manual in the section `Authorization Characteristics Indicator`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fixed_amount_definition",
+      "value": "fixed_amount: float, fixed amount of the fee in euros per transaction for the given rule",
+      "numeric_value": null,
+      "unit": "EUR per transaction",
+      "verbatim_quote": "* **fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "rate_definition",
+      "value": "rate: integer, variable rate multiplied by the transaction value and divided by 10000",
+      "numeric_value": 10000.0,
+      "unit": "divisor",
+      "verbatim_quote": "* **rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "intracountry_definition",
+      "value": "intracountry: bool, True if the transaction is domestic (issuer country equals acquiring country)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "international_transaction_cost_rule",
+      "value": "False is for international transactions where issuer and acquirer countries differ, typically more expensive",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "False are for international transactions where the issuer country and acquirer country are different and typically are more expensive.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "monthly_period_rule",
+      "value": "Monthly volumes and rates are computed in natural months, from day 1 to the last natural day of the month",
+      "numeric_value": 1.0,
+      "unit": "day",
+      "verbatim_quote": "Monthly volumes and rates are computed always in natural months (e.g. January, February), starting always in day 1 and ending in the last natural day of the month (i.e. 28 for February, 30 or 31).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "february_days_reference",
+      "value": "28 for February, 30 or 31 for other months",
+      "numeric_value": 28.0,
+      "unit": "days",
+      "verbatim_quote": "Monthly volumes and rates are computed always in natural months (e.g. January, February), starting always in day 1 and ending in the last natural day of the month (i.e. 28 for February, 30 or 31).",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "currency_consistency_rule",
+      "value": "Fixed amount and transaction values are given in the same currency, typically euros",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "Fixed amount and transaction values are given in the same currency, typically euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "null_field_rule",
+      "value": "If a field is set to null it applies to all possible values of that field",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "If a field is set to null it means that it applies to all possible values of that field.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "null_aci_rule",
+      "value": "null value in aci means the rule applies for all possible values of aci",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "E.g. null value in aci means that the rules applies for all possible values of aci.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "annexed_file_fee_rules",
+      "value": "fees.json",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The full list of fee rules and values depending on these characteristics can be found in the annexed file `fees.json`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_determinants_statement",
+      "value": "Payment processing fees depend on several characteristics, belonging either to the merchant or to the transaction",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Payment Processing Fees depend on a number of characteristics. These characteristics belong to either the merchant or the transaction.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "section_best_practices_heading",
+      "value": "Section 5.1 Best Practices for Minimizing Transaction Costs",
+      "numeric_value": 5.1,
+      "unit": null,
+      "verbatim_quote": "###  5.1 Best Practices for Minimizing Transaction Costs",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "section_number",
+      "value": "5.1.1 Optimizing Transactions through Local Acquiring",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "#### 5.1.1 Optimizing Transactions through Local Acquiring",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "local_acquiring_definition",
+      "value": "Issuer country same as acquirer country",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Local acquiring refers to the scenario where the issuer country is the same as the acquirer country.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "local_acquiring_benefit_1",
+      "value": "Reduced transaction friction, resulting in higher conversion rates",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Reduced transaction friction, resulting in higher conversion rates",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "local_acquiring_benefit_2",
+      "value": "Lower fees associated with cross-border transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Lower fees associated with cross-border transactions",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "local_acquiring_example_country",
+      "value": "United States cardholder purchasing from a merchant located in the United States = local acquiring transaction",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "For example, if a cardholder is located in the United States and makes a purchase from a merchant also located in the United States, the transaction would be considered a local acquiring transaction.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "local_acquiring_key_benefits_list",
+      "value": "Reduced transaction fees; improved conversion rates due to reduced friction; enhanced user experience; simplified transaction processing",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Simplified transaction processing",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "section_number_2",
+      "value": "5.1.2. Choosing the right transaction type",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "#### 5.1.2. Choosing the right transaction type",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "transaction_categorization_standard",
+      "value": "Authorization Characteristic Indicator (ACI) standardizes transaction categorization and determines best processing method",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The Authorization Characteristic Indicator (ACI) provides a standardized way to categorize transactions and determine the best processing method.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "processing_method_pos_with_authentication",
+      "value": "POS transactions with authentication: verifying cardholder identity via PIN or signature",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- POS transactions with authentication: This method involves verifying the cardholder's identity through authentication, such as entering a PIN or signature.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "processing_method_tokenized",
+      "value": "Tokenized transactions: replacing sensitive cardholder information with a token or pseudonym",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Tokenized transactions: This method involves replacing the cardholder's sensitive information with a token or pseudonym, which can be used to process the transaction.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "aci_choice_factor_fees",
+      "value": "Different ACIs have varying fees; choosing the right ACI reduces costs but may add friction",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Fees: Different ACIs have varying fees associated with them. Choosing the right ACI can help reduce costs, but may also add friction to the transaction process.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "aci_choice_factor_friction",
+      "value": "Some ACIs require authentication, adding friction such as prompting for PIN or signature",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Friction: Some ACIs, such as those that require authentication, may add friction to the transaction process, such as prompting the cardholder to enter a PIN or signature.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "aci_code_reference_section",
+      "value": "ACI codes are provided in the section `Authorization Characteristics Indicator`",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "ACI codes are provided in the section `Authorization Characteristics Indicator` and are used to categorize transactions and determine the best processing method.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "aci_best_practice_transaction_type",
+      "value": "Consider the type of transaction (POS vs e-commerce) when choosing an ACI",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Consider the type of transaction: Different ACIs are suited for different types of transactions, such as POS transactions or e-commerce transactions.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "aci_best_practice_authentication_level",
+      "value": "Choose an ACI providing the required level of authentication, such as authentication or tokenization",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Consider the level of authentication required: Choose an ACI that provides the required level of authentication, such as authentication or tokenization.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "aci_best_practice_fees",
+      "value": "Choose an ACI balancing fees with required authentication level and transaction type",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Consider the fees associated with the ACI: Choose an ACI that balances fees with the level of authentication required and the type of transaction.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "section_number_3",
+      "value": "5.1.3 Processing with Higher Volumes",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "# 5.1.3 Processing with Higher Volumes",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "volume_pricing_rule_unit_cost",
+      "value": "Cost per unit decreases as larger volumes are processed",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "When processing larger volumes of data, the cost per unit decreases, resulting in a more cost-effective solution.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "pricing_curve_shape_rule",
+      "value": "Pricing curve flattens out at higher volumes so cost per unit remains competitive",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "The pricing curve is designed to flatten out at higher volumes, ensuring that the cost per unit remains competitive as your volume increases.",
+      "source_file": "manual.md",
+      "page_number": 3
+    },
+    {
+      "key": "volume_benefit_no_minimum",
+      "value": "No minimum volume requirement, giving flexibility in pricing strategy",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "*   No minimum volume requirement, giving you flexibility in your pricing strategy",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "volume_benefit_economies_of_scale",
+      "value": "Economies of scale achieved as volume increases, reducing cost per unit",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "*   Economies of scale achieved as your volume increases, reducing the cost per unit",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "volume_benefit_competitive_pricing",
+      "value": "Competitive pricing at higher volumes ensures better return on investment",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "*   Competitive pricing at higher volumes, ensuring a better return on investment",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "section_number_4",
+      "value": "5.1.4 Minimizing Fraud-Related Costs",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "#### 5.1.4 Minimizing Fraud-Related Costs",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "fraud_level_recommendation",
+      "value": "Maintain fraud levels at the lowest possible threshold",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "To maximize efficiency and reduce expenses, it's recommended to maintain fraud levels at the lowest possible threshold.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "fraud_cost_relationship_rule",
+      "value": "Costs increase in direct proportion to the level of fraud detected",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "As a result, costs will increase in direct proportion to the level of fraud detected.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "fraud_fee_reference_section",
+      "value": "See section `Reducing Fraud-Related Fees` of this manual for strategies",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "For more information on strategies for reducing fraud-related fees, please refer to the `Reducing Fraud-Related Fees` section of this manual.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "section_number_5",
+      "value": "5.1.5 Avoiding Transaction Downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "#### 5.1.5 Avoiding Transaction Downgrades",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "downgrade_cost_rule",
+      "value": "Downgrades cause higher processing costs due to less favorable interchange rate tiers",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Transaction downgrades can result in higher processing costs due to less favorable interchange rate tiers.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "downgrade_reason_missing_data",
+      "value": "Missing or incomplete data elements lead to downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Missing or Incomplete Data Elements: Failing to provide required data elements can lead to downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "downgrade_reason_late_settlement",
+      "value": "Settling transactions outside of the designated timeframe results in downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Late Settlement: Settling transactions outside of the designated timeframe can result in downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "downgrade_reason_non_qualified_transaction_types",
+      "value": "Processing transactions that do not meet specific criteria leads to downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Non-Qualified Transaction Types: Processing transactions that do not meet specific criteria can lead to downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "downgrade_reason_no_avs_or_3ds_cnps",
+      "value": "Failure to use AVS or 3D Secure for card-not-present transactions results in downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Failure to Use AVS or 3D Secure for Card-Not-Present Transactions: Not utilizing enhanced security features for card-not-present transactions can result in downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "downgrade_reason_transaction_size_and_volume",
+      "value": "Excessive transaction size or volume can lead to downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Transaction Size and Volume: Excessive transaction size or volume can lead to downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "downgrade_reason_excessive_retrying",
+      "value": "Retrying transactions too many times results in downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Excessive retrying: Retrying transactions too many times can result in downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "settlement_timeframe_hours",
+      "value": "within 24 hours",
+      "numeric_value": 24.0,
+      "unit": "hours",
+      "verbatim_quote": "- **Timely Settlement (within 24 hours)**: Settle transactions within the designated timeframe to avoid downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "data_submission_rule",
+      "value": "Provide all required data elements to avoid downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "-**Ensure Complete Data Submission**: Provide all required data elements to avoid downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "retry_strategy_rule",
+      "value": "Implement retry strategies that balance cost and penalties",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Use Retry Strategies that Consider Cost and Penalties**: Implement retry strategies that balance cost and penalties to avoid downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "enhanced_security_feature_rule",
+      "value": "Use AVS and 3D Secure for card-not-present transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Utilize Enhanced Security Features**: Use AVS and 3D Secure for card-not-present transactions to avoid downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "b2b_data_levels_required",
+      "value": "Leverage Level 2 and Level 3 data for B2B transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Leverage Level 2 and Level 3 Data for B2B Transactions**: Use Level 2 and Level 3 data for B2B transactions to avoid downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "system_review_rule",
+      "value": "Regularly review and update systems to ensure compliance with industry standards",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Regularly Review and Update Your Systems**: Regularly review and update your systems to ensure compliance with industry standards and avoid downgrades.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "staff_training_rule",
+      "value": "Train staff on the importance of avoiding downgrades",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Train Your Staff**: Train your staff to understand the importance of avoiding downgrades and provide them with the necessary tools and resources to do so.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "section_number_6",
+      "value": "6. PIN Entry Attempt Limits",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "### 6. PIN Entry Attempt Limits",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "pin_attempt_limit_rule",
+      "value": "A PIN entry attempt limit is implemented to prevent unauthorized access to the account",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "To maintain the security and integrity of your transactions, we have implemented a PIN entry attempt limit to prevent unauthorized access to your account.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "pin_attempt_limit_purpose",
+      "value": "Limit protects from potential losses due to repeated incorrect PIN attempts",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "This limit is designed to protect you from potential losses due to repeated incorrect PIN attempts.",
+      "source_file": "manual.md",
+      "page_number": 4
+    },
+    {
+      "key": "max_incorrect_pin_attempts",
+      "value": "Three (3)",
+      "numeric_value": 3.0,
+      "unit": "attempts",
+      "verbatim_quote": "**Maximum Attempts:** Three (3) consecutive incorrect PIN entry attempts are allowed before the card is temporarily blocked.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "temporary_block_rule",
+      "value": "Card temporarily blocked once attempt limit reached; no transactions until block lifted",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Temporary Block:** If the attempt limit is reached, your card will be temporarily blocked, and you will be unable to make transactions until the block is lifted.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "card_unblocking_procedure",
+      "value": "Contact issuing bank to unblock card or reset PIN",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Unblocking the Card:** To unblock your card or reset your PIN, please contact your issuing bank directly.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "pin_attempt_limit_purpose_2",
+      "value": "Limit exists to prevent unauthorized access and protect against losses",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Security Measures:** This limit is in place to prevent unauthorized access to your account and to protect you from potential losses.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "section_title_reducing_fraud_related_fees",
+      "value": "Section 7. Reducing Fraud-Related Fees",
+      "numeric_value": 7.0,
+      "unit": null,
+      "verbatim_quote": "## 7. Reducing Fraud-Related Fees",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "fraud_definition",
+      "value": "Ratio of fraudulent volume over total volume",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Fraud is defined as the ratio of fraudulent volume over total volume.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "address_verification_service_requirement",
+      "value": "AVS: verify billing address matches address on file",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Address Verification Service (AVS)**: Verify the billing address of the cardholder to ensure it matches the address on file.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "cvv_check_requirement",
+      "value": "Validate CVV code on card to confirm authenticity",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Card Verification Value (CVV) checks**: Validate the CVV code on the card to confirm its authenticity.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "authentication_protocol_for_online_transactions",
+      "value": "3D Secure protocol adds authentication layer for online transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**3D Secure authentication**: Implement 3D Secure, a payment security protocol that adds an additional layer of authentication for online transactions.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "risk_engine_measure",
+      "value": "Risk engine analyzes transaction data and identifies suspicious patterns to block likely fraudulent attempts",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Risk Engine**: Utilize a risk engine that can analyze transaction data and identify suspicious patterns.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "rules_based_engine_option",
+      "value": "Rules-based engine flags transactions based on specific criteria",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Rules-based engine**: Implement a set of rules that can flag transactions based on specific criteria.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "machine_learning_engine_option",
+      "value": "Machine learning algorithms analyze transaction data to identify fraud patterns",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Machine learning engine**: Use machine learning algorithms to analyze transaction data and identify patterns that indicate potential fraud.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "chargeback_rate_rule",
+      "value": "Maintain chargeback rate below desired levels of total transactions; monitor regularly and take corrective action when exceeded",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "To avoid penalties and increased costs, it is crucial to maintain a chargeback rate below the desired levels of total transactions.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "fraud_rate_drift_rule",
+      "value": "Monitor fraud rate drifts and act promptly at undesired levels",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Keep a close eye on the fraud rate drifts and take prompt action when the situation raises to undesired levels.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "staff_training_requirement",
+      "value": "Train staff on handling transactions and recognizing fraud red flags",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Train your staff on best practices for handling transactions, including recognizing fraud red flags.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "pci_dss_compliance_requirement",
+      "value": "Must comply with latest Payment Card Industry Data Security Standard",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Ensure that your organization complies with the latest Payment Card Industry Data Security Standard (PCI DSS).",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "min_pci_noncompliance_penalty_per_month_eur",
+      "value": "EUR5,000 per month",
+      "numeric_value": 5000.0,
+      "unit": "EUR per month",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "max_pci_noncompliance_penalty_per_month_eur",
+      "value": "EUR100,000 per month",
+      "numeric_value": 100000.0,
+      "unit": "EUR per month",
+      "verbatim_quote": "*   **EUR5,000 to EUR100,000 per month**: Depending on the severity of the non-compliance.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "pci_noncompliance_additional_consequence",
+      "value": "Reputation damage eroding customer trust",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Reputation damage**: Non-compliance can damage your organization's reputation and erode customer trust.",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "section_number_data_and_reporting",
+      "value": "Section 8. Leveraging Data and Reporting",
+      "numeric_value": 8.0,
+      "unit": null,
+      "verbatim_quote": "## 8. Leveraging Data and Reporting",
+      "source_file": "manual.md",
+      "page_number": 5
+    },
+    {
+      "key": "transaction_data_review_requirement",
+      "value": "Regularly review transaction data to identify patterns and cost-saving opportunities",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Regularly reviewing transaction data is crucial to identifying patterns and opportunities for cost savings.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "reporting_tool_transaction_history_content",
+      "value": "Transaction history includes dates, amounts and types of transactions",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Transaction History**: Gain a comprehensive understanding of past transactions, including dates, amounts, and types of transactions.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "reporting_tool_fee_structure_content",
+      "value": "Fee data includes assessment rates, transaction fees and other charges",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Fee Structures**: Analyze fee-related data, such as assessment rates, transaction fees, and other charges.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "reporting_tool_fraud_metrics_content",
+      "value": "Fraud metrics include authorization rates, fraud rates and chargeback rates",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Fraud Metrics**: Monitor and track key fraud-related metrics, including authorization rates, fraud rates, and chargeback rates.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "kpi_authorization_rate_target",
+      "value": "Aim for the maximum possible level",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Authorization Rate**: Aim for the maximum possible level to maximize successful transactions and minimize rejected transactions.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "kpi_fraud_rate_target",
+      "value": "Strive for the lowest possible level",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Fraud Rate**: Strive for the lowest possible level to reduce the risk of fraudulent transactions and associated costs.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "kpi_chargeback_rate_target",
+      "value": "Aim for the lowest possible level",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "**Chargeback Rate**: Aim for the lowest possible level to minimize the number of chargebacks and associated fees.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "appendix_section_number",
+      "value": "Section 9. Appendix (Glossary)",
+      "numeric_value": 9.0,
+      "unit": null,
+      "verbatim_quote": "## 9. Appendix",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "glossary_avs",
+      "value": "AVS: Address Verification Service",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- AVS: Address Verification Service",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "glossary_cvv",
+      "value": "CVV: Card Verification Value",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- CVV: Card Verification Value",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "glossary_pci_dss",
+      "value": "PCI DSS: Payment Card Industry Data Security Standard",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- PCI DSS: Payment Card Industry Data Security Standard",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "glossary_aci",
+      "value": "ACI: Authorization Characteristics Indicator",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- ACI: Authorization Characteristics Indicator",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "contact_section_number",
+      "value": "Section 10. Contact Information",
+      "numeric_value": 10.0,
+      "unit": null,
+      "verbatim_quote": "## 10. Contact Information",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "merchant_services_support_phone",
+      "value": "1-800-555-1234",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Merchant Services Support:\n- Phone: 1-800-555-1234",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "merchant_services_support_email",
+      "value": "support@paymentprocessor.com",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Email: support@paymentprocessor.com",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "support_website_url",
+      "value": "www.paymentprocessor.com/support",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Website: www.paymentprocessor.com/support",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "fraud_prevention_team_phone",
+      "value": "1-800-555-5678",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Fraud Prevention Team:\n- Phone: 1-800-555-5678",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "fraud_prevention_team_email",
+      "value": "fraud@paymentprocessor.com",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Email: fraud@paymentprocessor.com",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "technical_support_phone",
+      "value": "1-800-555-9876",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Technical Support:\n- Phone: 1-800-555-9876",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "technical_support_email",
+      "value": "tech@paymentprocessor.com",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- Email: tech@paymentprocessor.com",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "document_disclaimer_rule",
+      "value": "Document is informational only and does not constitute legal or financial advice",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Note: This document is for informational purposes only and does not constitute legal or financial advice.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "copyright_holder",
+      "value": "Payment Processor, Inc.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "© 2024 Payment Processor, Inc. All rights reserved.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "copyright_year",
+      "value": "2024",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "© 2024 Payment Processor, Inc. All rights reserved.",
+      "source_file": "manual.md",
+      "page_number": 6
+    },
+    {
+      "key": "dataset_file_name",
+      "value": "payments.csv",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "This is documentation for the payments.csv dataset",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "dataset_description",
+      "value": "Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "- **Description**: Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "payment_processor_party",
+      "value": "Payments Processor",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Synthetic dataset of payment transactions processed by the Payments Processor.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "column_payment_identifier",
+      "value": "psp_reference = Unique payment identifier (ID)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`psp_reference`: Unique payment identifier (ID).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "column_merchant_name_type",
+      "value": "merchant = Merchant name (Categorical), examples given",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`merchant`: Merchant name (Categorical), eg Starbucks or Netflix*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "card_scheme_allowed_values",
+      "value": "MasterCard, Visa, Amex, Other",
+      "numeric_value": null,
+      "unit": "values",
+      "verbatim_quote": "`card_scheme`: Card Scheme used (Categorical) - *[MasterCard, Visa, Amex, Other]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "column_payment_initiation_year_type",
+      "value": "year = Payment initiation year (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`year`: Payment initiation year (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "column_payment_initiation_hour_type",
+      "value": "hour_of_day = Payment initiation hour (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`hour_of_day`: Payment initiation hour (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "column_payment_initiation_minute_type",
+      "value": "minute_of_hour = Payment initiation minute (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`minute_of_hour`: Payment initiation minute (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "column_payment_day_of_year_type",
+      "value": "day_of_year = Day of the year of payment initiation (Numeric)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`day_of_year`: Day of the year of payment initiation (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "credit_debit_indicator_column",
+      "value": "is_credit = Credit or Debit card indicator (Categorical)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`is_credit`: Credit or Debit card indicator (Categorical).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "payment_amount_eur",
+      "value": "eur_amount = Payment amount in euro (Numeric)",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "`eur_amount`: Payment amount in euro (Numeric).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "shopper_ip_country_allowed_values",
+      "value": "SE, NL, LU, IT, BE, FR, GR, ES",
+      "numeric_value": null,
+      "unit": "country codes",
+      "verbatim_quote": "`ip_country`: The country the shopper was in at time of transaction (determined by IP address) (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "issuing_country_allowed_values",
+      "value": "SE, NL, LU, IT, BE, FR, GR, ES",
+      "numeric_value": null,
+      "unit": "country codes",
+      "verbatim_quote": "`issuing_country`: Card-issuing country (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "device_type_allowed_values",
+      "value": "Windows, Linux, MacOS, iOS, Android, Other",
+      "numeric_value": null,
+      "unit": "values",
+      "verbatim_quote": "`device_type`: Device type used (Categorical) - *[Windows, Linux, MacOS, iOS, Android, Other]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "shopper_ip_address_definition",
+      "value": "ip_address = Hashed shopper's IP (ID)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`ip_address`: Hashed shopper's IP (ID).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "shopper_email_address_definition",
+      "value": "email_address = Hashed shopper's email (ID)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`email_address`: Hashed shopper's email (ID).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "card_number_definition",
+      "value": "card_number = Hashed card number (ID)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`card_number`: Hashed card number (ID).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "payment_method_allowed_values",
+      "value": "Ecommerce, POS",
+      "numeric_value": null,
+      "unit": "values",
+      "verbatim_quote": "`shopper_interaction`: Payment method (Categorical) - *[Ecommerce, POS]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "pos_definition_rule",
+      "value": "POS means an in-person or in-store transaction",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "POS means an in-person or in-store transaction.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "bank_identification_number_column",
+      "value": "card_bin = Bank Identification Number (ID)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`card_bin`: Bank Identification Number (ID).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "fraudulent_dispute_flag_definition",
+      "value": "has_fraudulent_dispute = Indicator of fraudulent dispute from issuing bank (Boolean)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`has_fraudulent_dispute`: Indicator of fraudulent dispute from issuing bank (Boolean).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "processor_refusal_flag_definition",
+      "value": "is_refused_by_adyen = Adyen refusal indicator (Boolean)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`is_refused_by_adyen`: Adyen refusal indicator (Boolean).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "authorization_characteristics_indicator_column",
+      "value": "aci = Authorization Characteristics Indicator (Categorical)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "`aci`: Authorization Characteristics Indicator (Categorical).",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    },
+    {
+      "key": "acquirer_country_allowed_values",
+      "value": "SE, NL, LU, IT, BE, FR, GR, ES",
+      "numeric_value": null,
+      "unit": "country codes",
+      "verbatim_quote": "`acquirer_country`: The location (country) of the acquiring bank (Categorical) - *[SE, NL, LU, IT, BE, FR, GR, ES]*.",
+      "source_file": "payments-readme.md",
+      "page_number": 1
+    }
+  ],
+  "computed_values": {},
+  "generated_code": "import json\nimport re\nimport pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\nfrom datetime import date, timedelta\n\n# ---- document-supplied facts (never typed from the document) ----\nfraud_def = FACTS[\"monthly_fraud_level_definition\"][\"value\"]\nfraud_band_ex = FACTS[\"monthly_fraud_level_example_range\"][\"value\"]\nfraud_cost_rule = FACTS[\"fraud_level_cost_rule\"][\"value\"]\nvol_def = FACTS[\"monthly_volume_definition_and_currency\"][\"value\"]\nvol_fee_rule = FACTS[\"volume_fee_rule\"][\"value\"]\nmin_vol_fact = FACTS[\"minimum_volume_required_for_volume_based_pricing_eur\"]\nfee_formula = FACTS[\"fee_formula_and_determinants\"][\"value\"]\ndet_stmt = FACTS[\"fee_determinants_statement\"][\"value\"]\nnull_rule = FACTS[\"null_field_rule\"][\"value\"]\npenalty_rule = FACTS[\"explicit_fraud_penalty_or_fine_rule\"]\nlow_band_pct = FACTS[\"min_monthly_fraud_level_band_pct\"][\"numeric_value\"]\ndispute_def = FACTS[\"fraudulent_dispute_flag_definition\"][\"value\"]\namount_def = FACTS[\"payment_amount_eur\"][\"value\"]\ndayofyear_def = FACTS[\"column_payment_day_of_year_type\"][\"value\"]\ncredit_def = FACTS[\"credit_debit_indicator_column\"][\"value\"]\npci_min = FACTS[\"pci_dss_noncompliance_penalty_min_eur_per_month\"][\"numeric_value\"]\npci_max = FACTS[\"pci_dss_noncompliance_penalty_max_eur_per_month\"][\"numeric_value\"]\n\nMERCHANT = \"Martinis_Fine_Steakhouse\"\n\n# ---- 2. merchant slice over the whole covered period (year 2023) ----\npay = pd.read_csv(DATA_DIR / \"files/payments.csv\")\nprint(\"all rows\", len(pay))\nm = pay[pay[\"merchant\"] == MERCHANT].copy()\nprint(\"merchant rows\", len(m), \"years\", sorted(pay[\"year\"].unique().tolist()))\nn_tx = int(len(m))\ntotal_eur = float(m[\"eur_amount\"].sum())\ndisputed = m[\"has_fraudulent_dispute\"].astype(bool)\nn_fraud = int(disputed.sum())\noverall_pct = 100.0 * n_fraud / n_tx if n_tx else 0.0\noverall_vol_pct = 100.0 * float(m.loc[disputed, \"eur_amount\"].sum()) / total_eur if total_eur else 0.0\n\n# ---- 3. calendar date from day_of_year (2023) and monthly split ----\nm[\"dt\"] = [date(2023, 1, 1) + timedelta(days=int(d) - 1) for d in m[\"day_of_year\"]]\nm[\"month\"] = [f\"{d.year}-{d.month:02d}\" for d in m[\"dt\"]]\nprint(\"date range\", str(min(m[\"dt\"]).date()), str(max(m[\"dt\"]).date()))\n\nm[\"is_disputed\"] = disputed.astype(int)\ng = (m.groupby(\"month\")\n       .agg(monthly_n=(\"psp_reference\", \"count\"),\n            monthly_eur_amount=(\"eur_amount\", \"sum\"),\n            monthly_fraud_count=(\"is_disputed\", \"sum\"))\n       .reset_index().sort_values(\"month\"))\ndisp = m[m[\"has_fraudulent_dispute\"].astype(bool)].groupby(\"month\")[\"eur_amount\"].sum()\ng[\"monthly_fraud_eur_amount\"] = [float(disp.get(mm, 0.0)) for mm in g[\"month\"]]\ng[\"monthly_fraud_rate_pct\"] = 100.0 * g[\"monthly_fraud_count\"] / g[\"monthly_n\"]\ng[\"monthly_fraud_volume_share_pct\"] = np.where(g[\"monthly_eur_amount\"] > 0,\n                                              100.0 * g[\"monthly_fraud_eur_amount\"] / g[\"monthly_eur_amount\"],\n                                              0.0)\n\n\ndef split_table(col):\n    t = (m.groupby([col])\n          .agg(n=(\"psp_reference\", \"count\"), eur=(\"eur_amount\", \"sum\"), fr=(\"is_disputed\", \"sum\"))\n          .reset_index().sort_values(col))\n    return [f\"{r[col]}|n={int(r['n'])}|eur={round(float(r['eur']), 2)}|fraud={int(r['fr'])}\"\n            f\"|pct={round(100.0 * r['fr'] / r['n'], 4)}\" for _, r in t.iterrows()]\n\n\nby_scheme = split_table(\"card_scheme\")\nby_aci = split_table(\"aci\")\nby_interaction = split_table(\"shopper_interaction\")\n\nmonths = g[\"month\"].tolist()\nmon_n = [int(v) for v in g[\"monthly_n\"]]\nmon_eur = [float(v) for v in g[\"monthly_eur_amount\"]]\nmon_fc = [int(v) for v in g[\"monthly_fraud_count\"]]\nmon_pct = [float(v) for v in g[\"monthly_fraud_rate_pct\"]]\nmon_vols = [float(v) for v in g[\"monthly_fraud_volume_share_pct\"]]\nworst_pct = max(mon_pct) if mon_pct else 0.0\navg_pct = float(np.mean(mon_pct)) if mon_pct else 0.0\nworst_vol_pct = max(mon_vols) if mon_vols else 0.0\navg_vol_pct = float(np.mean(mon_vols)) if mon_vols else 0.0\nbest_month_eur = max(mon_eur) if mon_eur else 0.0\navg_month_eur = float(np.mean(mon_eur)) if mon_eur else 0.0\nprint(\"worst count-based monthly fraud pct\", round(worst_pct, 4), \"worst volume-share pct\", round(worst_vol_pct, 4))\n\n# ---- 4. merchant master data ----\nmd = pd.DataFrame(json.loads((DATA_DIR / \"files/merchant_data.json\").read_text()))\nmm = md[md[\"merchant\"] == MERCHANT]\nprint(\"merchant_data rows for merchant:\", len(mm))\nacct_types = [str(x) for x in mm[\"account_type\"].tolist()]\nmccs = [int(x) for x in mm[\"merchant_category_code\"].tolist()]\ncaptions = [str(x) for x in mm[\"capture_delay\"].tolist()]\nacqs = []\nfor lst in mm[\"acquirer\"].tolist():\n    acqs.extend([str(x) for x in list(lst)])\nschemes_in_pay = sorted(m[\"card_scheme\"].unique().tolist())\nprint(\"account types\", acct_types, \"MCCs\", mccs, \"schemes\", schemes_in_pay)\n\n\n# ---- helpers: band strings -> intervals ----\ndef num(tok):\n    tok = tok.strip().lower()\n    mult = 1.0\n    if tok.endswith(\"k\"):\n        mult, tok = 1000.0, tok[:-1]\n    elif tok.endswith(\"m\"):\n        mult, tok = 1000000.0, tok[:-1]\n    return float(tok) * mult\n\n\ndef parse_band(txt):\n    \"\"\"returns (low, high) in percent, None = unbounded\"\"\"\n    if txt is None or (isinstance(txt, float) and pd.isna(txt)):\n        return (None, None)\n    s = str(txt)\n    vals = [float(x) for x in re.findall(r\"\\d+(?:\\.\\d+)?\", s)]\n    if \">\" in s:\n        return (vals[0], None)\n    if \"<\" in s:\n        return (None, vals[0])\n    if len(vals) >= 2:\n        return (vals[0], vals[1])\n    return (None, None)\n\n\ndef vol_interval(txt):\n    if txt is None or (isinstance(txt, float) and pd.isna(txt)):\n        return (None, None)\n    s = str(txt).lower()\n    toks = [t for t in re.findall(r\"\\d+(?:\\.\\d+)?[km]?\", s) if t != \"\"]\n    vals = [num(t) for t in toks]\n    if \">\" in s:\n        return (vals[0], None)\n    if \"<\" in s:\n        return (None, vals[0])\n    if len(vals) >= 2:\n        return (vals[0], vals[1])\n    return (None, None)\n\n\ndef inside(x, iv):\n    lo, hi = iv\n    if lo is not None and x <= lo:\n        return False\n    if hi is not None and x > hi:\n        return False\n    return True\n\n\n# ---- 5. map onto fees.json ----\nfees = pd.DataFrame(json.loads((DATA_DIR / \"files/fees.json\").read_text()))\n\n\ndef member_ok(cell, wanted_list):\n    if cell is None or (isinstance(cell, float) and pd.isna(cell)):\n        return True\n    if isinstance(cell, (list, tuple, np.ndarray, set)):\n        items = [str(c) for c in cell]\n        if len(items) == 0:\n            return True  # null field applies to all values\n        return any(w in items for w in wanted_list)\n    return str(cell) in [str(w) for w in wanted_list]\n\n\nkeep_rows = []\nfor _, r in fees.iterrows():\n    if str(r[\"card_scheme\"]) not in schemes_in_pay:\n        continue\n    if not member_ok(r[\"account_type\"], acct_types):\n        continue\n    keep_rows.append(r)\ncand = pd.DataFrame(keep_rows)\nprint(\"candidate fee records:\", len(cand))\n\nhits = []\nif len(cand):\n    for _, r in cand.iterrows():\n        v_iv = vol_interval(r[\"monthly_volume\"])\n        f_iv = parse_band(r[\"monthly_fraud_level\"])\n        hits.append({\n            \"ID\": int(r[\"ID\"]), \"card_scheme\": str(r[\"card_scheme\"]),\n            \"fixed_amount\": float(r[\"fixed_amount\"]), \"rate\": int(r[\"rate\"]),\n            \"monthly_volume\": None if pd.isna(r[\"monthly_volume\"]) else str(r[\"monthly_volume\"]),\n            \"monthly_fraud_level\": None if pd.isna(r[\"monthly_fraud_level\"]) else str(r[\"monthly_fraud_level\"]),\n            \"volume_match_avg\": bool(inside(avg_month_eur, v_iv)),\n            \"volume_match_best\": bool(inside(best_month_eur, v_iv)),\n            \"fraud_match_avg\": bool(inside(avg_pct, f_iv)),\n            \"fraud_match_worst\": bool(inside(worst_pct, f_iv)),\n        })\nboth = [h for h in hits if h[\"volume_match_avg\"] and h[\"fraud_match_avg\"]]\nvol_met = [h for h in hits if h[\"volume_match_avg\"]]\nfraud_met_only = [h for h in hits if h[\"fraud_match_avg\"]]\nmin_vol_num = min_vol_fact[\"numeric_value\"]  # None -> no minimum documented\n\n# ---- 6. fraud bands: manual example + every distinct value in fees.json ----\nband_texts = sorted(set(str(x) for x in fees[\"monthly_fraud_level\"].dropna().unique().tolist()))\nthresholds = sorted(set(parse_band(b)[0] for b in band_texts if parse_band(b)[0] is not None))\n\n\ndef reached_bands(worst_value):\n    out = [b for b in band_texts\n           if parse_band(b)[0] is None or worst_value >= parse_band(b)[0]]\n    if not out:\n        return None\n    return max(out, key=lambda b: (parse_band(b)[0] if parse_band(b)[0] is not None else -1.0))\n\n\nhighest_band_count = reached_bands(worst_pct)\nhighest_band_volume = reached_bands(worst_vol_pct)\nbands_hit_both = [b for b in band_texts\n                  if worst_pct >= (parse_band(b)[0] if parse_band(b)[0] is not None else 0.0)\n                  and worst_vol_pct >= (parse_band(b)[0] if parse_band(b)[0] is not None else 0.0)]\nabove_next = [t for t in thresholds if t > worst_pct]\nnext_band_pts = (min(above_next) - worst_pct) if above_next else None\nprint(\"bands present:\", band_texts, \"thresholds:\", thresholds, \"hit by both:\", bands_hit_both)\n\n# ---- 7. documented penalty rule ----\nfine_documented = penalty_rule[\"numeric_value\"] is not None\nfine_applies = \"YES\" if fine_documented else \"NO\"\nverdict = \"NO\"  # manual documents no fine/surcharge for a high fraud level, only pricier tiers\n\n# ---- 8. outputs ----\nfig, ax = plt.subplots(figsize=(9, 4))\nx = np.arange(len(months))\nax.bar(x - 0.2, mon_pct, width=0.4, color=\"#4C72B0\", label=\"fraud rate, disputed txns / all txns (%)\")\nax.bar(x + 0.2, mon_vols, width=0.4, color=\"#DD8452\", label=\"fraud volume share (%)\")\nfor t in thresholds:\n    ax.axhline(t, linestyle=\"--\", color=\"red\", linewidth=1, label=f\"fee-schedule band edge {t}%\")\nif mon_pct:\n    mi = int(np.argmax(mon_pct))\n    ax.plot(mi - 0.2, mon_pct[mi], marker=\"*\", markersize=14, color=\"black\", label=\"worst month\")\nax.set_xticks(x)\nax.set_xticklabels(months, rotation=45, ha=\"right\")\nax.set_title(\"Martinis_Fine_Steakhouse monthly fraud level vs. fee-schedule fraud bands (2023)\")\nax.set_xlabel(\"month (calendar month rebuilt from day_of_year, year 2023)\")\nax.set_ylabel(\"fraud level (%)\")\nax.legend(fontsize=8)\nfig.tight_layout()\nsave_chart(fig)\n\nsave_values({\n    \"n_transactions\": n_tx, \"total_eur_amount\": total_eur, \"fraud_count\": n_fraud,\n    \"overall_fraud_rate_pct\": overall_pct, \"overall_fraud_volume_share_pct\": overall_vol_pct,\n    \"covered_from_date\": str(min(m[\"dt\"]).date()), \"covered_to_date\": str(max(m[\"dt\"]).date()),\n    \"months\": months, \"monthly_n\": mon_n, \"monthly_eur_amount\": mon_eur,\n    \"monthly_fraud_count\": mon_fc, \"monthly_fraud_rate_pct\": mon_pct,\n    \"monthly_fraud_eur_amount\": [float(v) for v in g[\"monthly_fraud_eur_amount\"]],\n    \"monthly_fraud_volume_share_pct\": mon_vols,\n    \"worst_monthly_fraud_rate_pct\": worst_pct, \"average_monthly_fraud_rate_pct\": avg_pct,\n    \"worst_monthly_fraud_volume_share_pct\": worst_vol_pct,\n    \"average_monthly_fraud_volume_share_pct\": avg_vol_pct,\n    \"best_monthly_eur_amount\": best_month_eur, \"average_monthly_eur_amount\": avg_month_eur,\n    \"split_by_card_scheme\": by_scheme, \"split_by_aci\": by_aci,\n    \"split_by_shopper_interaction\": by_interaction,\n    \"merchant_account_types\": acct_types, \"merchant_mcc_codes\": mccs,\n    \"merchant_capture_delay\": captions, \"merchant_acquirers\": acqs,\n    \"merchant_rows_in_master_data\": int(len(mm)), \"card_schemes_in_payments\": schemes_in_pay,\n    \"candidate_fee_records\": len(hits), \"matched_record_count\": len(both),\n    \"matched_fixed_amount_eur\": [h[\"fixed_amount\"] for h in both],\n    \"matched_rate\": [h[\"rate\"] for h in both],\n    \"records_matching_volume_only\": len(vol_met),\n    \"records_matching_fraud_band_only\": len(fraud_met_only),\n    \"min_volume_requirement_eur\": None if min_vol_num is None else float(min_vol_num),\n    \"volume_condition_met\": bool(min_vol_num is None or best_month_eur >= min_vol_num),\n    \"manual_min_fraud_band_edge_pct\": float(low_band_pct),\n    \"fraud_bands_in_fees\": band_texts, \"band_thresholds_pct\": [float(t) for t in thresholds],\n    \"bands_hit_by_both_measures\": bands_hit_both,\n    \"highest_band_reached_by_count\": highest_band_count,\n    \"highest_band_reached_by_volume_share\": highest_band_volume,\n    \"highest_band_reached\": highest_band_count,\n    \"pct_points_to_next_band\": next_band_pts,\n    \"fraud_level_definition\": fraud_def, \"fraud_band_example\": fraud_band_ex,\n    \"fraud_cost_rule\": fraud_cost_rule, \"volume_definition\": vol_def, \"volume_fee_rule\": vol_fee_rule,\n    \"fee_formula\": fee_formula, \"fee_determinants\": det_stmt, \"null_field_rule\": null_rule,\n    \"dispute_flag_definition\": dispute_def, \"payment_amount_column\": amount_def,\n    \"day_of_year_column\": dayofyear_def, \"credit_indicator_column\": credit_def,\n    \"documented_fine_rule\": penalty_rule[\"value\"],\n    \"fine_documented_at_all\": bool(fine_documented),\n    \"fine_applies_yes_no\": fine_applies,\n    \"min_pci_noncompliance_penalty_eur_per_month\": None if pci_min is None else float(pci_min),\n    \"max_pci_noncompliance_penalty_eur_per_month\": None if pci_max is None else float(pci_max),\n    \"verdict\": verdict,\n    \"final_answer\": \"No\",\n    \"_sources\": [\"files/payments.csv\", \"files/fees.json\", \"files/merchant_data.json\",\n                 \"files/manual.md\", \"files/payments-readme.md\"],\n    \"_units\": {\"total_eur_amount\": \"EUR\", \"monthly_eur_amount\": \"EUR\",\n               \"monthly_fraud_eur_amount\": \"EUR\",\n               \"monthly_fraud_rate_pct\": \"%\", \"overall_fraud_rate_pct\": \"%\",\n               \"monthly_fraud_volume_share_pct\": \"%\", \"overall_fraud_volume_share_pct\": \"%\",\n               \"worst_monthly_fraud_rate_pct\": \"%\", \"average_monthly_fraud_rate_pct\": \"%\",\n               \"worst_monthly_fraud_volume_share_pct\": \"%\", \"average_monthly_fraud_volume_share_pct\": \"%\",\n               \"pct_points_to_next_band\": \"%\", \"matched_fixed_amount_eur\": \"EUR\",\n               \"min_volume_requirement_eur\": \"EUR\", \"band_thresholds_pct\": \"%\",\n               \"manual_min_fraud_band_edge_pct\": \"%\",\n               \"min_pci_noncompliance_penalty_eur_per_month\": \"EUR per month\",\n               \"max_pci_noncompliance_penalty_eur_per_month\": \"EUR per month\"},\n})\n",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/manual",
+      "dabstep/payments_readme",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/payments"
+    ],
+    "doc_tasks": [
+      {
+        "doc_id": "dabstep/manual",
+        "questions": [
+          "Does the manual state any fine, penalty or surcharge that a processor or acquirer imposes when a merchant's fraud level is high (as opposed to just a different interchange/fee tier)? Quote the exact sentence if present.",
+          "List every monthly fraud level band the document gives, with its exact numeric boundaries and units, and say which field of the transaction data defines the fraud level.",
+          "How is a merchant's monthly volume defined and in what currency, what minimum volume must be reached before volume-based pricing applies, and what is the fee formula?",
+          "Which other merchant attributes determine the fee applied to a merchant, and does the manual say any of them is decided by the acquirer rather than the merchant?"
+        ],
+        "target_keys": [
+          "explicit_fraud_penalty_or_fine_rule",
+          "all_monthly_fraud_level_bands_pct",
+          "fraud_level_measure_definition",
+          "monthly_volume_definition_and_min_eur",
+          "fee_formula_and_determinants",
+          "acquirer_assigned_attributes_rule"
+        ]
+      }
+    ],
+    "analysis_goal": "Decide yes/no whether Martinis_Fine_Steakhouse currently sits at a fraud level that would expose it to a high-fraud-rate fine, using its own measured fraud rate and volume, the fee schedule's fraud-level bands, and any documented penalty rule.",
+    "analysis_steps": [
+      "Use the INDEXED DOCUMENT FACTS as spelled in the catalog to supply: monthly_fraud_level_definition, monthly_fraud_level_example_range, fraud_level_cost_rule, monthly_volume_definition, volume_currency_eur, volume_fee_rule, minimum_volume_requirement, fee_formula, fee_determinants_statement, null_field_rule from dabstep/manual, and column meanings (has_fraudulent_dispute_flag_definition, payment_amount_eur, payment_day_of_year_type, credit_debit_indicator_column) from dabstep/payments_readme.",
+      "Load files/payments.csv and filter merchant == 'Martinis_Fine_Steakhouse' (whole covered period, 2023): save n_transactions, total_eur_amount, count of has_fraudulent_dispute == True, and overall fraud_rate_pct.",
+      "Rebuild a calendar date from day_of_year (year 2023) and aggregate the filtered rows by month: save monthly_n, monthly_eur_amount, monthly_fraud_count and monthly_fraud_rate_pct; also save the same split by card_scheme, by aci and by shopper_interaction (POS vs Ecommerce), keeping row counts so small cells are visible.",
+      "Load files/merchant_data.json and take the single row where merchant == 'Martinis_Fine_Steakhouse': save account_type, merchant_category_code, capture_delay, acquirer list; note if the merchant appears more than once or not at all.",
+      "Map the merchant's computed monthly figures onto files/fees.json: normalize the list-valued keys (account_type, merchant_category_code, aci, capture_delay) into single membership flags, keep only records matching the merchant's account_type and card_schemes present in its transactions, then report for each candidate record whether the merchant's measured monthly_eur_amount falls inside monthly_volume and whether its monthly_fraud_rate_pct falls inside monthly_fraud_level; save matched_record_count, fixed_amount and rate of the matched records.",
+      "Compare the merchant's worst and average monthly_fraud_rate_pct against every monthly_fraud_level band the manual lists and against the four distinct monthly_fraud_level values in files/fees.json: save highest_band_reached and pct_points_to_next_band.",
+      "Apply the documented penalty rule: save fine_applies_yes_no, and separately save whether the volume condition for the fraud/volume pricing rules was met (total and best monthly_eur_amount versus the manual's minimum), flagging explicitly if the manual defines no fine at all and only a higher fee tier.",
+      "Write all saved values to one results JSON (with the filters and row counts used) plus one bar chart of monthly_fraud_rate_pct per month with the band thresholds drawn as reference lines, so the reviewer can check every number behind the yes/no answer."
+    ],
+    "expected_verdict_type": "binary_claim",
+    "question_period_start": null,
+    "question_period_end": null
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T070304Z-17a5c2",
+  "audit": {
+    "run_id": "20261209T070304Z-17a5c2",
+    "timestamp_utc": "2026-12-09T07:04:46+00:00",
+    "question": "Is Martinis_Fine_Steakhouse in danger of getting a high-fraud rate fine?\n\nAnswer format: Answer must be just either yes or no. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "70",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "needs_analyst_review",
+    "verdict_badge": null,
+    "total_duration_sec": 101.24171890004072,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 9.537028999999166,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 14.806775100005325,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 76.68329790001735,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "medium->high",
+        "retries": 3
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.0001922999508678913,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 203291,
+    "completion_tokens": 42655,
+    "code_retries": 3,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 10,
+    "sources_used": [
+      "dabstep/manual",
+      "dabstep/payments_readme",
+      "dabstep/fees",
+      "dabstep/merchant_data",
+      "dabstep/payments"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 10,
+    "api_cost_usd": 0.027553,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "fact_sheets": true,
+    "gate_notes": [
+      "document dabstep/manual: max_monthly_fraud_level_band_pct: the value '8.3%' has a number its quote does not state",
+      "document dabstep/manual: all_monthly_fraud_level_bands_pct_count: the value \"Only one illustrative band is given in the manual text: '7.7%-8.3%' (the full list of fee rules is in the annexed file `fees.json`, not reproduced here)\" has a number its quote does not state",
+      "document dabstep/manual: example_monthly_volume_band_min_eur: the value 'EUR 100,000 (100k)' has a number its quote does not state",
+      "document dabstep/manual: example_monthly_volume_band_max_eur: the value 'EUR 1,000,000 (1m)' has a number its quote does not state",
+      "document dabstep/manual: fee_determinant_capture_delay_values: the value \"'3-5', '>5', '<3', 'immediate', 'manual'; faster capture to settlement is more expensive\" has a number its quote does not state"
+    ],
+    "model_notes": [],
+    "error": "exit code 1: AttributeError: 'datetime.date' object has no attribute 'date'"
+  }
+}

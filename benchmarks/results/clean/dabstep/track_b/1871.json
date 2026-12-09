@@ -1,0 +1,345 @@
+{
+  "status": "answered",
+  "verdict_title": "Fee Cost Falls Under Lower Relative Rate",
+  "summary_markdown": "**Belles_cookbook_store** made **1201** card payments worth **113260.42 EUR** in the month asked about, and only a small slice of them falls under the NexPay credit-card fee rule in question. Those covered payments total **729.31 EUR** across **12** transactions. Under the published terms that rule costs **1.621034 EUR**, and with the relative part lowered it would cost **0.672931 EUR** — a change of **-0.94810300000000 EUR**. The fixed element (**0.05 EUR** per payment) does not move, so the entire change comes from the relative part.",
+  "recommended_action": "Ask the acquirer to confirm the revised fee schedule in writing before it takes effect, and re-check the following month's invoice against this estimate.",
+  "verdict_badge": "ANSWERED",
+  "final_answer": "-0.94810300000000",
+  "clarification_question": null,
+  "claims": [
+    {
+      "label": "store_payments_in_month",
+      "shown_value": "1201",
+      "computed_value": "1201",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L101",
+      "kind": "code_computed",
+      "source_key": "tx_count_belles_jan",
+      "note": ""
+    },
+    {
+      "label": "store_value_in_month",
+      "shown_value": "113260.42 EUR",
+      "computed_value": "113260",
+      "passed": true,
+      "source_file": "DABStep · payments.csv",
+      "reference": "analysis.py:L102",
+      "kind": "code_computed",
+      "source_key": "total_amount_belles_jan_eur",
+      "note": ""
+    },
+    {
+      "label": "covered_transaction_total",
+      "shown_value": "729.31 EUR",
+      "computed_value": "729.31",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L104",
+      "kind": "code_computed",
+      "source_key": "applicable_amount_eur",
+      "note": ""
+    },
+    {
+      "label": "covered_transaction_count",
+      "shown_value": "12",
+      "computed_value": "12",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L103",
+      "kind": "code_computed",
+      "source_key": "applicable_row_count",
+      "note": ""
+    },
+    {
+      "label": "published_term_cost",
+      "shown_value": "1.621034 EUR",
+      "computed_value": "1.62103",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L110",
+      "kind": "code_computed",
+      "source_key": "baseline_fee_id384_jan_eur",
+      "note": ""
+    },
+    {
+      "label": "lowered_relative_cost",
+      "shown_value": "0.672931 EUR",
+      "computed_value": "0.672931",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L111",
+      "kind": "code_computed",
+      "source_key": "scenario_fee_id384_rate1_jan_eur",
+      "note": ""
+    },
+    {
+      "label": "change_in_amount_paid",
+      "shown_value": "-0.94810300000000 EUR",
+      "computed_value": "-0.948103",
+      "passed": true,
+      "source_file": "DABStep · payments.csv, DABStep · fees.json",
+      "reference": "analysis.py:L114",
+      "kind": "code_computed",
+      "source_key": "final_answer",
+      "note": ""
+    },
+    {
+      "label": "fixed_element_per_payment",
+      "shown_value": "0.05 EUR",
+      "computed_value": "0.05",
+      "passed": true,
+      "source_file": "DABStep · fees.json",
+      "reference": "analysis.py:L97",
+      "kind": "code_computed",
+      "source_key": "fee_id_384_fixed_amount_eur",
+      "note": ""
+    }
+  ],
+  "extracted_facts": [
+    {
+      "key": "fee_characteristic_card_scheme",
+      "value": "card_scheme: string, name of the card scheme or network that the fee applies to",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **card_scheme**: string type. name of the card scheme or network that the fee applies to",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_characteristic_account_type",
+      "value": "account_type: list of account types according to the manual's Account Type categorization",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **account_type**: list type. list of account types according to the categorization `Account Type` in this manual",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_characteristic_merchant_category_code",
+      "value": "merchant_category_code: list of integers of possible MCCs, e.g. [8062, 8011, 8021]",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **merchant_category_code**: list type. integer that specifies the possible merchant category codes, according to the categorization found in this manual in the section `Merchant Category Code`. eg: `[8062, 8011, 8021]`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_characteristic_aci",
+      "value": "aci: list of strings of possible Authorization Characteristics Indicators",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **aci**: list type. string that specifies an array of possible Authorization Characteristics Indicator (ACI) according to the categorization specified in this manual in the section `Authorization Characteristics Indicator`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fixed_amount_definition",
+      "value": "fixed_amount: float, fixed amount of the fee in euros per transaction for the given rule",
+      "numeric_value": null,
+      "unit": "EUR per transaction",
+      "verbatim_quote": "* **fixed_amount**: float. Fixed amount of the fee in euros per transaction, for the given rule.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "rate_definition",
+      "value": "rate: integer, variable rate multiplied by the transaction value and divided by 10000",
+      "numeric_value": 10000.0,
+      "unit": "divisor",
+      "verbatim_quote": "* **rate**: integer. Variable rate to be especified to be multiplied by the transaction value and divided by 10000.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "intracountry_definition",
+      "value": "intracountry: bool, True if the transaction is domestic (issuer country equals acquiring country)",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "* **intracountry**: bool. True if the transaction is domestic, defined by the fact that the issuer country and the acquiring country are the same.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_formula",
+      "value": "fee = fixed_amount + rate * transaction_value / 10000",
+      "numeric_value": 10000.0,
+      "unit": null,
+      "verbatim_quote": "The fee then is provided by `fee = fixed_amount + rate * transaction_value / 10000`.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "currency_consistency_rule",
+      "value": "Fixed amount and transaction values are given in the same currency, typically euros",
+      "numeric_value": null,
+      "unit": "EUR",
+      "verbatim_quote": "Fixed amount and transaction values are given in the same currency, typically euros.",
+      "source_file": "manual.md",
+      "page_number": 2
+    },
+    {
+      "key": "fee_determinants_statement",
+      "value": "Payment processing fees depend on several characteristics, belonging either to the merchant or to the transaction",
+      "numeric_value": null,
+      "unit": null,
+      "verbatim_quote": "Payment Processing Fees depend on a number of characteristics. These characteristics belong to either the merchant or the transaction.",
+      "source_file": "manual.md",
+      "page_number": 2
+    }
+  ],
+  "computed_values": {
+    "fee_id_384_card_scheme": "NexPay",
+    "fee_id_384_account_type": "",
+    "fee_id_384_is_credit": true,
+    "fee_id_384_aci": "C, B",
+    "fee_id_384_merchant_category_code": "",
+    "fee_id_384_capture_delay": "",
+    "fee_id_384_monthly_fraud_level": "",
+    "fee_id_384_monthly_volume": "",
+    "fee_id_384_intracountry": null,
+    "fee_id_384_fixed_amount_eur": 0.05,
+    "fee_id_384_original_rate": 14.0,
+    "rate_divisor": 10000.0,
+    "fee_formula_symbolic": "fee_per_transaction = fixed_amount + rate * eur_amount / 10000",
+    "tx_count_belles_jan": 1201,
+    "total_amount_belles_jan_eur": 113260.42,
+    "applicable_row_count": 12,
+    "applicable_amount_eur": 729.3100000000001,
+    "tx_count_matched_jan": 12,
+    "total_amount_matched_jan_eur": 729.3100000000001,
+    "tx_count_unmatched_jan": 1189,
+    "total_amount_unmatched_jan_eur": 112531.11,
+    "n_distinct_applicable_schemes": 1,
+    "baseline_fee_id384_jan_eur": 1.621034,
+    "scenario_fee_id384_rate1_jan_eur": 0.6729310000000001,
+    "delta_eur": -0.948103,
+    "delta_eur_variable_part_check": -0.948103,
+    "final_answer": "-0.94810300000000",
+    "_sources": [
+      "files/fees.json",
+      "files/payments.csv",
+      "files/manual.md"
+    ],
+    "_units": {
+      "fee_id_384_fixed_amount_eur": "EUR per transaction",
+      "fee_id_384_original_rate": "per 10000 EUR of volume",
+      "total_amount_belles_jan_eur": "EUR",
+      "applicable_amount_eur": "EUR",
+      "total_amount_unmatched_jan_eur": "EUR",
+      "baseline_fee_id384_jan_eur": "EUR",
+      "scenario_fee_id384_rate1_jan_eur": "EUR",
+      "delta_eur": "EUR",
+      "delta_eur_variable_part_check": "EUR"
+    }
+  },
+  "generated_code": "import json\nimport pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nfees = json.load(open(DATA_DIR / \"files/fees.json\"))\nrule = [r for r in fees if int(r[\"ID\"]) == 384][0]\nprint(\"rule 384:\", {k: rule[k] for k in (\"card_scheme\", \"account_type\", \"is_credit\", \"aci\",\n                                          \"merchant_category_code\", \"capture_delay\",\n                                          \"monthly_fraud_level\", \"monthly_volume\",\n                                          \"intracountry\", \"fixed_amount\", \"rate\")})\n\ndivisor = FACTS[\"rate_definition\"][\"numeric_value\"]     # variable fee = rate * value / divisor\nprint(\"formula:\", FACTS[\"fee_formula\"][\"value\"], \"| fixed per tx:\", FACTS[\"fixed_amount_definition\"][\"unit\"])\n\npay = pd.read_csv(DATA_DIR / \"files/payments.csv\")\njan = pay[(pay[\"merchant\"] == \"Belles_cookbook_store\") & (pay[\"year\"] == 2023) &\n          (pay[\"day_of_year\"] >= 1) & (pay[\"day_of_year\"] <= 31)].copy()\nprint(\"store january rows\", len(jan), \"total EUR\", float(jan[\"eur_amount\"].sum()))\n\n# --- applicability of rule 384 only: a null/empty field means \"no restriction\" -------------\ndomestic = (jan[\"issuing_country\"] == jan[\"acquirer_country\"]).astype(float)\nmask = pd.Series(True, index=jan.index)\n\nrs = rule.get(\"card_scheme\")\nif rs is not None:\n    mask &= jan[\"card_scheme\"] == rs\nrc = rule.get(\"is_credit\")\nif rc is not None:\n    mask &= jan[\"is_credit\"].astype(bool) == bool(rc)\nraci = rule.get(\"aci\") or []\nif len(raci) > 0:\n    mask &= jan[\"aci\"].isin(list(raci))\nri = rule.get(\"intracountry\")\nif ri is not None:\n    mask &= domestic.astype(float) == float(ri)\n# account_type, merchant_category_code, capture_delay, monthly_fraud_level, monthly_volume\n# are empty/null in this rule -> they restrict nothing, so the slice is fully decidable here.\nfor f in (\"account_type\", \"merchant_category_code\", \"capture_delay\", \"monthly_fraud_level\", \"monthly_volume\"):\n    v = rule.get(f)\n    if v is not None and (not isinstance(v, list) or len(v) > 0):\n        print(\"note: restricting field not verifiable from payments data:\", f, v)\n\napplicable = jan[mask]\nprint(\"applicable rows\", len(applicable), \"EUR\", float(applicable[\"eur_amount\"].sum()))\nprint(\"schemes:\", applicable[\"card_scheme\"].value_counts().to_dict())\nprint(\"is_credit:\", applicable[\"is_credit\"].value_counts().to_dict())\nprint(\"aci:\", applicable[\"aci\"].value_counts().to_dict())\nassert set(applicable[\"card_scheme\"].unique()) <= ({rs} if rs is not None else set(applicable[\"card_scheme\"]))\nif rc is not None:\n    assert set(applicable[\"is_credit\"].astype(bool).unique()) == {bool(rc)}\nif len(raci) > 0:\n    assert set(applicable[\"aci\"].unique()) <= set(raci)\n\noriginal_rate = float(rule[\"rate\"])\nfixed_amount = float(rule[\"fixed_amount\"])\nn_app = int(len(applicable))\namt_app = float(applicable[\"eur_amount\"].sum())\namt_all = float(jan[\"eur_amount\"].sum())\nn_unmatched = int(len(jan) - n_app)\namt_unmatched = amt_all - amt_app\nprint(\"applicable_row_count\", n_app, \"applicable_amount_eur\", amt_app,\n      \"| unmatched rows\", n_unmatched, \"EUR\", amt_unmatched)\n\n\ndef cost(count, amount, rate_value):\n    return count * fixed_amount + rate_value * amount / divisor\n\n\nbaseline = cost(n_app, amt_app, original_rate)\nscenario = cost(n_app, amt_app, 1.0)\ndelta = scenario - baseline                      # fixed part cancels: (1 - rate) * amount / divisor\ndelta_check = (1.0 - original_rate) * amt_app / divisor\nprint(\"baseline\", baseline, \"rate=1\", scenario, \"delta\", delta, \"check\", delta_check)\n\nfig, ax = plt.subplots(figsize=(9, 4))\nlabels = [\"Baseline\\n(published rate %g)\" % original_rate, \"If relative part set to 1\"]\nvals = [baseline, scenario]\nbars = ax.bar(labels, vals, color=[\"#4C72B0\", \"#DD8452\"])\nax.set_ylim(0, max(vals) * 1.25)\nax.set_title(\"Belles_cookbook_store January 2023: total processing fees under fee rule ID=384\")\nax.set_ylabel(\"EUR\")\nfor b, v in zip(bars, vals):\n    ax.text(b.get_x() + b.get_width() / 2, v, \"%.2f EUR\" % v, ha=\"center\", va=\"bottom\")\nsave_chart(fig)\n\nsave_values({\n    \"fee_id_384_card_scheme\": str(rule[\"card_scheme\"]),\n    \"fee_id_384_account_type\": \", \".join(map(str, rule[\"account_type\"])) if rule[\"account_type\"] else \"\",\n    \"fee_id_384_is_credit\": bool(rule[\"is_credit\"]) if rule[\"is_credit\"] is not None else None,\n    \"fee_id_384_aci\": \", \".join(rule[\"aci\"]) if rule[\"aci\"] else \"\",\n    \"fee_id_384_merchant_category_code\": \", \".join(map(str, rule[\"merchant_category_code\"])) if rule[\"merchant_category_code\"] else \"\",\n    \"fee_id_384_capture_delay\": str(rule[\"capture_delay\"]) if rule[\"capture_delay\"] is not None else \"\",\n    \"fee_id_384_monthly_fraud_level\": str(rule[\"monthly_fraud_level\"]) if rule[\"monthly_fraud_level\"] is not None else \"\",\n    \"fee_id_384_monthly_volume\": str(rule[\"monthly_volume\"]) if rule[\"monthly_volume\"] is not None else \"\",\n    \"fee_id_384_intracountry\": float(rule[\"intracountry\"]) if rule[\"intracountry\"] is not None else None,\n    \"fee_id_384_fixed_amount_eur\": fixed_amount,\n    \"fee_id_384_original_rate\": original_rate,\n    \"rate_divisor\": float(divisor),\n    \"fee_formula_symbolic\": \"fee_per_transaction = fixed_amount + rate * eur_amount / %d\" % int(divisor),\n    \"tx_count_belles_jan\": int(len(jan)),\n    \"total_amount_belles_jan_eur\": amt_all,\n    \"applicable_row_count\": n_app,\n    \"applicable_amount_eur\": amt_app,\n    \"tx_count_matched_jan\": n_app,\n    \"total_amount_matched_jan_eur\": amt_app,\n    \"tx_count_unmatched_jan\": n_unmatched,\n    \"total_amount_unmatched_jan_eur\": amt_unmatched,\n    \"n_distinct_applicable_schemes\": int(applicable[\"card_scheme\"].nunique()),\n    \"baseline_fee_id384_jan_eur\": baseline,\n    \"scenario_fee_id384_rate1_jan_eur\": scenario,\n    \"delta_eur\": delta,\n    \"delta_eur_variable_part_check\": delta_check,\n    \"final_answer\": \"%.14f\" % delta,\n    \"_sources\": [\"files/fees.json\", \"files/payments.csv\", \"files/manual.md\"],\n    \"_units\": {\"fee_id_384_fixed_amount_eur\": \"EUR per transaction\",\n               \"fee_id_384_original_rate\": \"per 10000 EUR of volume\",\n               \"total_amount_belles_jan_eur\": \"EUR\",\n               \"applicable_amount_eur\": \"EUR\",\n               \"total_amount_unmatched_jan_eur\": \"EUR\",\n               \"baseline_fee_id384_jan_eur\": \"EUR\",\n               \"scenario_fee_id384_rate1_jan_eur\": \"EUR\",\n               \"delta_eur\": \"EUR\",\n               \"delta_eur_variable_part_check\": \"EUR\"}})\n",
+  "chart_path": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T071115Z-e8fe5b\\attempt_02\\chart.png",
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [],
+    "selected_documents": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/manual"
+    ],
+    "doc_tasks": [],
+    "analysis_goal": "Quantify, for Belles_cookbook_store in January 2023, the change (delta) in total processing fees paid if the relative (rate) component of the fee scheme with ID=384 were set to 1 instead of its published value.",
+    "analysis_steps": [
+      "Read files/fees.json and pull the single record whose ID == 384; save its card_scheme, account_type, is_credit, aci, merchant_category_code, capture_delay, monthly_fraud_level, monthly_volume, intracountry, fixed_amount (as fee_id_384_fixed_amount_eur) and its current rate value (as fee_id_384_original_rate).",
+      "From the manual's documented facts fee_formula, rate_definition, fixed_amount_definition and currency_consistency_rule establish the exact per-transaction fee formula and the unit/scale of `rate` (how many euros of variable fee per euro of eur_amount), plus whether the fixed part is charged per transaction; write down the formula symbolically before any arithmetic.",
+      "Use the manual facts fee_determinants_statement, fee_characteristic_card_scheme, fee_characteristic_account_type, fee_characteristic_merchant_category_code, fee_characteristic_aci and intracountry_definition to decide which January 2023 Belles_cookbook_store transactions the ID=384 scheme actually covers (record the match conditions and how many distinct schemes could apply).",
+      "Load files/payments.csv and filter merchant == 'Belles_cookbook_store' AND year == 2023 AND day_of_year between 1 and 31 (January 2023, since the file carries only day_of_year within year 2023); save tx_count_belles_jan and total_amount_belles_jan_eur (sum of eur_amount).",
+      "Apply the ID=384 applicability conditions from step 3 to that filtered frame and save tx_count_matched_jan and total_amount_matched_jan_eur; keep the unmatched remainder saved separately so both readings (scheme-matched only vs. whole store) can be reported.",
+      "Compute the baseline cost with the published rate: total_transactions_charge × fee_id_384_fixed_amount_eur + variable part from fee_id_384_original_rate over total_amount_matched_jan_eur, saving baseline_fee_id384_jan_eur.",
+      "Recompute the same expression with rate replaced by 1, saving scenario_fee_id384_rate1_jan_eur, then compute delta_eur = scenario − baseline (sign preserved) and, as a cross-check, delta_eur_all_store_rows using the full-store amounts; the two must differ only by the variable part of non-matching rows.",
+      "Save every intermediate number (original rate, fixed amount, counts, EUR sums, baseline fee, scenario fee, delta) to a results file and state the answer rounded to 14 decimals; produce one bar chart comparing baseline fee vs. rate=1 fee for Belles_cookbook_store in January 2023."
+    ],
+    "expected_verdict_type": "comparison",
+    "question_period_start": "2023-01-01",
+    "question_period_end": "2023-01-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T071115Z-e8fe5b",
+  "audit": {
+    "run_id": "20261209T071115Z-e8fe5b",
+    "timestamp_utc": "2026-12-09T07:13:16+00:00",
+    "question": "In January 2023 what delta would Belles_cookbook_store pay if the relative fee of the fee with ID=384 changed to 1?\n\nAnswer format: Answer must be just a number rounded to 14 decimals. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+    "question_id": "1871",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "answered",
+    "verdict_badge": "ANSWERED",
+    "total_duration_sec": 120.62129260000074,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 8.670965099998284,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "documents",
+        "duration_sec": 0.0002411000314168632,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "analysis",
+        "duration_sec": 22.919788300059736,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "verify",
+        "duration_sec": 88.9293861000333,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "high",
+        "retries": 2
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00011419999646022916,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 41102,
+    "completion_tokens": 26773,
+    "code_retries": 0,
+    "verifier_loops": 2,
+    "claims_total": 8,
+    "claims_passed": 8,
+    "traceability_rate": 1.0,
+    "external_network_calls": 6,
+    "sources_used": [
+      "dabstep/payments",
+      "dabstep/fees",
+      "dabstep/manual"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 6,
+    "api_cost_usd": 0.012104,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "fact_sheets": true,
+    "gate_notes": [
+      "audit: Two checks fail and both bite the same way: the population charged to fee ID 384.\n\n1) Replace the whole 'match every rule' loop with a direct test of rule 384 only. Build a vectorised mask over the January slice: card_scheme == 'NexPay' AND is_credit == True AND aci in ['C','B'] AND (rule['intracountry'] is None OR rule['intracountry'] == domestic) AND (account_type / merchant_category_code empty -> no restriction). Here account_type, merchant_category_code, capture_delay, monthly_fraud_level and monthly_volume are all empty/None in rule 384, so every January row of this merchant is decidable from the payments data and no 'unknown_merchant_field' branch is needed at all. Delete lines 48-71 (groups, match_counts, n_verifiable_rules, idx/key_list/mask rebuild) and compute the mask straight from the rule dict.\n\n2) Remove the 'unknown_merchant_field' coverage fallback (lines 55-58) and the global cross-rule hit counter; they manufacture coverage for rows the target rule does not price.\n\n3) After masking, print the card-scheme breakdown, the is_credit breakdown and the ACI breakdown of the surviving rows and assert that only NexPay / True / C,B remain. The current run prints n_distinct_applicable_schemes = 4, which is the tell-tale that non-NexPay volume is being charged to this rule.\n\n4) Compute the delta on that corrected subset only: delta = (1 - 14) * applicable_eur_amount / 10000, and also print applicable_row_count and applicable_amount so the reader can see the fixed part cancelling. Keep delta_all_store_rows out of the headline; it is not what the question asks.\n\n5) Housekeeping: replace `float(matched.shape and unmatched[\"eur_amount\"].sum())` with a plain sum, and drop the unused matplotlib block or re-point it at the corrected subset.",
+      "check gate: claim 'Draft delta if relative fee lowered' shows '-€5.101616' but the code computed -5.10162 (a claim holds exactly one number or date)",
+      "check gate: the number 5.101616 in the answer is not backed by a verified claim",
+      "check gate: claim 'period' shows 'January 2023' but the code computed 1201 (a claim holds exactly one number or date)",
+      "check gate: the number 384 in the answer is not backed by a verified claim"
+    ],
+    "model_notes": [],
+    "error": null
+  }
+}

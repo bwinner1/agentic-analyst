@@ -1,0 +1,90 @@
+{
+  "status": "out_of_coverage",
+  "verdict_title": "No data for that period",
+  "summary_markdown": "No data for that period. The selected sources cover 01 September 2026 to 14 September 2026, so I cannot answer for the period you asked about.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Find the maximum temperature_c recorded by sensor S-402 during October 2026, and establish whether any October 2026 data for that sensor exists at all.",
+    "analysis_steps": [
+      "Load sandbox file tables/production_sensor_s402.parquet (columns: time, record, status, temperature_c); keep rows where record == 'S-402' (all rows carry this value) and drop missing values.",
+      "Report the coverage actually present: minimum time, maximum time, row count and number of distinct calendar days, so the plan can state the dataset window explicitly.",
+      "Apply the requested period filter time >= 2026-10-01 and time < 2026-11-01; count matching rows (expect none, since the catalog says the log stops on 2026-09-14 06:00).",
+      "For the October window compute the answer quantities anyway and store them with their row counts: max(temperature_c), min, mean, and the time of the maximum reading - if the count is zero these stay null and the answer is declared out_of_coverage rather than substituted.",
+      "Compute a clearly-labelled reference figure from the available data only: max(temperature_c) over the whole covered window (2026-09-01 00:00 to 2026-09-14 06:00), with its timestamp, plus the per-calendar-day maximum for each covered day, so the reader sees what S-402 did reach before its log ends.",
+      "Draw one chart: temperature_c versus time for record 'S-402' over the covered window, with a horizontal line at the overall maximum and a shaded empty region marking 2026-10-01 to 2026-10-31 where no readings exist.",
+      "Save every number above (coverage bounds, October row count, October statistics if any, overall maximum and per-day maxima) into one results table, each value tagged with the period it came from, and set the verdict to out_of_coverage for the October 2026 request.",
+      "No document fact is needed: the question asks for a measured peak only, not for a limit, specification or claim, so no pdf task is opened."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-10-01",
+    "question_period_end": "2026-10-31"
+  },
+  "run_dir": "C:\\Hackathons\\agentic-analyst\\analysis_runs\\20261209T073618Z-96982f",
+  "audit": {
+    "run_id": "20261209T073618Z-96982f",
+    "timestamp_utc": "2026-12-09T07:36:26+00:00",
+    "question": "What was sensor S-402's peak temperature in October 2026?",
+    "question_id": "Q10",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "masked",
+    "status": "out_of_coverage",
+    "verdict_badge": null,
+    "total_duration_sec": 7.392846200033091,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 7.376548399974126,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.0002046999870799482,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 2381,
+    "completion_tokens": 1168,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 1,
+    "sources_used": [
+      "hero/production-sensor-s402"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 1,
+    "api_cost_usd": 0.000563,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "fact_sheets": true,
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

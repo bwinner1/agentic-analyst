@@ -1,0 +1,89 @@
+{
+  "status": "out_of_coverage",
+  "verdict_title": "No data for that period",
+  "summary_markdown": "No data for that period. The selected sources cover 01 September 2026 to 14 September 2026, so I cannot answer for the period you asked about.",
+  "recommended_action": null,
+  "verdict_badge": null,
+  "final_answer": null,
+  "clarification_question": null,
+  "claims": [],
+  "extracted_facts": [],
+  "computed_values": {},
+  "generated_code": "",
+  "chart_path": null,
+  "plan": {
+    "needs_clarification": false,
+    "clarification_question": null,
+    "selected_datasets": [
+      "hero/production-sensor-s402"
+    ],
+    "selected_documents": [],
+    "doc_tasks": [],
+    "analysis_goal": "Determine whether any S-402 temperature readings exist for October 2026 and, if so, the maximum temperature_c reached; otherwise prove from the data's own coverage that October 2026 cannot be answered.",
+    "analysis_steps": [
+      "Load sandbox file tables/production_sensor_s402.parquet (columns: time, record, status, temperature_c); keep rows where record == 'S-402'.",
+      "Record the dataset's actual coverage: minimum time, maximum time, total row count, and count of missing temperature_c values — this is the evidence used to judge whether October 2026 is inside or outside the data.",
+      "Filter the S-402 rows to the requested period: time >= 2026-10-01 00:00 and time <= 2026-10-31 23:59; store the matching row count.",
+      "If the matched count is greater than zero, compute max(temperature_c), the timestamp at which it occurs, mean and p95 of temperature_c in October, plus the count of rows with status == 'OVER_TEMP'; save all of these as named numbers.",
+      "If the matched count is zero (expected, since coverage ends 2026-09-14), save the September-only summary as clearly labelled context: max(temperature_c) with its timestamp, min, mean, over the full 2026-09-01..2026-09-14 window, flagged as NOT an October answer.",
+      "Save a small comparison table of daily max(temperature_c) for S-402 across whatever period the file actually covers, so the reader can see how far short the coverage falls of the October request.",
+      "Write one line chart: x = time, y = temperature_c for S-402, with a shaded band marking the requested window 2026-10-01..2026-10-31 so the empty overlap is visible.",
+      "Report the verdict: state plainly that the S-402 logs stop before October 2026, give the exact last reading date available, and note that no document in the catalog holds S-402 measurements either (the two documents are a supplier claim letter and the S-400 series datasheet)."
+    ],
+    "expected_verdict_type": "out_of_coverage",
+    "question_period_start": "2026-10-01",
+    "question_period_end": "2026-10-31"
+  },
+  "run_dir": "C:\\Hackathons\\aa-base\\analysis_runs\\20261209T031022Z-c76de4",
+  "audit": {
+    "run_id": "20261209T031022Z-c76de4",
+    "timestamp_utc": "2026-12-09T03:10:25+00:00",
+    "question": "What was sensor S-402's peak temperature in October 2026?",
+    "question_id": "Q10",
+    "backend": "openrouter",
+    "is_local_inference": false,
+    "privacy_level": "full",
+    "status": "out_of_coverage",
+    "verdict_badge": null,
+    "total_duration_sec": 3.0224913000129163,
+    "stage_timings": [
+      {
+        "stage": "plan",
+        "duration_sec": 3.014056399988476,
+        "model_used": "qwen/qwen4-35b-a3b",
+        "reasoning_effort": "low",
+        "retries": 0
+      },
+      {
+        "stage": "finalize",
+        "duration_sec": 0.00006829999620094895,
+        "model_used": "code",
+        "reasoning_effort": "-",
+        "retries": 0
+      }
+    ],
+    "prompt_tokens": 2767,
+    "completion_tokens": 938,
+    "code_retries": 0,
+    "verifier_loops": 0,
+    "claims_total": 0,
+    "claims_passed": 0,
+    "traceability_rate": 0.0,
+    "external_network_calls": 1,
+    "sources_used": [
+      "hero/production-sensor-s402"
+    ],
+    "est_local_cost_chf": 3.22,
+    "llm_calls": 1,
+    "api_cost_usd": 0.000504,
+    "models": {
+      "planner": "openrouter:qwen/qwen4-35b-a3b@low",
+      "extractor": "openrouter:qwen/qwen4-35b-a3b@low",
+      "coder": "openrouter:qwen/qwen4-35b-a3b@low",
+      "verifier": "openrouter:qwen/qwen4-35b-a3b@high"
+    },
+    "gate_notes": [],
+    "model_notes": [],
+    "error": null
+  }
+}

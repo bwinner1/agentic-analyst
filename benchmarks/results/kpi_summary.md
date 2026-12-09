@@ -94,9 +94,10 @@ Status `answered`. External network calls 0. LLM calls 5. Wall time 3905.24 s. S
 Every Track A run made today, newest last; run 6 is the official result reported above. Verdicts are re-scored with
 the current scorer (the Gate C review tightened it: a verdict also needs the right status and strings; a
 contradiction in the code's verdict, the badge or the headline's leading YES/NO fails it; Q06 must state the count
-"1 work order/job" before the failure, as the plan's expected answer is WO-9041 only; numbers count only on an
-answered run; a decline is traceable only where declining was right).
-Archived runs are under `history/`.
+"1 work order/job" before the failure, in digits or in words (D49), as the plan's expected answer is WO-9041 only;
+numbers count only on an answered run; a decline is traceable only where declining was right).
+Archived runs are under `history/`. The context-depth runs of 9 Dec are under `clean/`; the baseline engine's
+repetitions that day are under `ab_track_a/` (`base_*`) and `ab_context/` (`base_*`, 'masked').
 
 | Run | Engine | Verdicts | Numbers | Traceable | Median | Max | Over 60 s | Estimated API cost (10 questions, list price) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -109,6 +110,17 @@ Archived runs are under `history/`.
 | Run 5 | run 4 + D33 (fast-provider routing, before-event and root-cause rules; their examples echoed Q06/Q09) | 10/10 | 15/15 | 10/10 | 74.7 s | 320.4 s | 7 | 0.1058 USD |
 | Speed arm, verifier medium (partial) | D33 engine, `--effort verifier=medium` | 4/4 run | 8/8 run | 4/4 run | n/a (4 of 10 run) | 149.4 s | 2 | 0.0284 USD (4 questions) |
 | **Run 6 (official, above)** | final engine: run 5 with neutral rule wording (D36) | 10/10 | 15/15 | 10/10 | 81.4 s | 280.1 s | 7 | 0.1000 USD |
+| Context depth, rep 1 (9 Dec) | run 6 + fact sheets, two tiers, two drafts (D46-D49) | 10/10 | 15/15 | 10/10 | 51.7 s | 89.8 s | 4 | 0.0625 USD |
+| Context depth, rep 2 (9 Dec) | same | 9/10 | 14/15 | 9/10 | 37.7 s | 136.5 s | 4 | 0.0644 USD |
+| Context depth, 'masked' (9 Dec) | same, privacy 'masked' (the app's default) | 10/10 | 15/15 | 10/10 | 60.6 s | 257.9 s | 5 | 0.0986 USD |
+
+- Context depth (D49): the engine in agentic-import since 9 Dec. Run 6 above was made with the engine before it.
+  - Baseline: the engine before it, repeated six times the same day at 'full', scored 52/60, median 47.8 s (41.9 s
+    in the last two repetitions). Provider speed that day was faster than in run 6.
+  - Normal questions (all but Q01 and Q09): median 41.9 s on the new engine and 40.5 s on the old one.
+  - Hard questions Q01 and Q09 at 'masked': 6/6 over three repetitions (median 139 s), against 6/15 (median
+    209 s) for the old engine.
+  - Two repetitions are a small sample.
 
 - Until the Gate C review, the model prompts carried example values from the Sensor Hero Case (e.g. 71.4 °C,
   85.0 °C, a near-complete Q01 script). Runs before run 3 are therefore not clean measurements; they are kept for
@@ -156,6 +168,13 @@ Archived runs are under `history/`.
 | Run 2 | Gate C engine | 7/15 | 6/8 | 1/7 | 50.7 s | 8 | 0 | 0.1206 USD |
 | Run 3 | D33 engine | 5/15 | 5/8 | 0/7 | 57.4 s | 5 | 4 (+1 false decline) | 0.1470 USD |
 | **Run 4 (official, above)** | final engine (D36 wording) | 9/15 | 7/8 | 2/7 | 61.0 s | 5 | 1 | 0.1354 USD |
+| Context depth (9 Dec, `clean/dabstep/`) | run 4 + fact sheets, two tiers, two drafts (D46-D49) | 9/15 | 6/8 | 3/7 | 44.6 s | 3 | 3 | 0.1520 USD |
+
+- Context depth against run 4, task by task:
+  - gained: the hard tasks 1273 and 1464;
+  - lost: the easy task 70 and the hard task 1681, both withheld;
+  - 1753 went from withheld to a wrong answer shown, and 2697 from a wrong answer shown to withheld.
+  - This is one run of 15 tasks, and the four runs before it scored 5-9.
 
 - Track B run 4 is the official result, as fixed in D36 before it ran. The same 15 tasks scored 7, 7, 5 and 9
   in four runs, so one run of 15 tasks shows a run-to-run spread of several tasks. No task was cut at the time

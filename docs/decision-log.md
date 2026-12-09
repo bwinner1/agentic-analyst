@@ -295,6 +295,61 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D49. Clean measurement of the context-depth branch (254a0fe plus the scorer fix below; 9 Dec 2026, after the user
+    added credits and asked for less token use in testing). These numbers replace D46's contaminated ones. Token
+    budget: only the branch was run. The baseline is the old engine's earlier results (agentic-import e389cad; that
+    code did not change and had no leak). Cost: 0.71 USD on the OpenRouter key for 49 answers. The fact sheets were
+    rebuilt (the v1 cache from the leaking prompt has another file name, so it was not used).
+    - Scorer fix (benchmarks/run_kpi_eval.py stated_count): Q06's count may be written in words ("exactly one job")
+      as well as in digits. "one of the jobs", "one other job" or "one more job" names a part of a set and is not a
+      count (the last two added after Neon's round 3).
+      - Why: D46 had left the scorer alone. Reading the clean run's Q06 showed a right answer (WO-9041 only, the
+        failure-day removal left out, 305 min) that failed only because the count was spelled out.
+      - Re-scoring: every archived Track A run was scored with both the old and the new rule, with no model calls.
+        Only 3 answers change, all branch Q06 answers that spell the count ("exactly one earlier maintenance job",
+        "only one job qualifies"). Each was checked by reading:
+        - A/B branch reps 1 and 6: 8/10 -> 9/10 each;
+        - clean full rep 1: 9/10 -> 10/10.
+      - No baseline answer changes, so the baseline totals below are the same under both rules. The widened
+        exclusion changes no score.
+      - Tests cover both new forms: words, and a part of a set.
+    - 'full', Track A, 2 repetitions:
+      - branch 19/20 (0 wrong answers shown, 1 withheld: Q06 in rep 2); 18/20 under the old rule. Baseline
+        52/60 over 6 repetitions (1 wrong shown, 7 withheld); reps 5-6 15/20.
+      - Median on the 8 normal questions (Q02-Q08, Q10): branch 41.9 s, baseline 40.5 s over 6 reps (34.8 s in reps
+        5-6). Normal mode is not measurably slower; provider speed varies more than this between runs.
+      - Q09 was right in both reps (90 s and 101 s).
+    - 'masked' (the app's default):
+      - Track A, 1 repetition: 10/10, median 60.6 s (normal questions 43.2 s).
+      - Hard questions Q01 + Q09 over 3 repetitions: 6/6 answered and right, median 139 s (42-258 s). Baseline on
+        9 Dec: 6/15 answered, median 209 s.
+      - No masked baseline exists for the other eight questions.
+    - DABStep, the same 15 tasks:
+      - branch 9/15 (easy 6/8, hard 3/7), 3 wrong answers shown, 3 withheld, median 44.6 s.
+      - Baseline official run 4: 9/15 (7/8, 2/7), 5 wrong shown, 1 withheld, median 61.0 s. Its four runs scored
+        7, 7, 5 and 9.
+      - By task:
+        - gained: the hard tasks 1273 and 1464 (cause not examined);
+        - lost: the easy task 70 and the hard task 1681, both withheld (1681 passed in 291 s in the baseline);
+        - changed but still not passed: 1753 is now a wrong answer shown (the baseline withheld it), and 2697 is now
+          withheld (the baseline showed a wrong answer).
+    - Indexing: the two Hero Case documents take 6-16 s once per store (the "documents" stage of the first
+      question).
+    - Not measured: latency with a local model. gemma4:e2b needs about 4.5 GB free and the laptop had 2.0-4.0 GB
+      (other applications open). With a local coder the branch writes one draft (D47), and the indexing above runs
+      once per document and is cached.
+      - The open risk is the first question's indexing on a small local model (effort medium over every ticked
+        document). The cloud's 6-16 s does not bound it.
+    Decision: merge into agentic-import (Neon round 3, docs/reviews/context_depth3_review.md: PASS, MERGE yes). The
+    user's conditions were "measured better" and "the normal mode isn't made that much slower":
+    - better at 'masked' on the hard questions: 6/6 over 3 reps, against 6/15 in the baseline;
+    - at 'full', on par or better: 19/20 over 2 reps, against 52/60 over 6 baseline reps. That is a small
+      sample, and two of the baseline reps were 10/10;
+    - DABStep, 1 run of 15 tasks: equal accuracy (9/15), with fewer wrong answers shown (3 against 5). The
+      baseline's four runs scored 5-9;
+    - normal questions about the same speed.
+    The published official results (Track A run 6, Track B run 4) stay as made with the old engine. The branch runs
+    are added to the run history.
 D48. Neon's round 2 (docs/reviews/context_depth2_review.md): PASS, no BLOCKING; MERGE: not yet (measure first).
     Neon accepted the three points D47 kept (indexing the ticked documents, keys at 'masked', quotes to the code
     writer) and called D46 + D47 honest. All findings checked and fixed:

@@ -353,12 +353,16 @@ def test_a_stated_count_must_reach_the_manager_as_a_count():
                  "stated": {"orders_before_failure": (1.0, ORDER_NOUNS)}}
     right = [response(title="1 Recalibration Before Failure", final_answer="1 work order before the failure: WO-9041"),
              response(title="Only **1** maintenance job before failure",
-                      summary="WO-9041 before the failure; 305 minutes from 2 orders in the whole month.")]
+                      summary="WO-9041 before the failure; 305 minutes from 2 orders in the whole month."),
+             response(title="Mount Recalibration Before Failure",                       # the count in words
+                      summary="Exactly one job was logged: WO-9041. Counting every job in September, 2 work orders.")]
     wrong = [response(title="2 Jobs Before Failure", final_answer="2 orders: WO-9041; WO-9048",
                       values={"by_record": ["PUMP-L3: 1 orders"]}),                  # a computed value is not stated
              response(title="2 Jobs Before Failure", summary="See page 1. 1. WO-9041 2. WO-9048"),  # stray 1s
              response(title="2 Jobs Before Failure", summary="1 recalibration and 1 removal"),      # one kind only
-             response(title="WO-9041 and WO-9048 before failure")]                                   # no count
+             response(title="WO-9041 and WO-9048 before failure"),                                   # no count
+             response(title="Two Jobs Before Failure", summary="One of the jobs was WO-9041."),       # part of a set
+             response(title="Two Jobs Before Failure", summary="WO-9041, and one other job: WO-9048.")]
     assert all(kpi.score_response(QUESTIONS[5], reference, item, []).verdict_ok for item in right)
     assert not any(kpi.score_response(QUESTIONS[5], reference, item, []).verdict_ok for item in wrong)
 
