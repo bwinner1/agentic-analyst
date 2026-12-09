@@ -418,6 +418,84 @@ def fig_sandbox(table: list[list]) -> None:
     plt.close(fig)
 
 
+# Cost per answer: the business plan's hosting options (estimates, benchmarks/cost_assumptions.csv) and the manual
+# baseline, with what the cloud API of the demo actually billed (results/api_spend.json) for reference.
+COST_LABELS = {"tier1": "Pilot workstation\n(RTX 5090)", "tier2": "Own server (L40S)\nrecommended",
+               "tier3": "Rented private\nSwiss GPU"}
+
+
+def _cost_options() -> tuple[list[dict], float]:
+    options, manual = [], None
+    for row in _read_csv(Path(__file__).resolve().parent / "cost_assumptions.csv"):
+        if row["option"] == "manual":
+            manual = float(row["per_answer_chf"])
+            continue
+        years, questions = float(row["years"]), float(row["questions_per_year"])
+        fixed = (float(row["hardware_chf"]) + float(row["setup_chf"])) / years / questions
+        running = float(row["running_chf_per_year"]) / questions
+        options.append({**row, "fixed": fixed, "running": running, "total": fixed + running})
+    return options, manual
+
+
+def fig_cost(table: list[list]) -> None:
+    options, manual = _cost_options()
+    spend = json.loads((RESULTS / "api_spend.json").read_text(encoding="utf-8"))
+    cloud_usd = (spend["usd_after"] - spend["usd_before"]) / spend["answers"]
+    own = next(o for o in options if o["option"] == "tier2")
+    questions = int(float(own["questions_per_year"]))
+    fig = _figure(f"Cost per answer: CHF {own['total']:.2f} on our own server, instead of CHF {manual:.0f} by hand",
+                  f"Business-plan estimates, not measurements: a 500-person firm asking {questions:,} questions a year, "
+                  "hardware and setup spread over\n3 years. By hand: the plan's 2 analyst hours at CHF 100. For "
+                  f"reference, the cloud API used in this demo billed US${cloud_usd:.3f} per answer\n(measured, "
+                  f"{spend['answers']} answers on 9 Dec), but it sends the question and data summaries out of the "
+                  "company.", height=6.75)
+
+    left = fig.add_axes([0.14, 0.1, 0.25, 0.5])
+    fig.text(0.04, 0.7, "Against the analyst", fontsize=13.5, fontweight="semibold", va="center")
+    bars = [("By hand", manual, NEUTRAL, f"CHF {manual:.0f}"),
+            ("Own server", own["total"], SERIES[0], f"CHF {own['total']:.2f}")]
+    left.set_xlim(0, manual * 1.3)
+    left.set_ylim(len(bars) - 0.4, -0.6)
+    thick = _thickness(left, 30, "y")
+    for i, (label, value, color, text) in enumerate(bars):
+        _hbar(left, i, 0, value, thick, color, round_end=True)
+        left.text(value + manual * 0.03, i, text, va="center", fontsize=13, fontweight="semibold")
+        table.append(["08_cost_per_answer", label, "CHF per answer", round(value, 2)])
+    left.set_yticks(range(len(bars)), [b[0] for b in bars], fontsize=12.5, color=INK)
+    left.set_xticks([0, 100, 200], ["0", "100", "200"])
+    left.set_xlabel("CHF per answer")
+
+    right = fig.add_axes([0.62, 0.1, 0.33, 0.5])
+    fig.text(0.47, 0.7, "The agent's options, zoomed in", fontsize=13.5, fontweight="semibold", va="center")
+    items = [(SERIES[0], "Hardware and setup (over 3 years)"), (SERIES[1], "Power, upkeep or rent")]
+    fig.legend([Rectangle((0, 0), 1, 1, facecolor=color, linewidth=0) for color, _ in items],
+               [label for _, label in items], loc="upper left", bbox_to_anchor=(0.465, 0.675), ncol=2, frameon=False,
+               fontsize=11.5, handlelength=1.0, handleheight=1.0, columnspacing=1.4, labelcolor=INK)
+    rows = [(COST_LABELS[o["option"]], [(o["fixed"], SERIES[0]), (o["running"], SERIES[1])], f"CHF {o['total']:.2f}")
+            for o in options] + [("Cloud API\n(this demo)", [(cloud_usd, NEUTRAL)], f"US${cloud_usd:.3f}")]
+    longest = max(sum(v for v, _ in parts) for _, parts, _ in rows)
+    right.set_xlim(0, longest * 1.3)
+    right.set_ylim(len(rows) - 0.4, -0.6)
+    thick = _thickness(right, 26, "y")
+    gap = _thickness(right, 2, "x")
+    for i, (label, parts, text) in enumerate(rows):
+        start = 0.0
+        for k, (value, color) in enumerate(parts):
+            outer = k == len(parts) - 1
+            _hbar(right, i, start, max(value - (0 if outer else gap), 0), thick, color, round_end=outer)
+            start += value
+        right.text(start + longest * 0.03, i, text, va="center", fontsize=12, fontweight="semibold")
+        table.append(["08_cost_per_answer", label.replace("\n", " "), "per answer", text])
+    right.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=11.5, color=INK)
+    right.set_xlabel("CHF per answer")
+    for ax in (left, right):
+        ax.tick_params(axis="y", length=0)
+        ax.spines["left"].set_visible(False)
+        _grid(ax, "x")
+    fig.savefig(OUT / "08_cost_per_answer.png")
+    plt.close(fig)
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     runs = [track_a(run) for run in TRACK_A_RUNS]
@@ -431,6 +509,7 @@ def main() -> int:
     fig_outcomes(rows, _read_csv(TRACK_A_MASKED / "kpi_results.csv"), table)
     fig_before_after(table)
     fig_sandbox(table)
+    fig_cost(table)
     with (OUT / "figure_data.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["figure", "item", "measure", "value"])
