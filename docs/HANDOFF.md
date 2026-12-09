@@ -68,7 +68,7 @@ on this laptop, background jobs get stopped when memory runs low.
   tasks scored 7, 7, 5 and 9 in four runs, so a single run varies by several tasks.
 - **Privacy** (final engine, local model `gemma4:e2b` through Ollama): status `answered`, 0 external calls, and
   all 4 connections were local.
-- **Charts for the presentation:** `benchmarks/results/figures/` holds five 16:9 PNGs and `figure_data.csv`.
+- **Charts for the presentation:** `benchmarks/results/figures/` holds six 16:9 PNGs and `figure_data.csv`. Since 9 Dec they show the merged context-depth engine (D49), and 06 compares it with the engine before it.
   Regenerate them with `python benchmarks/make_figures.py`; it reads only the committed result files and makes no
   model calls.
 

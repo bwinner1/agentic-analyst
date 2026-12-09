@@ -199,5 +199,7 @@ repetitions that day are under `ab_track_a/` (`base_*`) and `ab_context/` (`base
     (`exit` is not allowed) and never reached verification. On the D20 engine, `answered`. Both archived in
     `history/`.
 - Presentation charts: `figures/` (made by `benchmarks/make_figures.py` from these result files, with
-  `figure_data.csv` as the table view).
+  `figure_data.csv` as the table view). Since 9 Dec they show the current engine (context depth, D49): Track A from
+  `clean/full1` and `clean/full2`, DABStep run 5 from `clean/dabstep`. `06_before_after.png` compares it with the
+  engine before it. The privacy tile is still the check of 8 Dec, made on the engine before context depth.
 <!-- RUN-HISTORY:END -->
