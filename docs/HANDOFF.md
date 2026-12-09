@@ -68,7 +68,7 @@ on this laptop, background jobs get stopped when memory runs low.
   tasks scored 7, 7, 5 and 9 in four runs, so a single run varies by several tasks.
 - **Privacy** (final engine, local model `gemma4:e2b` through Ollama): status `answered`, 0 external calls, and
   all 4 connections were local.
-- **Charts for the presentation:** `benchmarks/results/figures/` holds eight 16:9 PNGs and `figure_data.csv`. Since 9 Dec they show the merged context-depth engine (D49); 06 compares it with the engine before it, and 07 is the sandbox red team (`python benchmarks/sandbox_redteam.py`, Windows, no model calls): 8 attacks, each blocked by at least two layers. 08 is the cost per answer (business-plan estimates in `benchmarks/cost_assumptions.csv`; the cloud API's real bill for reference).
+- **Charts for the presentation:** `benchmarks/results/figures/` holds nine 16:9 PNGs and `figure_data.csv`. Since 9 Dec they show the merged context-depth engine (D49); 06 compares it with the engine before it, and 07 is the sandbox red team (`python benchmarks/sandbox_redteam.py`, Windows, no model calls): 8 attacks, each blocked by at least two layers. 08 is the cost per answer (business-plan estimates in `benchmarks/cost_assumptions.csv`; the cloud API's real bill for reference). 09 is the best run on each benchmark, Batu's included (counts in `benchmarks/results/discuss_bench_best.json`).
   Regenerate them with `python benchmarks/make_figures.py`; it reads only the committed result files and makes no
   model calls.
 
