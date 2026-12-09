@@ -209,10 +209,11 @@ repetitions that day are under `ab_track_a/` (`base_*`) and `ab_context/` (`base
   including reading both PDFs into fact sheets.
   `01_time_vs_manual.png` compares with the manager's waiting time today, 1-4 weeks per request (Sigma
   survey, cited in the business plan). The speedup KPI above compares with the analyst's own work (2 hours).
-  `08_cost_per_answer.png`: cost per answer from the business plan's hosting options
-  (`benchmarks/cost_assumptions.csv`, estimates: CHF 1.50 / 3.22 / 5.14 against CHF 200 by hand), and what the
-  cloud API of the demo billed on 9 Dec (`api_spend.json`: US$0.71 for 49 answers, measured). No option is
-  singled out. In 01 and 08 a bar too short to see at the chart's scale is drawn 4 px wide, with its value as label.
+  `08_cost_per_answer.png`: what the cloud API billed on 9 Dec (`api_spend.json`: US$0.71 for 49 answers,
+  measured) and the three hosting estimates (`benchmarks/cost_assumptions.csv`: CHF 1.50 / 3.22 / 5.14), each bar
+  split into hardware and setup (over 3 years), power and upkeep, or rent, with the amounts and the yearly total.
+  At 3,360 questions a year these are almost all fixed costs: one more answer adds only about 45 s of GPU power.
+  No option is singled out. In 01 and 08 a bar too short to see at the chart's scale is drawn 4 px wide, with its value as label.
   `09_benchmarks.png`: one bar per benchmark, no run picked for its result. Hero Case: both clean runs of the
   current engine (19/20); DABStep: run 5, the current engine's only run (9/15); Batu's discussion benchmark: his
   8 Dec run (138/142), counts in `discuss_bench.json` (taken from the deck; the run's answers are not in the repo).

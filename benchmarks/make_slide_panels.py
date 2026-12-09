@@ -110,18 +110,24 @@ def cost_panel() -> None:
     ax.set_ylim(len(options) - 0.5, -0.5)
     thick = mf._thickness(ax, 13, "y")
     gap = mf._thickness(ax, 2, "x")
-    for i, o in enumerate(options):
-        mf._hbar(ax, i, 0, o["fixed"] - gap, thick, mf.SERIES[0], round_end=False)
-        mf._hbar(ax, i, o["fixed"], o["running"], thick, mf.SERIES[1], round_end=True)
+    for i, o in enumerate(options):              # the same parts as figure 08
+        parts = [(o["parts"][key], color) for key, _, color in mf.COST_PARTS if o["parts"][key]]
+        start = 0.0
+        for k, (value, color) in enumerate(parts):
+            outer = k == len(parts) - 1
+            mf._hbar(ax, i, start, value - (0 if outer else gap), thick, color, round_end=outer)
+            start += value
         ax.text(o["total"] + longest * 0.03, i, f"CHF {o['total']:.2f}", va="center", fontsize=TEXT + 0.5,
                 fontweight="bold", color=mf.INK)
     ax.set_yticks(range(len(options)), [labels[o["option"]] for o in options], color=mf.INK)
     ax.set_xticks(range(0, int(longest * 1.25) + 1))
-    ax.set_xlabel("CHF per answer (estimate)", labelpad=2)
+    ax.set_xlabel("CHF per answer (estimate; hardware and setup spread over 3 years)", labelpad=2)
     _quiet(ax, "x")
-    items = [(mf.SERIES[0], "Hardware and setup, over 3 years"), (mf.SERIES[1], "Power, upkeep or rent")]
+    items = [(mf.SERIES[0], "Hardware"), (mf.SERIES[1], "Setup"), (mf.SERIES[2], "Power and upkeep"),
+             (mf.SERIES[3], "GPU rent")]
+    starts = [0.03, 0.18, 0.31, 0.56]          # each after the previous label's width
     for i, (color, label) in enumerate(items):
-        x = 0.03 + i * 0.47
+        x = starts[i]
         fig.patches.append(Rectangle((x, 0.875), 0.018, 0.07, facecolor=color, linewidth=0,
                                      transform=fig.transFigure, figure=fig))
         fig.text(x + 0.03, 0.91, label, va="center", fontsize=TEXT, color=mf.INK)

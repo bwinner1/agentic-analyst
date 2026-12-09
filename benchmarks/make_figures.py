@@ -490,10 +490,14 @@ def fig_sandbox(table: list[list]) -> None:
     plt.close(fig)
 
 
-# Cost per answer: the business plan's hosting options (estimates, benchmarks/cost_assumptions.csv) and the manual
-# baseline, with what the cloud API of the demo actually billed (results/api_spend.json) for reference.
-COST_LABELS = {"tier1": "Pilot workstation\n(RTX 5090)", "tier2": "Own server\n(L40S)",
-               "tier3": "Rented private\nSwiss GPU"}
+# Cost per answer: what the cloud API billed (measured, results/api_spend.json) and the estimates for running the
+# model on own or rented hardware (benchmarks/cost_assumptions.csv), each split into what it is made of.
+COST_ROWS = {"tier1": ("Pilot workstation", "RTX 5090 computer"), "tier2": ("Own server", "L40S GPU server"),
+             "tier3": ("Rented private Swiss GPU", None)}
+COST_PARTS = [("hardware", "Hardware, over 3 years", SERIES[0]),
+              ("setup", "Setup and integration, over 3 years", SERIES[1]),
+              ("upkeep", "Power and IT upkeep", SERIES[2]),
+              ("rent", "GPU rent", SERIES[3])]
 
 
 def _cost_options() -> tuple[list[dict], float]:
@@ -503,10 +507,27 @@ def _cost_options() -> tuple[list[dict], float]:
             manual = float(row["per_answer_chf"])
             continue
         years, questions = float(row["years"]), float(row["questions_per_year"])
-        fixed = (float(row["hardware_chf"]) + float(row["setup_chf"])) / years / questions
         running = float(row["running_chf_per_year"]) / questions
-        options.append({**row, "fixed": fixed, "running": running, "total": fixed + running})
+        parts = {"hardware": float(row["hardware_chf"]) / years / questions,
+                 "setup": float(row["setup_chf"]) / years / questions,
+                 "upkeep": running if row["running_kind"] == "power_upkeep" else 0.0,
+                 "rent": running if row["running_kind"] == "rent" else 0.0}
+        fixed = parts["hardware"] + parts["setup"]
+        options.append({**row, "parts": parts, "fixed": fixed, "running": running, "total": fixed + running,
+                        "per_year": (fixed + running) * questions})
     return options, manual
+
+
+def _cost_contents(option: dict) -> str:
+    """What the estimate includes, in the option's own amounts."""
+    hardware, setup = float(option["hardware_chf"]), float(option["setup_chf"])
+    running = float(option["running_chf_per_year"])
+    _, machine = COST_ROWS[option["option"]]
+    once = ([f"{machine} CHF {hardware:,.0f}"] if hardware else []) + [f"setup CHF {setup:,.0f}"]
+    running_text = (f"rent CHF {running / 12:,.0f} a month" if option["running_kind"] == "rent"
+                    else f"power and upkeep CHF {running:,.0f} a year")
+    first = ", ".join(once)
+    return f"{first[0].upper()}{first[1:]},\n{running_text}"
 
 
 def fig_cost(table: list[list]) -> None:
@@ -515,57 +536,50 @@ def fig_cost(table: list[list]) -> None:
     cloud_usd = (spend["usd_after"] - spend["usd_before"]) / spend["answers"]
     cheapest, dearest = min(o["total"] for o in options), max(o["total"] for o in options)
     questions = int(float(options[0]["questions_per_year"]))
-    fig = _figure(f"Cost per answer: CHF {cheapest:.2f} to {dearest:.2f} instead of CHF {manual:.0f} by hand",
-                  f"Estimates for a 500-person firm asking {questions:,} questions a year, with hardware and setup spread "
-                  "over 3 years. By hand: 2 analyst\nhours at CHF 100. The cloud API used in this demo billed "
-                  f"USD {cloud_usd:.3f} per answer ({spend['answers']} answers on 9 Dec), but it sends the question "
-                  "and\nsummaries of the data out of the company.", height=6.75)
-
-    left = fig.add_axes([0.14, 0.1, 0.25, 0.5])
-    fig.text(0.04, 0.7, "Against the analyst", fontsize=13.5, fontweight="semibold", va="center")
-    bars = [("By hand", manual, NEUTRAL, f"CHF {manual:.0f}"),
-            ("OpenAnalyst", dearest, SERIES[0], f"CHF {cheapest:.2f} to {dearest:.2f}")]
-    left.set_xlim(0, manual * 1.3)
-    left.set_ylim(len(bars) - 0.4, -0.6)
-    thick = _thickness(left, 30, "y")
-    for i, (label, value, color, text) in enumerate(bars):
-        value = max(value, _thickness(left, MIN_BAR_PX, "x"))                 # too short to see: drawn as a line
-        _hbar(left, i, 0, value, thick, color, round_end=value > _thickness(left, 3 * MIN_BAR_PX, "x"))
-        left.text(value + manual * 0.03, i, text, va="center", fontsize=13, fontweight="semibold")
-        table.append(["08_cost_per_answer", label, "CHF per answer", round(value, 2)])
-    left.set_yticks(range(len(bars)), [b[0] for b in bars], fontsize=12.5, color=INK)
-    left.set_xticks([0, 100, 200], ["0", "100", "200"])
-    left.set_xlabel("CHF per answer")
-
-    right = fig.add_axes([0.62, 0.1, 0.33, 0.5])
-    fig.text(0.47, 0.7, "Three ways to host OpenAnalyst, zoomed in", fontsize=13.5, fontweight="semibold", va="center")
-    items = [(SERIES[0], "Hardware and setup (over 3 years)"), (SERIES[1], "Power, upkeep or rent")]
-    fig.legend([Rectangle((0, 0), 1, 1, facecolor=color, linewidth=0) for color, _ in items],
-               [label for _, label in items], loc="upper left", bbox_to_anchor=(0.465, 0.675), ncol=2, frameon=False,
-               fontsize=11.5, handlelength=1.0, handleheight=1.0, columnspacing=1.4, labelcolor=INK)
-    rows = [(COST_LABELS[o["option"]], [(o["fixed"], SERIES[0]), (o["running"], SERIES[1])], f"CHF {o['total']:.2f}")
-            for o in options] + [("Cloud API\n(this demo)", [(cloud_usd, NEUTRAL)], f"USD {cloud_usd:.3f}")]
-    longest = max(sum(v for v, _ in parts) for _, parts, _ in rows)
-    right.set_xlim(0, longest * 1.3)
-    right.set_ylim(len(rows) - 0.4, -0.6)
-    thick = _thickness(right, 26, "y")
-    gap = _thickness(right, 2, "x")
-    for i, (label, parts, text) in enumerate(rows):
+    fig = _figure(f"Cost per answer: USD {cloud_usd:.3f} in the cloud, CHF {cheapest:.2f} to {dearest:.2f} on "
+                  "own hardware",
+                  f"Cloud API: what was billed for {spend['answers']} answers on 9 Dec (Qwen4 35B-A3B); the question and "
+                  "summaries of the data leave the company.\nOwn hardware: estimates for a 500-person firm asking "
+                  f"{questions:,} questions a year. These costs are almost all fixed, so the\nprice per answer falls "
+                  f"as use grows. By hand: about CHF {manual:.0f} per answer (2 h × CHF 100).", height=7.0)
+    _legend(fig, [(color, label) for _, label, color in COST_PARTS] + [(NEUTRAL, "API fees, measured")], y=0.725)
+    ax = fig.add_axes([0.35, 0.1, 0.44, 0.54])
+    rows = [("Cloud API", f"Billed for {spend['answers']} answers,\nabout USD {cloud_usd * questions:,.0f} a year",
+             [(cloud_usd, NEUTRAL)], f"USD {cloud_usd:.3f}", "measured")]
+    for o in options:
+        name, _ = COST_ROWS[o["option"]]
+        parts = [(o["parts"][key], color) for key, _, color in COST_PARTS if o["parts"][key]]
+        rows.append((name, _cost_contents(o), parts, f"CHF {o['total']:.2f}", f"CHF {o['per_year']:,.0f} a year"))
+    longest = dearest
+    ax.set_xlim(0, longest * 1.08)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    thick = _thickness(ax, 30, "y")
+    gap = _thickness(ax, 2, "x")
+    shortest = _thickness(ax, MIN_BAR_PX, "x")
+    inside = _thickness(ax, 30, "x")
+    for i, (name, contents, parts, total, note) in enumerate(rows):
         start = 0.0
         for k, (value, color) in enumerate(parts):
             outer = k == len(parts) - 1
-            value = max(value, _thickness(right, MIN_BAR_PX, "x"))            # too short to see: drawn as a line
-            _hbar(right, i, start, max(value - (0 if outer else gap), 0), thick, color,
-                  round_end=outer and value > _thickness(right, 3 * MIN_BAR_PX, "x"))
-            start += value
-        right.text(start + longest * 0.03, i, text, va="center", fontsize=12, fontweight="semibold")
-        table.append(["08_cost_per_answer", label.replace("\n", " "), "per answer", text])
-    right.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=11.5, color=INK)
-    right.set_xlabel("CHF per answer")
-    for ax in (left, right):
-        ax.tick_params(axis="y", length=0)
-        ax.spines["left"].set_visible(False)
-        _grid(ax, "x")
+            width = max(value, shortest)                                       # too short to see: drawn as a line
+            _hbar(ax, i, start, width - (0 if outer else gap), thick, color, round_end=outer and width > 3 * shortest)
+            if width > inside:
+                ax.text(start + width / 2, i, f"{value:.2f}", ha="center", va="center", fontsize=11,
+                        fontweight="semibold", color="#0b0b0b" if color in (SERIES[3], NEUTRAL) else "#ffffff")
+            start += width
+        ax.text(start + longest * 0.025, i - 0.08, total, va="bottom", fontsize=13.5, fontweight="semibold")
+        ax.text(start + longest * 0.025, i + 0.08, note, va="top", fontsize=11, color=INK_2)
+        ax.text(-longest * 0.03, i - 0.08, name, ha="right", va="bottom", fontsize=13, color=INK)
+        ax.text(-longest * 0.03, i + 0.06, contents, ha="right", va="top", fontsize=10.5, color=INK_2, linespacing=1.3)
+        table.append(["08_cost_per_answer", name, "per answer", total])
+    for o in options:
+        table.extend(["08_cost_per_answer", COST_ROWS[o["option"]][0], f"{key}, CHF per answer", round(o["parts"][key], 3)]
+                     for key, _, _ in COST_PARTS if o["parts"][key])
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
+    ax.set_xticks(range(0, int(longest * 1.08) + 1))
+    ax.set_xlabel(f"CHF per answer, at {questions:,} questions a year")
+    _grid(ax, "x")
     fig.savefig(OUT / "08_cost_per_answer.png")
     plt.close(fig)
 
