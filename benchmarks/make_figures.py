@@ -134,30 +134,43 @@ def track_a(run: Path) -> tuple[list[dict], dict[str, dict]]:
     return rows, responses
 
 
+# How long a manager waits for an answer today: "requests take 1 to 4 weeks" (Sigma survey, cited in the business
+# plan). This is waiting time; the analyst's own work is about 2 hours, the basis of the cost figure.
+MANUAL_WAIT_WEEKS = (1, 4)
+WEEK_SEC = 7 * 24 * 3600
+
+
 def fig_time_vs_manual(rows: list[dict], table: list[list]) -> None:
     median_s = statistics.median(float(r["agent_sec"]) for r in rows)
-    manual_s = statistics.median(float(r["manual_sec"]) for r in rows)
-    speedup = statistics.median(float(r["speedup_pct"]) for r in rows)
-    fig = _figure(f"Answers in about {median_s:.0f} seconds instead of {manual_s / 3600:.0f} hours",
-                  f"Median over the 10 Sensor Hero Case questions, two runs of the current engine ({len(rows)} answers): "
-                  f"{speedup:.0f}% faster.\nThe manual time is the business plan's assumption of 2 analyst hours per question, not a stopwatch measurement.")
-    ax = fig.add_axes([0.24, 0.15, 0.68, 0.58])
-    bars = [("Manual analyst", manual_s / 60, NEUTRAL, f"{manual_s / 3600:.0f} h"),
-            ("Agentic Analyst", median_s / 60, SERIES[0], f"{median_s:.0f} s")]
-    ax.set_xlim(0, manual_s / 60 * 1.12)
-    ax.set_ylim(-0.6, 1.6)
+    low, high = MANUAL_WAIT_WEEKS
+    fig = _figure(f"Answers in about {median_s:.0f} seconds instead of {low}–{high} weeks",
+                  "Time until the manager has the answer. Today a request waits 1 to 4 weeks for an analyst, with "
+                  "rounds of back and forth\n(Sigma survey, cited in the business plan); the analyst's own work is "
+                  f"about 2 hours. Agent: median over the 10 Sensor Hero\nCase questions, two runs of the current "
+                  f"engine ({len(rows)} answers), measured.")
+    ax = fig.add_axes([0.2, 0.15, 0.72, 0.56])
+    ax.set_xlim(0, high * 1.12)
+    ax.set_ylim(1.6, -0.6)
     thick = _thickness(ax, 24 * 1.6, "y")
-    for i, (label, minutes, color, text) in enumerate(reversed(bars)):
-        _hbar(ax, i, 0, minutes, thick, color, round_end=True)
-        ax.text(minutes + manual_s / 60 * 0.012, i, text, va="center", fontsize=16, fontweight="semibold")
-    ax.set_yticks(range(len(bars)), [b[0] for b in reversed(bars)], fontsize=14, color=INK)
+    gap = _thickness(ax, 2, "x")
+    _hbar(ax, 0, 0, low - gap, thick, NEUTRAL, round_end=False)                    # at least this long
+    _hbar(ax, 0, low, high - low, thick, "#e2e2e2", round_end=True)                # up to this long
+    ax.text(low / 2, 0, "at least", ha="center", va="center", fontsize=11, color=INK)
+    ax.text((low + high) / 2, 0, "up to", ha="center", va="center", fontsize=11, color=INK_2)
+    ax.text(high + high * 0.015, 0, f"{low}–{high} weeks", va="center", fontsize=16, fontweight="semibold")
+    agent_weeks = median_s / WEEK_SEC
+    _hbar(ax, 1, 0, agent_weeks, thick, SERIES[0], round_end=True)
+    ax.text(max(agent_weeks, 0) + high * 0.015, 1, f"{median_s:.0f} s", va="center", fontsize=16,
+            fontweight="semibold")
+    ax.set_yticks([0, 1], ["Ask an analyst", "Agentic Analyst"], fontsize=14, color=INK)
+    ax.set_xticks(range(0, high + 1), ["0"] + [f"{w} week" + ("s" if w > 1 else "") for w in range(1, high + 1)])
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
-    ax.set_xlabel("Minutes per question")
+    ax.set_xlabel("Time until the answer")
     _grid(ax, "x")
     fig.savefig(OUT / "01_time_vs_manual.png")
     plt.close(fig)
-    table += [["01_time_vs_manual", "manual analyst (assumption)", "seconds", manual_s],
+    table += [["01_time_vs_manual", "ask an analyst (Sigma survey)", "weeks", f"{low}–{high}"],
               ["01_time_vs_manual", "agentic analyst (median)", "seconds", round(median_s, 1)]]
 
 

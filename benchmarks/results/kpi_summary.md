@@ -207,6 +207,8 @@ repetitions that day are under `ab_track_a/` (`base_*`) and `ab_context/` (`base
   (static check 5/8 blocked, Python guards 8/8, Windows AppContainer 8/8) and in the full sandbox (8/8).
   A mock local-model check of the current engine (9 Dec, `clean/privacy_mock/`): 5 connections, 0 non-local,
   including reading both PDFs into fact sheets.
+  `01_time_vs_manual.png` compares with the manager's waiting time today, 1-4 weeks per request (Sigma
+  survey, cited in the business plan). The speedup KPI above compares with the analyst's own work (2 hours).
   `08_cost_per_answer.png`: cost per answer from the business plan's hosting options
   (`benchmarks/cost_assumptions.csv`, estimates: CHF 1.50 / 3.22 / 5.14 against CHF 200 by hand), and what the
   cloud API of the demo billed on 9 Dec (`api_spend.json`: US$0.71 for 49 answers, measured).
