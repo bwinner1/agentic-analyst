@@ -59,12 +59,33 @@ BADGE_CONFLICTS = {"REJECTED": {"CLAIM CONFIRMED"}, "CONFIRMED": {"CLAIM REJECTE
                    "FALSE": {"CLAIM CONFIRMED"}, "TRUE": {"CLAIM REJECTED"}, "INCONCLUSIVE": _DECISIVE}
 
 
-def facts_block(facts: list[ExtractedFact]) -> str:
+def facts_used(code: str) -> set[str] | None:
+    """The FACTS keys the script reads (FACTS["k"], FACTS.get("k")), or None when it reads them all (a loop over
+    FACTS) and so uses every one."""
+    if re.search(r"FACTS\s*\.\s*(?:items|values|keys)\s*\(|\bin\s+FACTS\b|\(\s*FACTS\s*\)", code or ""):
+        return None
+    return set(re.findall(r"FACTS\s*(?:\[|\.\s*get\s*\()\s*[\"']([^\"']+)[\"']", code or ""))
+
+
+def facts_block(facts: list[ExtractedFact], code: str | None = None) -> str:
+    """The document facts; when the script read only some of them, those first and the others apart: the audit
+    needs them all (a limit the code ignored), the answer only those that bear on the question."""
     if not facts:
         return "DOCUMENT FACTS: (none)"
-    return "DOCUMENT FACTS:\n" + "\n".join(
-        f"- fact:{f.key} = {f.value!r} (numeric {f.numeric_value}, unit {f.unit!r}) - {f.source_file} page "
-        f"{f.page_number}: \"{f.verbatim_quote}\"" for f in facts)
+
+    def line(f: ExtractedFact) -> str:
+        return (f"- fact:{f.key} = {f.value!r} (numeric {f.numeric_value}, unit {f.unit!r}) - {f.source_file} page "
+                f"{f.page_number}: \"{f.verbatim_quote}\"")
+
+    used = facts_used(code) if code is not None else None
+    if used is None or all(f.key in used for f in facts):
+        return "DOCUMENT FACTS:\n" + "\n".join(line(f) for f in facts)
+    first = [f for f in facts if f.key in used]
+    rest = [f for f in facts if f.key not in used]
+    return ("DOCUMENT FACTS THE CODE USED:\n" + ("\n".join(line(f) for f in first) or "(none)")
+            + "\n\nOTHER DOCUMENT FACTS (the code did not use these. Audit: a limit or condition here that bears on "
+              "the question and that the code ignored fails verdict_logic. Answer: mention one only if it bears on "
+              "the question):\n" + "\n".join(line(f) for f in rest))
 
 
 def synthesize(client: LLMClient, *, question: str, plan: InvestigationPlan, facts: list[ExtractedFact], code: str,
@@ -73,7 +94,7 @@ def synthesize(client: LLMClient, *, question: str, plan: InvestigationPlan, fac
     parts = [f"QUESTION: {question}",
              f"PLAN: {plan.analysis_goal} (answer type {plan.expected_verdict_type}; period "
              f"{plan.question_period_start or 'not named'} to {plan.question_period_end or 'not named'})",
-             facts_block(facts), f"CODE:\n{numbered(code)}",
+             facts_block(facts, code), f"CODE:\n{numbered(code)}",
              f"PRINTED BY THE CODE:\n{(stdout or '(nothing)').strip()[-3000:]}",
              f"COMPUTED VALUES:\n{values_text(computed_values)}"]
     if notes:

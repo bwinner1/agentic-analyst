@@ -75,6 +75,17 @@ def test_a_document_is_read_once_and_its_sheet_serves_later_questions(hero, tmp_
     assert sorted(f.key for f in again.extracted_facts) == sorted(keys)
     # the code writer sees what each document says, not only the value
     assert "Max Mechanical Vibration: 5.0 G RMS" in second.servers["coder"].prompts()[0]
+    # the writer sees which facts the analysis used; the others stay visible for the audit, apart
+    shown = second.servers["verifier"].prompts()[0]
+    assert (shown.index("DOCUMENT FACTS THE CODE USED") < shown.index("fact:max_operating_temp_c")
+            < shown.index("OTHER DOCUMENT FACTS") < shown.index("fact:max_vibration_g_rms"))
+
+
+def test_the_facts_a_script_reads_are_found_in_its_code():
+    from analyst_agents.agents.verifier import facts_used
+    assert facts_used('a = FACTS["limit_c"]["numeric_value"]\nb = FACTS.get( \'claim_no\' )') == {"limit_c", "claim_no"}
+    assert facts_used("for key, fact in FACTS.items():\n    print(key)") is None
+    assert facts_used("x = 1") == set()
 
 
 def test_a_doc_task_for_a_fact_the_sheet_lacks_is_still_read(hero, tmp_path):
