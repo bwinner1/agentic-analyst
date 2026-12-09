@@ -126,6 +126,9 @@ class AnalystSettings:
     max_verify_loops: int = 2           # Check Gate failures fed back to Agent 3, per run (hard cap)
     sandbox_timeout_sec: float = 30.0
     max_doc_workers: int = 4
+    fact_sheets: bool = True            # read each selected pdf/text document once for all its facts, cached by content
+    sheet_effort: str = "medium"        # effort of that one-time reading (it is cached, so thoroughness is cheap)
+    max_text_doc_chars: int = 30_000    # selected text documents up to this size (in all) go to the coder verbatim
     est_cost_chf: float = EST_LOCAL_COST_CHF
     registry: Path = field(default_factory=default_registry)
     runs_dir: Path | None = None        # default: analysis_runs/ in the repository
@@ -173,7 +176,8 @@ class AnalystSettings:
                 api_key=_api_key(role_backend),
                 vision=os.environ.get("ANALYST_VISION", "auto") if role == "extractor" else "never",   # type: ignore[arg-type]
             )
-        return cls(privacy=privacy or os.environ.get("ANALYST_PRIVACY", "masked"), agents=agents)   # type: ignore[arg-type]
+        return cls(privacy=privacy or os.environ.get("ANALYST_PRIVACY", "masked"), agents=agents,   # type: ignore[arg-type]
+                   fact_sheets=os.environ.get("ANALYST_FACT_SHEETS", "1").strip() != "0")
 
 
 def _default_model(backend: str) -> str:

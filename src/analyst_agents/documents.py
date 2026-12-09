@@ -27,6 +27,8 @@ _KINDS: dict[str, SourceKind] = {
     ".json": "json", ".jsonl": "json",
 }
 _PAGE_LIMIT = 4000
+MAX_PROFILE_VALUES = 12       # a column with at most this many distinct values lists them all
+PROFILE_VERSION = 1           # raise when _table changes: a table or JSON file added again is profiled anew
 _BLANK_LINES = re.compile(r"\n[ \t]*\n(?:[ \t]*\n)*")
 _HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)", re.MULTILINE)
 _STORE_LOCK = RLock()
@@ -77,15 +79,22 @@ def _table(frame: pd.DataFrame, sheet: str | None = None) -> TableInfo:
     for name, series in frame.items():
         dtype = str(series.dtype)
         values = series.dropna()
-        if dtype == "object" and any(isinstance(value, list) for value in values):
+        is_list = dtype == "object" and any(isinstance(value, list) for value in values)
+        if is_list:
             dtype = "list"
         try:
             examples = [str(value)[:80] for value in values.drop_duplicates().head(3)]
         except TypeError:
             unique = dict.fromkeys(str(value) for value in values)
             examples = [value[:80] for value in list(unique)[:3]]
+        n_empty = sum(1 for value in values if (isinstance(value, (list, str)) and len(value) == 0))
+        items = (item for value in values for item in (value if isinstance(value, list) else [value])) if is_list \
+            else iter(values)
+        distinct = list(dict.fromkeys(str(item) for item in items))
+        few = len(distinct) <= MAX_PROFILE_VALUES and all(len(value) <= 80 for value in distinct)
         columns.append(ColumnInfo(name=str(name), dtype=dtype, n_missing=len(series) - len(values),
-                                  examples=examples))
+                                  examples=examples, n_empty=n_empty, n_distinct=len(distinct),
+                                  values=sorted(distinct) if few else []))
     return TableInfo(n_rows=len(frame), columns=columns, sheet=sheet)
 
 
@@ -159,7 +168,9 @@ class DocumentStore:
                 except KeyError:
                     existing = None
                 if existing is not None and existing.sha256 == digest:
-                    return existing
+                    if existing.kind not in ("table", "json") or existing.profile_version >= PROFILE_VERSION:
+                        return existing
+                    break       # the same file with an older profile: profile it again under the same id
                 number += 1
                 doc_id = f"{base_id}_{number}"
 
@@ -188,7 +199,7 @@ class DocumentStore:
                                     title=title, page_count=len(pages), pages=pages, sha256=digest,
                                     size_bytes=path.stat().st_size, added_at=datetime.now(timezone.utc).isoformat(),
                                     stored_path=stored_path.as_posix(), preview=preview, tables=tables,
-                                    json_summary=summary)
+                                    json_summary=summary, profile_version=PROFILE_VERSION)
             self._store(path, record)
             return record
 

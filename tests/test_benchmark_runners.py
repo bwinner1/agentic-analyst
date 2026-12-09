@@ -288,7 +288,9 @@ def test_privacy_local_mock_exercises_all_agents(tmp_path, monkeypatch, capsys):
     report = json.loads((out / "privacy_check.json").read_text())
     assert report["socket_connections_observed"] > 0 and report["non_local_connections"] == []
     assert report["mode"] == "mock" and report["status"] == "answered"
-    assert report["is_local_url"] and report["external_network_calls"] == 0 and report["llm_calls"] == 4
+    # Document Reader once per hero document (its one-time fact sheet, before planning), planner, Document Reader
+    # for the plan's question (the mock's keys are not on the sheets), coder, verifier
+    assert report["is_local_url"] and report["external_network_calls"] == 0 and report["llm_calls"] == 6
     assert report["model"] == privacy.MOCK_MODEL
     assert "MOCK privacy check" in capsys.readouterr().out
     assert "<!-- PRIVACY:START -->\n## Local Privacy Check (MOCK)" in (out / common.SUMMARY_NAME).read_text()

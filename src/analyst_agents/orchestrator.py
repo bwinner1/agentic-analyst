@@ -17,7 +17,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -132,12 +132,14 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
                          "The analyst is not connected to any source yet: tick a source on the left, or load the "
                          "Sensor Hero Case.", None)
     catalog = ws.describe_catalog(settings.privacy)
+    _index_documents(run)
 
     # 1 plan
     run.status("plan", "running")
     t0 = time.perf_counter()
     if any(t.get("role") == "assistant" and t.get("clarification") for t in (history or [])):
         allow_clarification = False     # at most one clarifying question per conversation
+    catalog += _indexed_facts_text(run)
     plan = planner.run(run.clients["planner"], run.question, catalog, history=history,
                        allow_clarification=allow_clarification, today=datetime.now().strftime("%Y-%m-%d"))
     plan = _clean_plan(plan, ws, run)
@@ -178,6 +180,11 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
             for key in dict.fromkeys((d, ws.doc_alias(d, settings.privacy))):    # below 'full' it knows doc1
                 source_labels |= {key: name, key + Path(name).suffix.lower(): name, key + Path(name).suffix: name}
 
+    documents = _text_documents(run, plan)
+    hard = _is_hard(plan)
+    run.event("difficulty", hard=hard, verdict_type=plan.expected_verdict_type,
+              sources=len(plan.selected_datasets) + len(plan.selected_documents), text_documents=list(documents))
+
     # 3 analysis, 4 verify
     attempt = 0
     critique: str | None = None
@@ -189,7 +196,7 @@ def _pipeline(run: _Run, history: list[dict] | None, allow_clarification: bool) 
     while True:
         if result is None or critique:
             code, result, attempt = _analysis(run, plan, catalog, files, model_facts, data_dir, code, critique,
-                                              attempt)
+                                              attempt, documents=documents, hard=hard)
             critique = None
             if not result.success:
                 return _response(run, "needs_analyst_review", "The numbers could not be computed",
@@ -307,40 +314,140 @@ def _checked_clarification(question: str, asked_back: str, catalog: str) -> str:
             "so I analyse the right data.")
 
 
-def _read_documents(run: _Run, plan: InvestigationPlan) -> list[ExtractedFact]:
-    tasks = _merge_tasks(plan.doc_tasks)
-    if not tasks:
-        return []
+def _sheet_file(run: _Run, doc_id: str) -> Path:
     cfg = run.settings.agents["extractor"]
-    if run.settings.privacy == "schema" and not cfg.is_local:
+    return doc_extractor.sheet_path(run.workspace.store.root / "fact_sheets", run.workspace.docs[doc_id],
+                                    cfg.model, cfg.vision)
+
+
+def _indexed_facts_text(run: _Run) -> str:
+    """For the planner: the keys of every document's cached fact sheet, so it plans with what is already known.
+    Keys only (no values), and none at 'schema' unless the planner runs locally."""
+    ws, settings = run.workspace, run.settings
+    if not settings.fact_sheets or (settings.privacy == "schema" and not settings.agents["planner"].is_local):
+        return ""
+    lines = []
+    for doc_id in ws.doc_ids:
+        doc = ws.docs[doc_id]
+        if doc.kind not in ("pdf", "text"):
+            continue
+        sheet = doc_extractor.cached_sheet(_sheet_file(run, doc_id), doc)
+        if sheet:
+            keys = list(dict.fromkeys(f.key for f in sheet))
+            lines.append(f"- {ws.doc_alias(doc_id, settings.privacy)}: " + ", ".join(keys[:80])
+                         + (f", ... ({len(keys)} in all)" if len(keys) > 80 else ""))
+    if not lines:
+        return ""
+    return ("\n\nINDEXED DOCUMENT FACTS (read earlier; every fact of a selected document reaches the code):\n"
+            + "\n".join(lines))
+
+
+MAX_PREINDEX_PARTS = 16      # new documents are indexed before planning when that takes at most this many model calls
+
+
+def _sheets_allowed(run: _Run) -> bool:
+    settings = run.settings
+    return settings.fact_sheets and not (settings.privacy == "schema" and not settings.agents["extractor"].is_local)
+
+
+def _submit_sheet_parts(run: _Run, pool: ThreadPoolExecutor, doc_ids: list[str]) -> list[tuple[str, Future]]:
+    ws, settings = run.workspace, run.settings
+    cfg = settings.agents["extractor"]
+    effort = "high" if cfg.effort == "high" else settings.sheet_effort
+    return [(doc_id, pool.submit(doc_extractor.read_sheet_part, run.clients["extractor"], ws.docs[doc_id], part,
+                                 ws.store, vision=cfg.vision, effort=effort,
+                                 shown_name=_shown_doc_name(ws, doc_id, settings.privacy)))
+            for doc_id in doc_ids for part in doc_extractor.sheet_parts(ws.docs[doc_id])]
+
+
+def _save_sheets(run: _Run, doc_ids: list[str], futures: list[tuple[str, Future]]) -> dict[str, list[ExtractedFact]]:
+    """Collect the parts of each document's sheet, in page order, and cache the sheet."""
+    results = [(doc_id, future.result()) for doc_id, future in futures]
+    sheets = {}
+    for doc_id in doc_ids:
+        parts = [result for d, result in results if d == doc_id]
+        sheet = doc_extractor.unique_keys([f for doc_facts, _ in parts for f in doc_facts])
+        dropped = [n for _, notes in parts for n in notes]
+        doc_extractor.save_sheet(_sheet_file(run, doc_id), run.workspace.docs[doc_id], sheet, dropped)
+        sheets[doc_id] = sheet
+        run.event("fact_sheet", doc_id=doc_id, built=True, facts=len(sheet), dropped=dropped)
+    return sheets
+
+
+def _index_documents(run: _Run) -> None:
+    """Before planning: index every pdf and text document of the workspace that has no fact sheet yet, so the
+    planner sees what each document holds when it chooses sources. Skipped when that needs more than
+    MAX_PREINDEX_PARTS model calls: the selected documents are then indexed after planning."""
+    if not _sheets_allowed(run):
+        return
+    ws = run.workspace
+    missing = [d for d in ws.doc_ids if ws.docs[d].kind in ("pdf", "text")
+               and doc_extractor.cached_sheet(_sheet_file(run, d), ws.docs[d]) is None]
+    if not missing:
+        return
+    parts = sum(len(doc_extractor.sheet_parts(ws.docs[d])) for d in missing)
+    if parts > MAX_PREINDEX_PARTS:
+        run.event("index_deferred", documents=len(missing), calls=parts)
+        return
+    run.status("plan", "running", label=f"Reading {len(missing)} new document(s) once, for all their facts")
+    t0 = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=max(1, run.settings.max_doc_workers)) as pool:
+        _save_sheets(run, missing, _submit_sheet_parts(run, pool, missing))
+    run.timed("documents", "extractor", time.perf_counter() - t0)
+
+
+def _read_documents(run: _Run, plan: InvestigationPlan) -> list[ExtractedFact]:
+    """The facts of the selected documents: each pdf or text document's fact sheet (cached by its content; built
+    now when missing), plus what the plan's doc_tasks ask for that a cached sheet does not already hold. All model
+    calls run in parallel."""
+    ws, settings = run.workspace, run.settings
+    tasks = _merge_tasks(plan.doc_tasks)
+    readable = [d for d in plan.selected_documents if d in ws.docs and ws.docs[d].kind in ("pdf", "text")] \
+        if settings.fact_sheets else []
+    if not tasks and not readable:
+        return []
+    cfg = settings.agents["extractor"]
+    if settings.privacy == "schema" and not cfg.is_local:
         note = "privacy level 'schema': document text is not sent to a cloud model, so no document was read"
         run.gate_notes.append(note)
         run.event("documents_skipped", note=note)
         run.status("documents", "complete", 0.0, label="Documents not read (privacy level 'schema')")
         return []
-    run.status("documents", "running", label=f"Reading {len(tasks)} document(s) in parallel")
+    sheets: dict[str, list[ExtractedFact]] = {}
+    for doc_id in readable:
+        cached = doc_extractor.cached_sheet(_sheet_file(run, doc_id), ws.docs[doc_id])
+        if cached is not None:
+            sheets[doc_id] = cached
+            run.event("fact_sheet", doc_id=doc_id, built=False, facts=len(cached))
+    to_index = [d for d in readable if d not in sheets]
+    # a task whose keys are all on its document's cached sheet asks for nothing new
+    tasks = [t for t in tasks if not (t.doc_id in sheets and t.target_keys
+                                      and set(t.target_keys) <= {f.key for f in sheets[t.doc_id]})]
+    reading = list(dict.fromkeys([t.doc_id for t in tasks] + to_index))
     t0 = time.perf_counter()
-    store = run.workspace.store
-    with ThreadPoolExecutor(max_workers=max(1, run.settings.max_doc_workers)) as pool:
-        futures = [pool.submit(doc_extractor.run, run.clients["extractor"], task, store, vision=cfg.vision,
-                               shown_name=_shown_doc_name(run.workspace, task.doc_id, run.settings.privacy))
-                   for task in tasks]
-        results = [future.result() for future in futures]
-    facts: list[ExtractedFact] = []
-    seen: set[str] = set()
-    for task, (doc_facts, notes) in zip(tasks, results):
-        for fact in doc_facts:
-            key, n = fact.key, 2
-            while key in seen:
-                key, n = f"{fact.key}_{n}", n + 1
-            seen.add(key)
-            facts.append(fact.model_copy(update={"key": key}))
+    if reading:
+        run.status("documents", "running", label=f"Reading {len(reading)} document(s) in parallel")
+    with ThreadPoolExecutor(max_workers=max(1, settings.max_doc_workers)) as pool:
+        task_futures = [pool.submit(doc_extractor.run, run.clients["extractor"], task, ws.store, vision=cfg.vision,
+                                    shown_name=_shown_doc_name(ws, task.doc_id, settings.privacy)) for task in tasks]
+        part_futures = _submit_sheet_parts(run, pool, to_index)
+        task_results = [future.result() for future in task_futures]
+        sheets |= _save_sheets(run, to_index, part_futures)
+    targeted: list[ExtractedFact] = []
+    for task, (doc_facts, notes) in zip(tasks, task_results):
+        targeted += doc_facts
         if notes:
             run.gate_notes += [f"document {task.doc_id}: {n}" for n in notes]
         run.event("document", doc_id=task.doc_id, facts=[f.model_dump() for f in doc_facts], dropped=notes)
+    # the plan's own keys first (its steps name them); a sheet fact that states the same thing is not repeated
+    facts = doc_extractor.unique_keys(targeted + [f for doc_id in readable for f in sheets[doc_id]
+                                                  if not any(doc_extractor.same_fact(f, t) for t in targeted)])
     seconds = time.perf_counter() - t0
     run.timed("documents", "extractor", seconds)
-    run.status("documents", "complete", seconds, label=f"Read {len(tasks)} document(s): {len(facts)} facts")
+    shown = len(set(readable) | {t.doc_id for t in tasks})
+    label = (f"Read {len(reading)} document(s): {len(facts)} facts" if reading
+             else f"{len(facts)} facts from {shown} indexed document(s)")
+    run.status("documents", "complete", seconds, label=label)
     return facts
 
 
@@ -382,14 +489,42 @@ def _write_facts(data_dir: Path, facts: list[ExtractedFact]) -> None:
     os.chmod(path, stat.S_IREAD)
 
 
+HARD_SOURCES = 4      # a question that needs this many sources joins several files: the code gets more thought
+HARD_DRAFTS = 2       # scripts written at once for a hard question; the first that runs is kept
+
+
+def _is_hard(plan: InvestigationPlan) -> bool:
+    """A question needs more careful code when it asks why something happened or draws on many sources. Decided
+    from the plan's structure, not from the words of the question."""
+    return (plan.expected_verdict_type == "root_cause"
+            or len(plan.selected_datasets) + len(plan.selected_documents) >= HARD_SOURCES)
+
+
+def _text_documents(run: _Run, plan: InvestigationPlan) -> dict[str, str]:
+    """The selected text documents (staged path -> full text) when together they are short enough to read in
+    full. Not at 'schema' with a cloud code writer: there document text stays on this computer."""
+    ws, settings = run.workspace, run.settings
+    if settings.privacy == "schema" and not settings.agents["coder"].is_local:
+        return {}
+    docs = [d for d in plan.selected_documents if d in ws.docs and ws.docs[d].kind == "text"]
+    texts = {ws.staged_path(d, settings.privacy): "".join(ws.docs[d].pages) for d in docs}
+    return texts if 0 < sum(len(t) for t in texts.values()) <= settings.max_text_doc_chars else {}
+
+
 def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, facts: list[ExtractedFact],
               data_dir: Path, previous_code: str | None, critique: str | None,
-              attempt: int) -> tuple[str, SandboxResult, int]:
+              attempt: int, *, documents: dict[str, str] | None = None,
+              hard: bool = False) -> tuple[str, SandboxResult, int]:
     """Write (or fix) the script and run it; on failure feed the error back. max_code_retries caps the repairs of
-    the whole run (audit loops do not reset it); effort escalates to 'high' from the run's second repair on."""
+    the whole run (audit loops do not reset it); effort escalates to 'high' from the run's second repair on. A hard
+    question starts at 'medium' instead of 'low', and each round writes two scripts at once: the first that runs is
+    kept, so one slip in a long script does not cost a repair round."""
     settings = run.settings
     coder = run.clients["coder"]
     base_effort = settings.agents["coder"].effort
+    if hard and base_effort in ("minimal", "low"):
+        base_effort = "medium"
+    drafts = HARD_DRAFTS if hard else 1
     code, error = previous_code, None
     result: SandboxResult | None = None
     run.status("analysis", "running", label="Writing and running the analysis code" if critique is None
@@ -398,20 +533,34 @@ def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, fact
     while True:
         effort = "high" if run.code_retries >= 2 else base_effort
         t0 = time.perf_counter()
-        code = code_analyst.generate(coder, question=run.question, plan=plan, catalog=catalog, files=files,
-                                     facts=facts, previous_code=code if (error or critique) else None,
-                                     error=error, critique=critique, effort=effort)
+        ask = dict(question=run.question, plan=plan, catalog=catalog, files=files, facts=facts,
+                   previous_code=code if (error or critique) else None, error=error, critique=critique,
+                   effort=effort, documents=documents)
+        if drafts == 1:
+            scripts = [code_analyst.generate(coder, **ask)]
+        else:
+            with ThreadPoolExecutor(max_workers=drafts) as pool:
+                scripts = [f.result() for f in [pool.submit(code_analyst.generate, coder, **ask)
+                                                for _ in range(drafts)]]
         llm_seconds = time.perf_counter() - t0
-        attempt += 1
-        out_dir = run.run_dir / f"attempt_{attempt:02d}"
-        result = sandbox.execute(code, data_dir, out_dir, timeout_sec=settings.sandbox_timeout_sec,
-                                 cache_dir=run.run_dir / ".mpl")
-        run.timed("analysis", "coder", llm_seconds + result.duration_sec, effort=effort)
-        run.event("sandbox", attempt=attempt, effort=effort, success=result.success, error=result.error,
-                  seconds=round(result.duration_sec, 3), stdout=result.stdout[-2000:], stderr=result.stderr[-2000:])
-        if not (out_dir / "analysis.py").exists():      # refused before it ran: keep the script for the trace
-            out_dir.mkdir(parents=True, exist_ok=True)
-            (out_dir / "analysis.py").write_text(code, encoding="utf-8")
+        failed: tuple[str, SandboxResult] | None = None
+        for draft, script in enumerate(scripts, start=1):
+            attempt += 1
+            out_dir = run.run_dir / f"attempt_{attempt:02d}"
+            result = sandbox.execute(script, data_dir, out_dir, timeout_sec=settings.sandbox_timeout_sec,
+                                     cache_dir=run.run_dir / ".mpl")
+            run.timed("analysis", "coder", llm_seconds + result.duration_sec, effort=effort)
+            llm_seconds = 0.0
+            run.event("sandbox", attempt=attempt, draft=draft, effort=effort, success=result.success,
+                      error=result.error, seconds=round(result.duration_sec, 3), stdout=result.stdout[-2000:],
+                      stderr=result.stderr[-2000:])
+            if not (out_dir / "analysis.py").exists():      # refused before it ran: keep the script for the trace
+                out_dir.mkdir(parents=True, exist_ok=True)
+                (out_dir / "analysis.py").write_text(script, encoding="utf-8")
+            code = script
+            if result.success:
+                break
+            failed = failed or (script, result)     # the first draft's failure is the one fed back
         if result.success:
             break
         if run.code_retries >= settings.max_code_retries:
@@ -419,6 +568,7 @@ def _analysis(run: _Run, plan: InvestigationPlan, catalog: str, files: str, fact
         run.code_retries += 1
         run.timings["analysis"].retries += 1
         critique = None
+        code, result = failed
         error = code_analyst.sandbox_error(result)
         run.status("analysis", "running", label=f"Self-repair {run.code_retries} of {settings.max_code_retries}: {result.error}"[:120])
     seconds = time.perf_counter() - t_stage

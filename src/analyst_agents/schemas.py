@@ -215,6 +215,9 @@ class ColumnInfo(Record):
     dtype: str                          # "float64", "int64", "datetime64[ns]", "string", "bool", ...
     n_missing: int = 0
     examples: list[str] = Field(default_factory=list)   # up to 3 distinct values as text (privacy applied later)
+    n_empty: int = 0                    # empty lists and empty strings (not missing: they may mean "any" or "none")
+    n_distinct: int | None = None       # distinct values (for a list column: distinct items across its lists)
+    values: list[str] = Field(default_factory=list)     # every distinct value when there are few (privacy applied later)
     unit: str | None = None
 
 
@@ -243,6 +246,7 @@ class DocumentRecord(Record):
     preview: str = ""                   # first ~300 chars of text, or a one-line table/json summary
     tables: list[TableInfo] = Field(default_factory=list)   # kind "table": one per sheet; kind "json": flattened if a list of objects
     json_summary: str | None = None     # kind "json": structure in one paragraph (top-level type, keys, lengths)
+    profile_version: int = 0            # how `tables` was profiled; an older profile is rebuilt when the file is added again
 
 
 class StagedTable(Record):

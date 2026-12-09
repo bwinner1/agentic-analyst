@@ -231,9 +231,15 @@ class Workspace:
             where = f"sheet '{table.sheet}', " if table.sheet else ""
             lines.append(f"  table: {where}{table.n_rows:,} rows, {len(table.columns)} columns")
             for col in table.columns:
-                examples = _masked(col.examples, privacy)
-                lines.append(f"    - {col.name} ({col.dtype}, {col.n_missing} missing)"
-                             + (f" e.g. {' | '.join(examples)}" if examples else ""))
+                counts = f"{col.n_missing} missing" + (f", {col.n_empty} empty" if col.n_empty else "")
+                counts += f", {col.n_distinct} distinct" + (" items" if col.dtype == "list" else "") \
+                    if col.n_distinct is not None else ""
+                if col.values and privacy == "full":     # the complete set of values, not a sample
+                    shown = f" values: {' | '.join(col.values)}"
+                else:
+                    examples = _masked(col.examples, privacy)
+                    shown = f" e.g. {' | '.join(examples)}" if examples else ""
+                lines.append(f"    - {col.name} ({col.dtype}, {counts}){shown}")
         return "\n".join(lines)
 
     @staticmethod
@@ -261,6 +267,10 @@ class Workspace:
         if privacy == "full":
             return name
         return {alias: doc_id for doc_id, alias in self.doc_aliases(privacy).items()}.get(name.strip(), name)
+
+    def staged_path(self, doc_id: str, privacy: Privacy = "full") -> str:
+        """The path an attached file or text document has in DATA_DIR (e.g. files/doc2.md below 'full')."""
+        return f"files/{self._staged_name(self.docs[doc_id], privacy)}"
 
     def _staged_name(self, doc: DocumentRecord, privacy: Privacy = "full") -> str:
         if privacy != "full":      # the original name is not sent below 'full', and the code needs the path
@@ -314,7 +324,8 @@ def _manifest_at(manifest: DataManifest, privacy: Privacy, aliases: dict[str, st
         department, _, filename = t.source_label.partition(" · ")
         table = t.table
         if table is not None:
-            table = table.model_copy(update={"columns": [c.model_copy(update={"examples": _masked(c.examples, privacy)})
+            table = table.model_copy(update={"columns": [c.model_copy(update={"examples": _masked(c.examples, privacy),
+                                                                              "values": _masked(c.values, privacy)})
                                                          for c in table.columns]})
         tables.append(t.model_copy(update={
             "source_id": aliases.get(t.source_id, t.source_id),

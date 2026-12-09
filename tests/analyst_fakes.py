@@ -63,12 +63,16 @@ class Script:
         return LLMClient(cfg, meter, client=server)
 
 
-def settings(tmp_path: Path, registry: Path, *, base_url: str = LOCAL_URL, privacy: str = "masked") -> AnalystSettings:
+def settings(tmp_path: Path, registry: Path, *, base_url: str = LOCAL_URL, privacy: str = "masked",
+             fact_sheets: bool = False) -> AnalystSettings:
+    """Fact sheets are off by default here: most tests script one Document Reader reply per doc_task;
+    tests/test_analyst_fact_sheets.py turns them on."""
     efforts = {"planner": "low", "extractor": "low", "coder": "low", "verifier": "high"}
     agents = {role: AgentModelConfig(role=role, backend="local" if "127.0.0.1" in base_url else "openrouter",
                                      base_url=base_url, model="fake-model", effort=effort)
               for role, effort in efforts.items()}
     return AnalystSettings(privacy=privacy, agents=agents, registry=registry, runs_dir=tmp_path / "runs",
+                           fact_sheets=fact_sheets,
                            audit_log=tmp_path / "logs" / "analysis_audit.jsonl")
 
 
