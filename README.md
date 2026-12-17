@@ -27,7 +27,7 @@ If a number cannot be proven, the answer is not shown, and the system says it ne
    10 seconds while the server wakes up.
 2. Click **Load the Sensor Hero Case**. Seven files from five departments appear on the left, all ticked.
 3. Click one of the suggested questions, such as *"Did any sensor exceed the 85°C limit in September?"*. The answer
-   arrives in about a minute, with a chart.
+   arrives in a minute or two, with a chart.
 
 Then open **Proof** under the answer, to see where each number comes from: a line of the analysis code or a page
 of a PDF.
