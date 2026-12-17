@@ -2,12 +2,17 @@
 
 **Ask a question across several departments' files and get an answer in which every number is proven.**
 
-Four AI agents plan the work, read the PDFs and write the analysis code. Plain Python runs that code offline in a
-sandbox and checks every number in the answer against what the code computed or a quoted PDF page. If a number
-cannot be proven, the answer is not shown, and the system says it needs an analyst.
+OpenAnalyst works in two stages:
+1. **Import.** An import agent turns each CSV, Excel or log file into a [TimeNet](https://timenet.ai) dataset.
+   Code checks the agent's import plan on the whole file before anything is saved.
+2. **Ask.** Four analyst agents answer questions across those datasets and your PDFs. They plan the work, read
+   the documents and write the analysis code. Plain Python runs that code offline in a sandbox, then checks every
+   number in the answer against what the code computed or a quoted PDF page.
 
-**[Try the live demo](https://openanalyst.cloud.run)** · [Three-minute demo script](docs/DEMO.md) ·
-[How the engine works](docs/analyst-agents.md) · Built for the [TimeNet Hackathon](https://challenge.timenet.ai)
+If a number cannot be proven, the answer is not shown, and the system says it needs an analyst.
+
+**[Try the live demo](https://openanalyst.cloud.run)** · [How it works](#how-it-works) · [Results](#results) ·
+[Run it yourself](#run-it-yourself)
 
 ![A question across five departments' files, answered with a chart and a proof of every number](docs/demo/hero_case.gif)
 
@@ -28,6 +33,34 @@ run it live. Every other question runs live, in about a minute.
 
 ## How it works
 
+### 1. Import: any file becomes a TimeNet dataset
+
+Business data arrives as CSV and Excel files in every shape: rows of notes above the header, date and time in
+separate columns, `-200` meaning missing, transactions instead of a series. OpenAnalyst needs no connector per
+file. Instead the import agent works in four steps:
+
+1. **Profile.** Code summarizes the file: its sheets, the likely header rows and the column statistics. It adds
+   sample rows only if the privacy level allows.
+2. **Plan.** A model reads that summary and writes an import plan, a typed description of the import. The plan
+   says which rows to read, which column holds the time and in what format, and which columns become signals, with
+   what units. It also says what marks a missing value and how transactions are summed. The model never sees the
+   whole file and never writes code.
+3. **Check.** Code runs the plan on the whole file and sends what fails back to the model, for at most three
+   rounds.
+4. **Save.** The dataset goes into a local [TimeNet](https://timenet.ai) registry, with a record of how it was
+   imported:
+   - the model's reasoning,
+   - what the check found,
+   - the assumptions it made. You can change these, and the file is imported again with your answers.
+
+A file that is not a time series, or a layout the plan cannot express, is refused, not guessed at
+([ADR 0003](docs/adr/0003-model-writes-import-plan-code-runs-it.md), [design](docs/import-plan.md)).
+The import is scored on 14 public files against hand-written plans: [`evaluation/import/`](evaluation/import/README.md).
+The analyst agents read every dataset through TimeNet, with its records, signals, units and import record. The Hero
+Case's five tables are TimeNet datasets too.
+
+### 2. Ask: four agents, and every number checked
+
 ![Four agents and two steps of plain code between the question and the answer](docs/architecture/architecture.png)
 
 | Step | Done by | What happens |
@@ -41,9 +74,8 @@ run it live. Every other question runs live, in about a minute.
 
 The models only do the language work. Everything that must be exact is plain code: running the analysis, timing
 each step, capping the retries and the final check
-([ADR 0001: the model spots, code measures](docs/adr/0001-model-spots-code-measures.md)). Any CSV, Excel or log
-file becomes a dataset the same way: a model writes an import plan, code checks it on the whole file, and the file
-is saved as a [TimeNet](https://timenet.ai) dataset ([ADR 0003](docs/adr/0003-model-writes-import-plan-code-runs-it.md)).
+([ADR 0001: the model spots, code measures](docs/adr/0001-model-spots-code-measures.md); the contracts between
+the parts: [docs/analyst-agents.md](docs/analyst-agents.md)).
 
 ## Results
 
@@ -95,7 +127,8 @@ cp .env.example .env                                        # add OPENROUTER_API
 
 The site has three pages:
 - **Ask** answers questions over several datasets and PDFs. The Hero Case is here.
-- **Datasets** imports a file you drop in and chats about one dataset.
+- **Datasets** is where you drop in a CSV, Excel or log file. The import agent turns it into a TimeNet dataset,
+  and you can then chat about that one dataset.
 - **How it works** shows the architecture and the measured results.
 
 Or run it in a container. The public demo runs this same image on Cloud Run; see
@@ -130,12 +163,12 @@ python -m pytest -q
 |---|---|
 | [`app/`](app/README.md) | The website (Streamlit): `Home.py` and the three pages in `app_pages/` |
 | `src/analyst_agents/` | The engine: the orchestrator, the four agents, the sandbox, the number check, evidence packs and the demo replay |
-| `src/timenet_import/` | The agentic import of CSV, Excel and log files into TimeNet datasets |
+| `src/timenet_import/` | The import agent: the profile, the import plan, the check on the whole file and the conversion into TimeNet datasets |
 | `benchmarks/` | The Sensor Hero Case, the benchmark runners, results and figures |
-| `evaluation/` | Our 142-question benchmark (`discuss/`) and the import benchmark (`import/`) |
+| `evaluation/` | Our 142-question benchmark ([`discuss/`](evaluation/discuss/README.md)) and the import benchmark on 14 public files ([`import/`](evaluation/import/README.md)) |
 | [`deploy/cloudrun/`](deploy/cloudrun/README.md) | The public demo on Cloud Run |
-| `docs/` | The [demo script](docs/DEMO.md), the [engine's contracts](docs/analyst-agents.md), the [decision log](docs/decision-log.md), the gate reviews and the [business case](docs/business-case.md) |
-| [`opentslm-cik/`](opentslm-cik/README.md) | Round 1: OpenTSLM fine-tuned on Context is Key |
+| `docs/` | The [engine's contracts](docs/analyst-agents.md), the [import design](docs/import-plan.md), the [decision log](docs/decision-log.md), the gate reviews and the [business case](docs/business-case.md) |
+| [`opentslm-cik/`](opentslm-cik/README.md) | An earlier experiment: OpenTSLM fine-tuned on Context is Key |
 | [`src/agentic_analyst/`](src/agentic_analyst/README.md), `prototypes/` | The first prototype: questions about one KPI series |
 
 ## Licence
