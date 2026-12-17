@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import subprocess
@@ -767,18 +768,166 @@ def test_outside_windows_the_memory_cap_does_not_depend_on_the_number_of_cores(t
 
 def test_sandbox_isolation_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANALYST_SANDBOX_ISOLATION", raising=False)
-    if os.name == "nt":
-        assert sandbox.isolation() == "appcontainer"
-        monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", " Job ")
-        assert sandbox.isolation() == "job"
-        monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "none")
-        with pytest.raises(ValueError):
-            sandbox.isolation()
-    else:
-        with pytest.raises(OSError, match="ANALYST_SANDBOX_ISOLATION=external"):   # no OS boundary of our own: say so
-            sandbox.isolation()
-        monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "external")
-        assert sandbox.isolation() == "external"
+    monkeypatch.setattr(sandbox, "_system", lambda: "windows")
+    assert sandbox.isolation() == "appcontainer"
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", " Job ")
+    assert sandbox.isolation() == "job"
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "none")
+    with pytest.raises(ValueError):
+        sandbox.isolation()
+
+    monkeypatch.setattr(sandbox, "_system", lambda: "linux")      # the kernel filter, unless the operator says otherwise
+    monkeypatch.delenv("ANALYST_SANDBOX_ISOLATION")
+    assert sandbox.isolation() == "seccomp"
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", " External ")
+    assert sandbox.isolation() == "external"
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "appcontainer")
+    with pytest.raises(ValueError, match="'seccomp' or 'external'"):
+        sandbox.isolation()
+
+    monkeypatch.setattr(sandbox, "_system", lambda: "darwin")     # no OS boundary of our own: say so
+    monkeypatch.delenv("ANALYST_SANDBOX_ISOLATION")
+    with pytest.raises(OSError, match="ANALYST_SANDBOX_ISOLATION=external"):
+        sandbox.isolation()
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "external")
+    assert sandbox.isolation() == "external"
+
+
+ALLOW, KILL, EPERM, ENOSYS = 0x7FFF0000, 0x80000000, 0x00050001, 0x00050026
+
+
+def _decide(program, number, arch, *args):
+    """What the kernel does with one system call under a classic-BPF seccomp program (the subset the filter uses)."""
+    data = number.to_bytes(4, "little") + arch.to_bytes(4, "little") + bytes(8) + b"".join(
+        (value % 2**64).to_bytes(8, "little") for value in (*args, *[0] * (6 - len(args))))
+    accumulator = counter = 0
+    while True:
+        code, jump_true, jump_false, k = program[counter]
+        if code == 0x20:
+            accumulator = int.from_bytes(data[k:k + 4], "little")
+            counter += 1
+        elif code in (0x15, 0x35, 0x45):
+            taken = {0x15: accumulator == k, 0x35: accumulator >= k, 0x45: bool(accumulator & k)}[code]
+            counter += 1 + (jump_true if taken else jump_false)
+        else:
+            assert code == 0x06
+            return k
+
+
+@pytest.mark.parametrize("machine, arch, calls", [
+    ("x86_64", 0xC000003E, dict(read=0, socket=41, socketpair=53, clone=56, fork=57, vfork=58, execve=59, kill=62,
+                                ptrace=101, tgkill=234, prlimit64=302, process_vm_readv=310, bpf=321)),
+    ("aarch64", 0xC00000B7, dict(read=63, socket=198, socketpair=199, clone=220, fork=None, vfork=None, execve=221,
+                                 kill=129, ptrace=117, tgkill=131, prlimit64=261, process_vm_readv=270, bpf=280)),
+])
+def test_the_linux_kernel_filter_program(machine: str, arch: int, calls: dict) -> None:
+    pid = 4242
+    program = sandbox._seccomp_program(machine, pid)
+    assert len(program) < 4096 and all(0 <= jt < 256 and 0 <= jf < 256 for _, jt, jf, _ in program)
+
+    def decide(name_or_number, *args, abi=arch):
+        number = calls[name_or_number] if isinstance(name_or_number, str) else name_or_number
+        return _decide(program, number, abi, *args)
+
+    assert decide("read", 0) == ALLOW
+    af_unix, af_inet, af_inet6, af_packet, af_netlink, af_vsock = 1, 2, 10, 17, 16, 40
+    assert decide("socket", af_unix, 1) == ALLOW and decide("socketpair", af_unix, 1) == ALLOW
+    for family in (af_inet, af_inet6, af_packet, af_netlink, af_vsock):
+        assert decide("socket", family, 1) == EPERM and decide("socketpair", family, 1) == EPERM
+    thread = 0x3D0F00                                  # what glibc's pthread_create passes
+    assert decide("clone", thread) == ALLOW
+    for flags in (17, 0x4111, 0x1200011):              # fork(), posix_spawn's CLONE_VM | CLONE_VFORK, glibc fork
+        assert decide("clone", flags) == EPERM
+    assert decide(435) == ENOSYS                       # clone3: the C library falls back to clone
+    for name in ("execve", "ptrace", "process_vm_readv", "bpf") + (("fork", "vfork") if calls["fork"] else ()):
+        assert decide(name) == EPERM, name
+    for number in (425, 426, 427, 434, 438):           # io_uring, pidfd_open, pidfd_getfd
+        assert decide(number) == EPERM
+    for name in ("kill", "tgkill", "prlimit64"):       # only the run itself
+        assert decide(name, pid) == ALLOW and decide(name, 0) == ALLOW
+        assert decide(name, 1) == EPERM and decide(name, pid + 1) == EPERM and decide(name, -1) == EPERM
+    assert decide("read", abi=0x40000003) == KILL      # 32-bit system calls
+    if machine == "x86_64":
+        assert decide(0x40000000 + 41, af_inet) == KILL     # x32 system calls
+
+    with pytest.raises(OSError, match="ANALYST_SANDBOX_ISOLATION=external"):
+        sandbox._seccomp_program("riscv64", pid)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the seccomp filter is Linux-only")
+def test_the_linux_kernel_filter_holds_past_the_python_guards(tmp_path: Path) -> None:
+    """What a script that got past the static check and the Python guards could still do, with and without the
+    filter. The app's own process is the probe's parent, as for a real run."""
+    sandbox._protect_server()
+    probe = dedent("""
+        import ctypes, errno, json, os, resource, socket, threading
+        results = {}
+        def attempt(name, action):
+            try:
+                action()
+                results[name] = "allowed"
+            except OSError as exc:
+                results[name] = errno.errorcode.get(exc.errno, str(exc.errno))
+        libc = ctypes.CDLL(None, use_errno=True)
+        def system_call(number, *args):
+            if libc.syscall(number, *args) == -1:
+                raise OSError(ctypes.get_errno(), "")
+        if FILTER:
+            _install_kernel_filter()
+        attempt("inet", lambda: socket.socket(socket.AF_INET, socket.SOCK_STREAM).close())
+        attempt("inet6", lambda: socket.socket(socket.AF_INET6, socket.SOCK_DGRAM).close())
+        attempt("netlink", lambda: socket.socket(socket.AF_NETLINK, socket.SOCK_RAW).close())
+        attempt("unix", lambda: socket.socket(socket.AF_UNIX).close())
+        attempt("fork", lambda: os._exit(0) if os.fork() == 0 else os.wait())
+        attempt("parent environ", lambda: open(f"/proc/{os.getppid()}/environ", "rb").read())
+        attempt("parent memory", lambda: open(f"/proc/{os.getppid()}/mem", "rb").close())
+        attempt("signal the parent", lambda: os.kill(os.getppid(), 0))
+        attempt("signal itself", lambda: os.kill(os.getpid(), 0))
+        attempt("parent limits", lambda: resource.prlimit(os.getppid(), resource.RLIMIT_NOFILE))
+        attempt("own limits", lambda: resource.setrlimit(resource.RLIMIT_CORE, (0, 0)))
+        attempt("io_uring", lambda: system_call(425, 1, ctypes.create_string_buffer(120)))
+        attempt("clone3", lambda: system_call(435, 0, 0))
+        worker = threading.Thread(target=lambda: results.__setitem__("thread", "ran"))
+        worker.start()
+        worker.join()
+        if FILTER:                                     # without it, the probe would become /bin/true
+            attempt("exec", lambda: os.execv("/bin/true", ["true"]))
+        print(json.dumps(results))
+    """)
+    kernel_filter = "\n\n".join(dedent(inspect.getsource(part))
+                                 for part in (sandbox._seccomp_program, sandbox._install_kernel_filter))
+
+    def run(with_filter: bool) -> dict[str, str]:
+        source = kernel_filter + f"\n\nFILTER = {with_filter}\n" + probe
+        done = subprocess.run([sys.executable, "-I", "-c", source], capture_output=True, text=True, timeout=60,
+                              env={"PATH": "/usr/bin:/bin"})
+        assert done.returncode == 0, done.stderr
+        return json.loads(done.stdout)
+
+    filtered = run(True)
+    assert filtered == {
+        "inet": "EPERM", "inet6": "EPERM", "netlink": "EPERM", "unix": "allowed", "fork": "EPERM",
+        "parent environ": "EACCES", "parent memory": "EACCES", "signal the parent": "EPERM",
+        "signal itself": "allowed", "parent limits": "EPERM", "own limits": "allowed", "io_uring": "EPERM",
+        "clone3": "ENOSYS", "thread": "ran", "exec": "EPERM",
+    }
+    unfiltered = run(False)                            # the same probe without the filter: the checks above mean something
+    assert unfiltered["inet"] == unfiltered["fork"] == unfiltered["signal the parent"] == "allowed"
+    assert unfiltered["parent environ"] == "EACCES"    # the app's process is non-dumpable either way
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the seccomp filter is Linux-only")
+def test_a_linux_run_installs_the_kernel_filter_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    monkeypatch.delenv("ANALYST_SANDBOX_ISOLATION", raising=False)
+    filtered = sandbox.execute("save_values({'x': 1})", data, tmp_path / "filtered", cache_dir=tmp_path / "mpl")
+    assert filtered.success, filtered.error or filtered.stderr
+    runner = (tmp_path / "filtered" / "_runner.py").read_text(encoding="utf-8")
+    assert runner.index("\n_install_kernel_filter()\n") < runner.index("def _run_analysis(")
+    monkeypatch.setenv("ANALYST_SANDBOX_ISOLATION", "external")   # the operator's own boundary: no filter of ours
+    external = sandbox.execute("save_values({'x': 1})", data, tmp_path / "external", cache_dir=tmp_path / "mpl")
+    assert external.success and "_install_kernel_filter" not in (tmp_path / "external" / "_runner.py").read_text()
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires Windows Job Objects")

@@ -110,11 +110,20 @@ prompt-injected document cannot reach the network, the user's files or the API k
   identity; profiles a crashed app left behind are deleted after an hour. This holds even if a script gets past the
   Python guards below. `ANALYST_SANDBOX_ISOLATION=job` turns the container off (Job Object and Python guards
   only); a container that cannot be set up stops the run instead of falling back.
+- on Linux (`ANALYST_SANDBOX_ISOLATION=seccomp`, the default) each run installs a seccomp filter before any
+  analysis code or threaded library is loaded, and the app's process makes itself non-dumpable before the first
+  run. The kernel then refuses every socket but a local Unix one (no network, DNS or cloud metadata server), new
+  processes (threads only), running programs, ptrace, io_uring, namespaces and mounts, signals and resource limits
+  aimed at other processes, and the app's `/proc/<pid>/environ` and memory, where the API key is. Each run is
+  non-dumpable too, so concurrent runs cannot read or change each other's memory. There is no file boundary: a
+  script past the Python guards could read what the app's user can (other sessions' uploads included), and show
+  it only in its own output. A filter that cannot be installed stops the run. The tests make the real system calls
+  on x86_64; the aarch64 numbers are not tested. `external` turns the filter off (an operator's own boundary).
 - other systems have no OS boundary of ours: run the app in a container or VM that can reach nothing but the model
-  service (with a local model, nothing outside it) and set `ANALYST_SANDBOX_ISOLATION=external`. The process then
-  caps its own address space at 5 GiB: the libraries reserve about 2 GiB they never use, which leaves about the
-  3 GiB Windows allows. Set a memory limit on the container too; that is the real cap. Without the setting every
-  question stops before any model is asked, with that instruction.
+  service (with a local model, nothing outside it) and set `ANALYST_SANDBOX_ISOLATION=external`. Without the
+  setting every question stops before any model is asked, with that instruction.
+- outside Windows the process caps its own address space at 5 GiB: the libraries reserve about 2 GiB they never
+  use, which leaves about the 3 GiB Windows allows. Set a memory limit on the container too; that is the real cap.
 - keep secrets out of what every run may read: no credentials inside the venv (e.g. a `pip.ini` with a token), and
   the API key in `.env` or the user's environment, not in Windows' System environment variables, which any
   AppContainer may read.
