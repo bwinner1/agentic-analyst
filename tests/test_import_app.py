@@ -116,7 +116,8 @@ def site(tmp_path, monkeypatch):
         monkeypatch.setenv("TIMENET_IMPORT_UPLOADS", str(tmp_path / "uploads"))
         monkeypatch.setenv("TIMENET_IMPORT_LOGS", str(tmp_path / "logs"))
         at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
-        at.run()
+        at.run()                                        # opens on Ask, the default page
+        at.switch_page("app_pages/datasets.py").run()
         assert not at.exception, at.exception
         return at
     return open_site
@@ -143,13 +144,14 @@ def _until(at, condition, timeout: float = 30):
 
 
 def _items(at) -> list[str]:
-    return [b.label for b in at.sidebar.button if b.label != "Add dataset"]
+    """The dataset list in the left column; the selected item is in bold."""
+    return [b.label.strip("*") for b in at.get_by_key("dataset_list").button]
 
 
 def test_an_empty_registry_shows_the_drop_zone(site, tmp_path):
     at = site(tmp_path / "registry")
     assert at.title[0].value == "Add a dataset to get started"
-    assert [b.label for b in at.sidebar.button] == ["Add dataset"]
+    assert _items(at) == [] and any(b.label == "Add dataset" for b in at.button)
     assert at.file_uploader[0].label.startswith("Drag and drop")
 
 
@@ -161,12 +163,13 @@ def test_a_dropped_file_is_imported_in_the_background_and_saved(site, tmp_path, 
     at.file_uploader[0].upload("arrivals.csv", CSV.encode(), "text/csv").run()
     assert not at.exception, at.exception
     _until(at, lambda a: a.title[0].value == "Arrivals")
-    assert "2 record(s) · 2 signal(s) · monthly · 01 Jan 2024 to 01 Dec 2024 · from arrivals.csv" == at.caption[0].value
+    assert "2 record(s) · 2 signal(s) · monthly · 01 Jan 2024 to 01 Dec 2024 · from arrivals.csv" in \
+        [c.value for c in at.caption]
     assert _items(at) == ["Arrivals"]
     assert [i.dataset_id for i in list_datasets(reg)] == ["local/arrivals"]
     assert list((tmp_path / "logs").glob("*_arrivals.json"))
 
-    at.sidebar.button[0].click().run()                                 # Add dataset: the dialog with the drop zone
+    next(b for b in at.button if b.label == "Add dataset").click().run()   # the dialog with the drop zone
     at.file_uploader[0].upload("arrivals.csv", CSV.encode(), "text/csv").run()
     _until(at, lambda a: len(_items(a)) == 2 and a.title[0].value == "Arrivals")
     assert sorted(i.dataset_id for i in list_datasets(reg)) == ["local/arrivals", "local/arrivals-2"]
@@ -267,7 +270,7 @@ def test_the_chart_opens_on_the_first_numeric_signal(site, tmp_path):
     sources = generate_sensor_case.load_into_registries(tmp_path / "hero", registry=reg, load_documents=False)
     s402 = next(d for d in sources["datasets"] if "s402" in d)
     at = site(reg)
-    next(b for b in at.sidebar.button if "S-402" in b.label).click().run()
+    next(b for b in at.get_by_key("dataset_list").button if "S-402" in b.label).click().run()
     signal = at.selectbox(key=f"signal_{s402}")
     assert signal.options[0] == "status" and signal.value != "status"
     assert "not numeric" not in " ".join(c.value for c in at.caption)
@@ -315,9 +318,8 @@ def test_a_reply_without_an_answer_shows_no_count_of_checked_numbers():
     assert reply.endswith("_0 s_")
 
 
-def test_the_home_page_links_to_the_analyst_workspace(site, tmp_path):
-    """The plan's Phase 4: Home links directly to the Discuss page, where the Sensor Hero Case loads in one click."""
+def test_an_empty_datasets_page_links_to_the_ask_page(site, tmp_path):
+    """With no dataset yet, the page points to the Ask page, where the Sensor Hero Case loads in one click."""
     at = site(tmp_path / "empty_registry")
     links = {link.proto.label: link.proto.page for link in at.get("page_link")}
-    assert links == {"Ask across datasets and PDFs": "Discuss",
-                     "Or try the Sensor Hero Case: five departments' files, one question": "Discuss"}
+    assert links == {"Or try the Sensor Hero Case: five departments' files, one question": ""}   # Ask is at /

@@ -27,32 +27,34 @@ installed). Edit it there, not in an image editor.
 ## Before you present
 
 ```
-streamlit run app/Home.py          # opens http://localhost:8501; go to "Discuss"
+streamlit run app/Home.py          # opens http://localhost:8501 on the Ask page
 ```
 
-The app has two pages. **Home** is the dataset workspace: imported datasets on the left, the chosen one in the
-middle with its chart, how it was imported, and **Ask about the data**, a chat with the same analyst agents about
-that one dataset. **Discuss** asks across several datasets and PDFs at once; the Hero Case runs there.
+The app has three pages, in the bar at the top. **Ask** (the first page) asks across several datasets and PDFs at
+once; the Hero Case runs there. **Datasets** is the dataset workspace: imported datasets on the left, the chosen one
+in the middle with its chart, how it was imported, and **Ask about the data**, a chat with the same analyst agents
+about that one dataset. **How it works** shows the architecture, the measured results and the limits.
 
 - `.env` holds `OPENROUTER_API_KEY` for the cloud model, or choose **Local model** in the sidebar.
-- Click **⚡ Load Sensor Hero Case**: seven sources from five departments appear, all ticked.
-- **If the venue Wi-Fi is unreliable**, open the sidebar and turn on **Demo replay (offline)**. Asking the first
-  hero question then replays a real verified run (98.4 s, recorded on 8 Dec 2026), step by step, with its chart,
-  proof and evidence pack, and no network. The page labels it as a replay. Every other question still runs live.
+- Click **Load the Sensor Hero Case**: seven sources from five departments appear, all ticked.
+- **Demo replay (offline)** in the sidebar answers the first hero question from a real verified run (98.4 s,
+  recorded on 8 Dec 2026), step by step, with its chart, proof and evidence pack, and no network. The page labels
+  it as a replay. Every other question still runs live. It is on when no OpenRouter key is set and on the public
+  demo; turn it off to run the hero question live, or on if the venue Wi-Fi is unreliable.
 - A live run of the hero question takes 70–100 s with the cloud model. Talk through the steps while they tick.
 
 ## The three-minute script
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Discuss page, empty | "A supplier refused our CHF 18,500 warranty claim: they say the sensor overheated. The proof is in five departments' files." |
-| 0:15 | Click **Load Sensor Hero Case** | "Quality's claim letter, Production's sensor logs, Facilities' hall climate, Maintenance's work orders, Procurement's datasheet." |
+| 0:00 | Ask page, empty | "A supplier refused our CHF 18,500 warranty claim: they say the sensor overheated. The proof is in five departments' files." |
+| 0:15 | Click **Load the Sensor Hero Case** | "Quality's claim letter, Production's sensor logs, Facilities' hall climate, Maintenance's work orders, Procurement's datasheet." |
 | 0:25 | Click **"Supplier says the sensor broke because it was too hot. True?"** | "The planner picks the files. The reader quotes the datasheet with page numbers. The analyst writes Python, and it runs offline in a locked sandbox." |
 | 1:50 | The green verdict | "No. The peak was 71.4 °C, 13.6 °C below the 85 °C limit, and none of 1,273 readings crossed it. The only fault our own records show is mechanical shock at the press mounting, so the next step is to dispute the denial and check the mounting." |
-| 2:15 | Open **Proof & fact-check** | "Every number on the screen was checked: 11 of 11, each against its line of code or its PDF page. If one fails, the answer is not shown." |
-| 2:35 | Download **Evidence Pack (PDF)** | "This is what goes to the supplier." |
+| 2:15 | Open **Proof: 11 of 11 numbers verified** | "Every number on the screen was checked: 11 of 11, each against its line of code or its PDF page. If one fails, the answer is not shown." |
+| 2:35 | Download **Evidence pack (PDF)** | "This is what goes to the supplier." |
 | 2:45 | The privacy badge and the caption under the answer | "Every call to a cloud model is counted. One switch moves everything to a local server: zero external calls." |
-| extra | **Home**, a sensor's dataset, **Ask about the data** | If there is time: "Every dataset someone imports gets the same analysts. Ask about one sensor and its numbers are checked the same way." Takes about 20 s live. |
+| extra | **Datasets**, a sensor's dataset, **Ask about the data** | If there is time: "Every dataset someone imports gets the same analysts. Ask about one sensor and its numbers are checked the same way." Takes about 20 s live. |
 
 ![Sources loaded](demo/1_sources.png)
 

@@ -12,7 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from timenet_import.__main__ import load_env
-from timenet_import.backends import DEFAULT_MODELS, LOCAL_DEFAULT_URL
+from timenet_import.backends import DEFAULT_MODELS, LOCAL_DEFAULT_URL, public_demo
 from timenet_import.catalog import REPO, default_registry
 from timenet_import.privacy import PRIVACY_LEVELS
 
@@ -42,13 +42,22 @@ CLOUD_RESULTS_NOTE = ("At every level, the results the analyst computes and its 
                       "model that writes the answer. "
                       "Only a local model keeps everything on this machine or your company network.")
 KEYS = {"openrouter": "OPENROUTER_API_KEY", "claude": "ANTHROPIC_API_KEY"}
+PUBLIC_DEMO_NOTE = ("Public demo: every visitor sees the same datasets and documents, and they are erased when the "
+                    "server restarts. Please do not upload confidential files.")
 
 
-def page_setup(title: str = "Agentic Analyst", sidebar: str = "expanded") -> None:
-    page_title = title if title == "Agentic Analyst" else f"{title} · Agentic Analyst"
-    st.set_page_config(page_title=page_title, page_icon=":material/monitoring:", layout="wide",
+APP_NAME = "OpenAnalyst"
+PUBLIC_MODELS_NOTE = ("OpenRouter (cloud). This public demo runs only its default models; run the app yourself to "
+                      "choose another model or a local one.")
+
+
+def page_setup(title: str, sidebar: str = "expanded") -> None:
+    """Tab title, layout and .env for one page (the navigation in Home.py runs every page through here)."""
+    st.set_page_config(page_title=f"{title} · {APP_NAME}", page_icon=":material/query_stats:", layout="wide",
                        initial_sidebar_state=sidebar)
     load_env()
+    if public_demo():
+        st.caption(PUBLIC_DEMO_NOTE)
 
 
 def model_settings(side=st) -> dict:
@@ -58,32 +67,61 @@ def model_settings(side=st) -> dict:
     state.setdefault("cfg_backend", "openrouter")
     state.setdefault("cfg_privacy", "masked")
     side.markdown("**Model**")
-    kinds = ["openrouter", "local", "claude"]
-    labels = {"openrouter": "OpenRouter (cloud)", "local": "Local model (this machine or company network)", "claude": "Claude (Anthropic)"}
-    state.cfg_backend = side.radio("Backend", kinds, index=kinds.index(state.cfg_backend), format_func=labels.get)
-    backend = state.cfg_backend
-    default_model = DEFAULT_MODELS.get(backend, os.environ.get("LOCAL_LLM_MODEL", ""))
-    state.setdefault(f"cfg_model_{backend}", default_model)
-    state[f"cfg_model_{backend}"] = side.text_input("Model", value=state[f"cfg_model_{backend}"],
-                                                    help="The model's name as the server knows it.")
     base_url = None
-    if backend == "local":
-        state.setdefault("cfg_base_url", os.environ.get("LOCAL_LLM_BASE_URL", LOCAL_DEFAULT_URL))
-        state.cfg_base_url = side.text_input("Server URL", value=state.cfg_base_url,
-                                             help="An OpenAI-compatible server such as Ollama on this machine or your company network; "
-                                                  "nothing is sent to an outside service.")
-        base_url = state.cfg_base_url
+    if public_demo():
+        # Visitors spend the operator's key, so they get the default cloud models only (backends.public_demo):
+        # no backend, model or server address to choose, nothing the lock would refuse later.
+        state.cfg_backend = backend = "openrouter"
+        model = DEFAULT_MODELS[backend]
+        side.caption(PUBLIC_MODELS_NOTE)
     else:
-        key = KEYS[backend]
-        side.caption(f"{key}: {'set' if os.environ.get(key) else 'not set (add it to .env)'}")
+        kinds = ["openrouter", "local", "claude"]
+        labels = {"openrouter": "OpenRouter (cloud)", "local": "Local model (this machine or company network)",
+                  "claude": "Claude (Anthropic)"}
+        state.cfg_backend = side.radio("Backend", kinds, index=kinds.index(state.cfg_backend), format_func=labels.get)
+        backend = state.cfg_backend
+        default_model = DEFAULT_MODELS.get(backend, os.environ.get("LOCAL_LLM_MODEL", ""))
+        state.setdefault(f"cfg_model_{backend}", default_model)
+        state[f"cfg_model_{backend}"] = side.text_input("Model", value=state[f"cfg_model_{backend}"],
+                                                        help="The model's name as the server knows it.")
+        model = state[f"cfg_model_{backend}"] or None
+        if backend == "local":
+            state.setdefault("cfg_base_url", os.environ.get("LOCAL_LLM_BASE_URL", LOCAL_DEFAULT_URL))
+            state.cfg_base_url = side.text_input("Server URL", value=state.cfg_base_url,
+                                                 help="An OpenAI-compatible server such as Ollama on this machine or "
+                                                      "your company network; nothing is sent to an outside service.")
+            base_url = state.cfg_base_url
+        else:
+            key = KEYS[backend]
+            side.caption(f"{key}: {'set' if os.environ.get(key) else 'not set (add it to .env)'}")
     side.markdown("**Privacy**")
     state.cfg_privacy = side.radio("What the model may see", list(PRIVACY_LEVELS),
                                    index=list(PRIVACY_LEVELS).index(state.cfg_privacy))
     side.caption(PRIVACY_HELP[state.cfg_privacy])
     if backend != "local":
         side.caption(CLOUD_RESULTS_NOTE)
-    return {"backend": backend, "model": state[f"cfg_model_{backend}"] or None, "base_url": base_url,
-            "privacy": state.cfg_privacy}
+    return {"backend": backend, "model": model, "base_url": base_url, "privacy": state.cfg_privacy}
+
+
+class StepLog:
+    """The analyst's steps while it works, as a chat app shows thinking: a compact status whose label names the
+    running step, with one line per finished step and its time. Call it as the orchestrator's on_status."""
+
+    MARKS = {"complete": ":green[:material/check:]", "error": ":orange[:material/error:]"}
+
+    def __init__(self, label: str):
+        # No with-block: leaving one marks the box complete while the work is still running.
+        self.box = st.status(f":shimmer[{label}]", type="compact", expanded=True)
+
+    def __call__(self, step: str, label: str, state: str, seconds: float | None = None) -> None:
+        if state == "running":
+            self.box.update(label=f":shimmer[{label}]")
+            return
+        took = f" · {seconds:.1f} s" if seconds is not None else ""
+        self.box.markdown(f"{self.MARKS.get(state, '')} {label}{took}")
+
+    def done(self, label: str, state: str = "complete") -> None:
+        self.box.update(label=label, state=state, expanded=False)
 
 
 def save_upload(uploaded) -> Path:

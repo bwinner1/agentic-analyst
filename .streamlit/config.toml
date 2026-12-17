@@ -1,6 +1,7 @@
 # Read when the site is started from the repository root: .venv/bin/streamlit run app/Home.py
 [server]
 # The analyst serves this machine only: sources and answers never leave it through the web UI.
+# A deployment that must be reachable from outside overrides this (Dockerfile: --server.address=0.0.0.0).
 address = "127.0.0.1"
 headless = true
 
@@ -9,3 +10,69 @@ toolbarMode = "minimal"      # no "Deploy" button
 
 [browser]
 gatherUsageStats = false
+
+# Slate and blue, as in the architecture diagram: blue for the model steps, green for what stays local, orange for the
+# cloud. Streamlit's bundled font on purpose: a web font would make every visitor's browser call Google.
+# Light and dark both meet AA contrast for body text and for white labels on primary buttons.
+[theme]
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+metricValueFontSize = "1.9rem"
+
+[theme.light]
+primaryColor = "#1D4ED8"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F5F9"
+codeBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+linkColor = "#1D4ED8"
+borderColor = "#CBD5E1"
+codeTextColor = "#334155"
+blueColor = "#1D4ED8"
+greenColor = "#047857"
+orangeColor = "#C2410C"
+redColor = "#B91C1C"
+yellowColor = "#A16207"
+violetColor = "#6D28D9"
+grayColor = "#64748B"
+chartCategoricalColors = ["#1D4ED8", "#059669", "#7C3AED", "#DC2626", "#D97706", "#0284C7", "#64748B", "#EA580C"]
+dataframeBorderColor = "#CBD5E1"
+dataframeHeaderBackgroundColor = "#E2E8F0"
+dataframeHeaderTextColor = "#0F172A"
+
+[theme.dark]
+primaryColor = "#2563EB"
+backgroundColor = "#0F172A"
+secondaryBackgroundColor = "#1E293B"
+codeBackgroundColor = "#1E293B"
+textColor = "#F1F5F9"
+linkColor = "#93C5FD"
+borderColor = "#334155"
+codeTextColor = "#CBD5E1"
+blueColor = "#60A5FA"
+greenColor = "#34D399"
+orangeColor = "#FB923C"
+redColor = "#F87171"
+yellowColor = "#FBBF24"
+violetColor = "#A78BFA"
+grayColor = "#94A3B8"
+chartCategoricalColors = ["#60A5FA", "#34D399", "#A78BFA", "#F87171", "#FBBF24", "#38BDF8", "#94A3B8", "#FB923C"]
+dataframeBorderColor = "#334155"
+dataframeHeaderBackgroundColor = "#1E293B"
+dataframeHeaderTextColor = "#F1F5F9"
+
+[theme.light.sidebar]
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+borderColor = "#CBD5E1"
+
+[theme.dark.sidebar]
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#1E293B"
+textColor = "#F1F5F9"
+borderColor = "#334155"

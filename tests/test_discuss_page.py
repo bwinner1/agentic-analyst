@@ -1,6 +1,6 @@
 """Offline checks for the Discuss page and its conversation with the analyst engine."""
 
-from html import unescape
+import csv
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -39,9 +39,7 @@ def discuss(tmp_path, monkeypatch):
 
     monkeypatch.setattr(orchestrator, "run_question", unexpected_call)
     monkeypatch.setattr(backends, "make_backend", unexpected_call)
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
-    assert not at.exception
-    at.switch_page("pages/3_Discuss.py").run()
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()     # Ask is the default page
     assert not at.exception
     return at
 
@@ -98,9 +96,10 @@ def canned_response(status="answered", *, question="Was the sensor too hot?"):
 
 def test_empty_registry(discuss):
     assert discuss.title[0].value == "Ask your data"
-    assert discuss.button(key="load_sensor_hero").label == "⚡ Load Sensor Hero Case (5 departments)"
+    assert discuss.button(key="load_sensor_hero").label == "Load the Sensor Hero Case"
+    assert discuss.button(key="load_sensor_hero").proto.type == "primary"         # the first thing to click
     assert not discuss.checkbox
-    assert any("Start by loading the Sensor Hero Case or adding a file." == item.value for item in discuss.info)
+    assert any(item.value == "No sources yet." for item in discuss.caption)
 
 
 def test_load_hero_ticks_exactly_seven_sources(discuss):
@@ -114,15 +113,16 @@ def test_load_hero_ticks_exactly_seven_sources(discuss):
     assert {label.split(" · ")[0] for label in ticks} == {
         "Quality", "Production", "Facilities", "Maintenance", "Procurement",
     }
-    assert any("Active sources (7/8 selected)" in item.value for item in discuss.markdown)
+    assert any("7 of 8 sources selected" in item.value for item in discuss.markdown)
+    assert discuss.button(key="load_sensor_hero").proto.type == "secondary"
 
     selected = next(box for box in discuss.checkbox if box.label == "Quality · supplier_claim_letter.pdf")
     selected.uncheck().run()
-    discuss.switch_page("Home.py").run()
-    discuss.switch_page("pages/3_Discuss.py").run()
+    discuss.switch_page("app_pages/datasets.py").run()
+    discuss.switch_page("app_pages/ask.py").run()
     assert not discuss.exception
     assert discuss.checkbox(key=selected.key).value is False
-    assert any("Active sources (6/8 selected)" in item.value for item in discuss.markdown)
+    assert any("6 of 8 sources selected" in item.value for item in discuss.markdown)
 
 
 def test_answer_displays_proof_downloads_and_telemetry(discuss, monkeypatch):
@@ -143,21 +143,21 @@ def test_answer_displays_proof_downloads_and_telemetry(discuss, monkeypatch):
     monkeypatch.setattr(orchestrator, "run_question", run)
     submit(discuss, "Was the sensor too hot?")
     answer = discuss.chat_message[-1]
-    assert "NO - Supplier Claim Rejected" in answer.markdown[0].value
-    assert "CLAIM REJECTED" in answer.markdown[0].value and "24.8 s" in answer.markdown[0].value
+    assert answer.subheader[0].value == "NO - Supplier Claim Rejected"
+    assert badges(answer) >= {"Claim rejected", "24.8 s"}
     assert any(item.value == "Last run: 24.8 s" for item in discuss.caption)
-    assert any("✓ Local · 0 external model calls" in item.value for item in discuss.markdown)
-    assert "24.8 s · ✓ 3/3 numbers verified · 🔒 0 external calls · est. CHF 3.22" in answer.caption[0].value
+    assert "Local model · 0 external calls" in badges(discuss.main)
+    assert answer.caption[-1].value == "3 of 3 numbers verified · 0 external model calls · est. CHF 3.22 per answer (local)"
     proof = answer.expander[0]
-    assert proof.label == "Proof & fact-check (3/3 verified · click to inspect)"
+    assert proof.label == "Proof: 3 of 3 numbers verified"
     assert "analysis.py:L18" in str(proof.table[0].value)
     assert "test@high" in str(proof.table[1].value)
     assert any("S402_sensor_datasheet.pdf, page 2" in item.value for item in proof.text)
     assert proof.code[0].value == "peak = 71.4"
     assert {item.proto.label for item in answer.get("download_button")} == {
-        "⬇ Evidence Pack (PDF)", "⬇ Evidence Pack (HTML)", "⬇ Audit record (JSON)",
+        "Evidence pack (PDF)", "Evidence pack (HTML)", "Audit record (JSON)",
     }
-    assert any("✓ Planned 6 sources (2.1 s)" == item.value for item in answer.text)
+    assert any(item.value.endswith("Planned 6 sources · 2.1 s") for item in answer.markdown)
     assert discuss.session_state["analyst_history"][-1]["response"]["status"] == "answered"
 
 
@@ -186,11 +186,12 @@ def test_clarification_is_shown_and_passed_as_history(discuss, monkeypatch):
         return canned_response(question=prompt)
 
     monkeypatch.setattr(orchestrator, "run_question", run)
+    discuss.sidebar.toggle(key="demo_replay").set_value(False).run()     # the hero question runs live
     next(button for button in discuss.button if button.label == question).click().run()
     assert not discuss.exception
-    assert discuss.chat_message[-1].markdown[1].value == "Which sensor should I check?"
+    assert any(item.value == "Which sensor should I check?" for item in discuss.chat_message[-1].markdown)
     submit(discuss, "S-402")
-    assert "NO - Supplier Claim Rejected" in discuss.chat_message[-1].markdown[0].value
+    assert discuss.chat_message[-1].subheader[0].value == "NO - Supplier Claim Rejected"
 
 
 def test_claude_backend_has_a_plain_language_reply(discuss):
@@ -265,11 +266,12 @@ def test_review_shows_failed_claims_and_cloud_cost(discuss, monkeypatch, tmp_pat
 
     submit(discuss, "What changed?")
     answer = discuss.chat_message[-1]
-    assert "This needs an analyst's review" in unescape(answer.markdown[0].value)
-    assert "✗ Failed" in str(answer.expander[0].table[0].value)
+    assert answer.subheader[0].value == "This needs an analyst's review"
+    assert "Needs analyst review" in badges(answer)
+    assert "Failed" in str(answer.expander[0].table[0].value)
     assert not answer.get("imgs")
-    assert "🔒 4 external calls · API cost USD 0.0123 (cloud)" in answer.caption[0].value
-    assert "CHF" not in answer.caption[0].value
+    assert "4 external model calls · API cost USD 0.0123 (cloud)" in answer.caption[-1].value
+    assert "CHF" not in answer.caption[-1].value
 
 
 def test_the_cloud_analyst_keeps_its_own_model_unless_the_manager_types_one():
@@ -287,18 +289,18 @@ def test_demo_replay_answers_the_saved_question_without_a_model(discuss):
 
     saved = replay.load()
     assert saved is not None, "demo/replay_q01 is missing: python -m analyst_agents.replay save <run_dir>"
-    assert discuss.sidebar.toggle(key="demo_replay").value is False           # off unless the presenter turns it on
-    discuss.sidebar.toggle(key="demo_replay").set_value(True).run()
+    # with no cloud key a live answer is impossible, so the replay is on from the start
+    assert discuss.sidebar.toggle(key="demo_replay").value is True
     submit(discuss, saved.question.upper())         # the fixture fails the test if a model is asked
     answer = discuss.chat_message[-1]
-    assert "Replay of a real, verified run recorded on 08 Dec 2026" in answer.info[0].value
-    assert plain(saved.response.verdict_title) in answer.markdown[0].value
-    assert any(item.value.startswith("✓ Computing the numbers offline") and "1 repair)" in item.value
-               for item in answer.text)
-    assert {item.proto.label for item in answer.get("download_button")} >= {"⬇ Evidence Pack (PDF)"}
+    assert answer.info[0].proto.title == "Replay of a real, verified run"
+    assert answer.info[0].value.startswith("Recorded on 08 Dec 2026")
+    assert answer.subheader[0].value == saved.response.verdict_title.replace("**", "")
+    assert any("Computing the numbers offline (1 repair)" in item.value for item in answer.markdown)
+    assert {item.proto.label for item in answer.get("download_button")} >= {"Evidence pack (PDF)"}
     assert discuss.session_state["analyst_history"][-1]["replay"].startswith("2026-12-08")
-    assert "⏯ REPLAY" in answer.markdown[0].value
-    assert answer.caption[-1].value.startswith("Recorded run · ⏱ 98.4 s")
+    assert badges(answer) >= {"Replay", "98.4 s"}
+    assert answer.caption[-1].value.startswith("Recorded run · ")
     assert any(item.value == "Last run (replay): 98.4 s" for item in discuss.caption)
 
     # another question runs live; with no sources selected that is the usual reply
@@ -306,10 +308,48 @@ def test_demo_replay_answers_the_saved_question_without_a_model(discuss):
     assert discuss.chat_message[-1].markdown[0].value == "The analyst is not connected yet to any source: tick a " \
         "source on the left or load the Sensor Hero Case."
     # the replayed answer keeps its label when the page is drawn again
-    assert any("Replay of a real, verified run" in item.value for item in discuss.info)
+    assert any(item.proto.title == "Replay of a real, verified run" for item in discuss.info)
+
+    # turned off, the hero question runs live like any other
+    discuss.sidebar.toggle(key="demo_replay").set_value(False).run()
+    submit(discuss, saved.question)
+    assert discuss.chat_message[-1].markdown[0].value.startswith("The analyst is not connected yet")
 
 
-def plain(title):
-    """The verdict title as the banner shows it: without markdown emphasis, HTML-escaped."""
-    from html import escape
-    return escape(title.replace("**", "").replace("__", ""))
+def test_the_public_demo_offers_no_model_choices(discuss, monkeypatch):
+    """ANALYST_PUBLIC_DEMO=1: visitors spend the operator's key, so the page offers only what the lock allows."""
+    monkeypatch.setenv("ANALYST_PUBLIC_DEMO", "1")
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
+    assert not at.exception
+    assert [radio.label for radio in at.sidebar.radio] == ["What the model may see"]
+    assert not at.sidebar.text_input and not at.sidebar.selectbox and not at.sidebar.expander
+    assert at.sidebar.toggle(key="demo_replay").value is True
+    assert any(item.value.startswith("Public demo:") for item in at.caption)
+
+
+def test_how_it_works_shows_the_measured_numbers():
+    """The page's copies of the results and the diagram match benchmarks/ and docs/ (the container has only app/)."""
+    with open(APP.parent / "benchmarks" / "results" / "figures" / "figure_data.csv", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["figure"] == "09_benchmarks"]
+    counts = {}
+    for r in rows:
+        counts.setdefault(r["item"], {})[r["measure"]] = int(r["value"])
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
+    at.switch_page("app_pages/about.py").run()
+    assert not at.exception
+    shown = [m.value for m in at.metric]
+    for item, n in counts.items():
+        assert f"{n['correct']} of {sum(n.values())}" in shown, item
+    assert (APP / "assets" / "architecture.png").read_bytes() == \
+        (APP.parent / "docs" / "architecture" / "architecture.png").read_bytes()
+
+
+def badges(container):
+    """The text of the badges drawn in a container (st.badge is markdown such as :green-badge[:material/x: text])."""
+    import re
+
+    found = set()
+    for item in container.markdown:
+        for text in re.findall(r":[a-z]+-badge\[(.*?)\]", item.value):
+            found.add(re.sub(r"^:material/[a-z_]+: ", "", text))
+    return found
