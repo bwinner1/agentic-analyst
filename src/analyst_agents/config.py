@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
+from timenet_import.backends import PUBLIC_DEMO_LOCKED, public_demo
 from timenet_import.catalog import REPO, default_registry
 
 Backend = Literal["openrouter", "local"]
@@ -161,7 +162,11 @@ class AnalystSettings:
                  models: dict[str, str] | None = None) -> AnalystSettings:
         """Settings from arguments, then environment variables (.env is loaded by the caller), then defaults.
 
-        `models` / `efforts` override single agents ({"coder": "qwen/...", "verifier": "high"})."""
+        `models` / `efforts` override single agents ({"coder": "qwen/...", "verifier": "high"}).
+        On a public demo (ANALYST_PUBLIC_DEMO=1) only the environment chooses backends, models and servers."""
+        if public_demo() and ((backend or "openrouter") != "openrouter" or base_url or model
+                              or any((models or {}).values())):
+            raise ValueError(PUBLIC_DEMO_LOCKED)
         backend = backend or os.environ.get("ANALYST_BACKEND", "openrouter")
         if backend not in ("openrouter", "local"):
             raise ValueError(f"the analyst agents run on 'openrouter' or 'local', not '{backend}'")
