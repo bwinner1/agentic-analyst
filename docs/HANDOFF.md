@@ -7,8 +7,9 @@ High reviewed them at Gates A, B and C, and all three pass. Gate A (sandbox and 
 round 3 the analysis code moved into a Windows AppContainer, and after round 4 into a fresh AppContainer for each
 run (decisions D41–D43 in `docs/decision-log.md`). Batu's NotebookLM-style UI (`notebook_lm_ui`) is merged in, and
 the engine runs under it on Windows and Linux (D44–D45; Gate A addendum, round 6, passed). The test suite passes on
-Windows (429 passed, 24 skipped) and on Linux with Python 3.12 (427 passed, 26 skipped). On Linux, set
-`ANALYST_SANDBOX_ISOLATION=external` inside a container (see `app/README.md`). Every reported result comes from the
+Windows (429 passed, 24 skipped) and on Linux with Python 3.12 (427 passed, 26 skipped). On Linux the sandbox
+installs its own kernel filter (seccomp, D50); on macOS, set `ANALYST_SANDBOX_ISOLATION=external` inside a container
+(see `app/README.md`). Every reported result comes from the
 final engine.
 
 ## What this branch adds
@@ -16,7 +17,7 @@ final engine.
 | Area | Where | What |
 |---|---|---|
 | Engine | `src/analyst_agents/` | Four agents in a plain-Python orchestrator: planner, document reader, code writer, verifier. They work over TimeNet datasets and PDFs. |
-| Website | `app/pages/3_Discuss.py`, `app/Home.py`, `app/common.py` | The Discuss page: question, answer badge, chart, proof, timer, evidence pack download. Also privacy wording and a cloud/local badge. |
+| Website | `app/Home.py`, `app/app_pages/`, `app/common.py` | Three pages in a top bar. Ask (`ask.py`): question, answer badge, chart, proof, timer, evidence pack download, privacy wording and a cloud/local badge. Datasets (`datasets.py`): imports and a chat per dataset. How it works (`about.py`). |
 | Importer | `src/timenet_import/reading.py` | Machine-log `.txt` files import like CSV (test: `tests/test_import_txt_logs.py`). |
 | Benchmarks | `benchmarks/` | Track A, the Sensor Hero Case: 10 questions in 5 departments with known answers. Track B, the public DABStep benchmark (15 tasks). A real local privacy check. |
 | Results | `benchmarks/results/kpi_summary.md` | All KPIs, with a run history covering every run. Earlier runs are archived under `history/`. |
@@ -39,7 +40,7 @@ Engine flow, per question:
 ```
 pip install -e ".[importer,app,analyst,test]"        # Python 3.11+
 cp .env.example .env                                  # set OPENROUTER_API_KEY, or ANALYST_BACKEND=local
-streamlit run app/Home.py                             # website; Discuss is the third page
+streamlit run app/Home.py                             # website; opens on the Ask page
 python -m analyst_agents "question" [--backend local --model ...]   # one question from the shell
 python -m pytest -q
 ```

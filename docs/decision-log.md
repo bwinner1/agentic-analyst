@@ -295,6 +295,27 @@ D40. Review Gate A round 2 (gateA2_review.md; round 1 was FAIL, followed by Code
     the previous sandbox (older output rules). One regression found and fixed on the way (an ExcelWriter is
     path-like and was being replaced by its path). Regression tests added for every round-2 proof and the
     round-1 proofs the review listed as untested; 376 passed, 22 skipped.
+D50. A Linux OS boundary of our own for the sandbox (17 Dec 2026, after the user asked for the public demo to cost
+    nothing but model calls). The Cloud Run demo had made its container the boundary (`external`) with a VPC, Cloud
+    NAT and an FQDN firewall policy that let out only openrouter.ai; the NAT's IP address alone cost about 3.60 USD
+    a month. Two findings: (1) that lock did not cover the API key. On Linux the run is the app's own user, so a
+    script past the Python guards could read the key from /proc/<app pid>/environ and print it into the answer.
+    (2) The network rule belongs on the run, not the container: the app needs the internet, the run never does.
+    DECISION: on Linux, `seccomp` is the new default. Each run installs a seccomp-BPF filter first thing in the
+    runner (ctypes and prctl, no new dependency): sockets other than AF_UNIX, fork/vfork/execve/execveat, clone
+    without CLONE_THREAD (clone3 answers ENOSYS so glibc falls back to clone), ptrace, process_vm_*, kcmp,
+    pidfd_*, io_uring, namespaces, mounts, bpf, perf_event_open, userfaultfd and the keyring are refused; kill,
+    tgkill, sigqueue, prlimit64 and sched_setaffinity may target only the run itself; another ABI (32-bit, x32)
+    stops the process. The run and the app both set PR_SET_DUMPABLE 0, which closes their /proc environ and memory
+    to a process of the same user. A filter that cannot be installed stops the run. Not covered: files (a script
+    past the guards could read the app user's files, e.g. other sessions' uploads, and show them in its own
+    output; the old network lock had the same gap). `external` stays for an operator's own boundary and is still
+    required on macOS. The deploy drops the VPC, NAT and firewall policy and sets `seccomp`.
+    Tests: the filter program checked call by call with a small BPF interpreter (x86_64 and aarch64, any OS); on
+    Linux a probe makes the real calls with and without the filter (network, fork, exec, io_uring, clone3,
+    signals and limits on its parent, the parent's environ and memory; threads still work); a real run installs
+    the filter before the analysis code. The whole suite passes on Linux with the filter on.
+
 D49. Clean measurement of the context-depth branch (254a0fe plus the scorer fix below; 9 Dec 2026, after the user
     added credits and asked for less token use in testing). These numbers replace D46's contaminated ones. Token
     budget: only the branch was run. The baseline is the old engine's earlier results (agentic-import e389cad; that

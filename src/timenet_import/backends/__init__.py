@@ -17,10 +17,20 @@ from .base import Backend, BackendError, Reply
 
 DEFAULT_MODELS = {"claude": "claude-opus-5-5", "openrouter": "nvidia/nemotron-3.5-super-vl:free"}
 LOCAL_DEFAULT_URL = "http://localhost:11434/v1"
+PUBLIC_DEMO_LOCKED = ("This public demo runs only its default cloud model: under the gear, choose OpenRouter (cloud) "
+                      "and keep the default model.")
+
+
+def public_demo() -> bool:
+    """ANALYST_PUBLIC_DEMO=1: the site is open to anyone, so visitors may use only the operator's default cloud
+    models. No other model runs on the operator's key, and no other server address is called."""
+    return os.environ.get("ANALYST_PUBLIC_DEMO", "").strip().lower() in ("1", "true", "yes")
 
 
 def make_backend(kind: str, *, model: str | None = None, base_url: str | None = None, mode: str = "auto",
                  effort: str = "high", fallback: bool = True, max_tokens: int | None = None) -> Backend:
+    if public_demo() and (kind != "openrouter" or base_url or model not in (None, "", DEFAULT_MODELS["openrouter"])):
+        raise BackendError(PUBLIC_DEMO_LOCKED)
     if kind == "claude":
         from .anthropic_backend import AnthropicBackend
 
@@ -44,4 +54,4 @@ def make_backend(kind: str, *, model: str | None = None, base_url: str | None = 
     raise BackendError(f"unknown backend '{kind}': use claude, openrouter or local")
 
 
-__all__ = ["Backend", "BackendError", "Reply", "make_backend", "DEFAULT_MODELS"]
+__all__ = ["Backend", "BackendError", "Reply", "make_backend", "DEFAULT_MODELS", "PUBLIC_DEMO_LOCKED", "public_demo"]

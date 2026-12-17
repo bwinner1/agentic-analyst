@@ -6,9 +6,15 @@ no network capability, inside a Job Object (`isolation()`). Windows itself then 
 included), child processes and every file the run was not granted (it may read the Python installation and DATA_DIR,
 and write OUTPUT_DIR), whatever Python trick the script finds past layers 1 and 2. The profile, its storage and its
 grants are deleted when the run ends, so no two runs share an identity. The job allows one process, caps memory at
-3 GiB, blocks the clipboard and other desktop access, and kills the process on close. Other systems have no OS
-boundary of ours: the app must run in a container or VM that can reach only the model service there
-(ANALYST_SANDBOX_ISOLATION=external).
+3 GiB, blocks the clipboard and other desktop access, and kills the process on close.
+On Linux ('seccomp', the default there) each run installs a seccomp filter before any analysis code runs, and the
+app process makes itself non-dumpable before the first run. The kernel then refuses the run every socket but a
+local Unix one (so no network, DNS or cloud metadata server), new processes, running programs, ptrace, io_uring,
+namespaces, mounts, signals and resource limits aimed at other processes, and access to their memory and
+environment through /proc (where the app keeps the API key). It has no file boundary: past layers 1 and 2 a script
+could read and write what the app's user can, with no way to send it anywhere but its own output.
+Other systems have no OS boundary of ours: the app must run in a container or VM that can reach only the model
+service there (ANALYST_SANDBOX_ISOLATION=external).
 Nothing caps disk use: a script can fill OUTPUT_DIR, stdout.txt or stderr.txt until its timeout.
 """
 
@@ -950,6 +956,92 @@ def _run_analysis(allowed_modules, forbidden_names, forbidden_attributes):
     exec(compile(source, "analysis.py", "exec"), namespace)
 
 
+def _seccomp_program(machine, pid):
+    """The Linux kernel filter of a run as classic BPF instructions (code, jt, jf, k). Self-contained: the runner
+    gets a copy. `pid` is the run's own process, the only one its signals and resource limits may reach."""
+    load, jeq, jge, jset, ret = 0x20, 0x15, 0x35, 0x45, 0x06     # BPF_LD|W|ABS, BPF_JMP|JEQ|K, JGE, JSET, BPF_RET|K
+    allow, stop = 0x7FFF0000, 0x80000000                         # SECCOMP_RET_ALLOW, SECCOMP_RET_KILL_PROCESS
+    refuse, absent = 0x00050000 | 1, 0x00050000 | 38              # SECCOMP_RET_ERRNO with EPERM, with ENOSYS
+    # Numbers every architecture shares (Linux 5.1 and later)
+    newer = dict(pidfd_send_signal=424, io_uring_setup=425, io_uring_enter=426, io_uring_register=427,
+                 open_tree=428, move_mount=429, fsopen=430, fsconfig=431, fsmount=432, fspick=433, pidfd_open=434,
+                 pidfd_getfd=438, process_madvise=440, mount_setattr=442)
+    if machine == "x86_64":
+        arch, x32 = 0xC000003E, True
+        calls = dict(socket=41, socketpair=53, clone=56, kill=62, rt_sigqueueinfo=129, sched_setaffinity=203,
+                     tgkill=234, rt_tgsigqueueinfo=297, prlimit64=302)
+        refused = dict(fork=57, vfork=58, execve=59, ptrace=101, pivot_root=155, chroot=161, mount=165, umount2=166,
+                       tkill=200, add_key=248, request_key=249, keyctl=250, unshare=272, perf_event_open=298, setns=308,
+                       process_vm_readv=310, process_vm_writev=311, kcmp=312, bpf=321, execveat=322, userfaultfd=323)
+    elif machine in ("aarch64", "arm64"):
+        arch, x32 = 0xC00000B7, False
+        calls = dict(socket=198, socketpair=199, clone=220, kill=129, rt_sigqueueinfo=138, sched_setaffinity=122,
+                     tgkill=131, rt_tgsigqueueinfo=240, prlimit64=261)
+        refused = dict(umount2=39, mount=40, pivot_root=41, chroot=51, unshare=97, ptrace=117, tkill=130, add_key=217,
+                       request_key=218, keyctl=219, execve=221, perf_event_open=241, setns=268, process_vm_readv=270,
+                       process_vm_writev=271, kcmp=272, bpf=280, execveat=281, userfaultfd=282)
+    else:
+        raise OSError(f"the sandbox's kernel filter knows x86_64 and aarch64, not {machine}: run the app in a container "
+                      "that can reach only the model service and set ANALYST_SANDBOX_ISOLATION=external")
+    first = 16                                       # seccomp_data.args[0], its low 32 bits (little-endian)
+    program = [(load, 0, 0, 4), (jeq, 1, 0, arch), (ret, 0, 0, stop),     # another ABI (32-bit calls): stop
+               (load, 0, 0, 0)]                                           # the system call number
+    if x32:
+        program += [(jge, 0, 1, 0x40000000), (ret, 0, 0, stop)]
+    for name in ("socket", "socketpair"):            # local Unix sockets only (AF_UNIX = 1): no network of any kind
+        program += [(jeq, 0, 4, calls[name]), (load, 0, 0, first), (jeq, 0, 1, 1), (ret, 0, 0, allow),
+                    (ret, 0, 0, refuse)]
+    # Threads only (CLONE_THREAD), no new process. clone3 keeps its flags in memory a filter cannot read: it reports
+    # itself missing, and the C library falls back to clone.
+    program += [(jeq, 0, 4, calls["clone"]), (load, 0, 0, first), (jset, 0, 1, 0x10000), (ret, 0, 0, allow),
+                (ret, 0, 0, refuse), (jeq, 0, 1, 435), (ret, 0, 0, absent)]
+    for name in ("kill", "tgkill", "rt_sigqueueinfo", "rt_tgsigqueueinfo", "prlimit64", "sched_setaffinity"):
+        # the run itself only: 0 (itself, or its own process group) or its pid
+        program += [(jeq, 0, 5, calls[name]), (load, 0, 0, first), (jeq, 2, 0, 0), (jeq, 1, 0, pid),
+                    (ret, 0, 0, refuse), (ret, 0, 0, allow)]
+    for number in sorted({**refused, **newer}.values()):
+        program += [(jeq, 0, 1, number), (ret, 0, 0, refuse)]
+    return program + [(ret, 0, 0, allow)]
+
+
+def _install_kernel_filter():
+    """Make this process non-dumpable and install _seccomp_program for it and every thread it starts. Self-contained:
+    the runner calls it first, before any library that starts threads is loaded and before any analysis code."""
+    import ctypes
+    import os
+
+    class Instruction(ctypes.Structure):
+        _fields_ = [("code", ctypes.c_ushort), ("jt", ctypes.c_ubyte), ("jf", ctypes.c_ubyte), ("k", ctypes.c_uint32)]
+
+    class Program(ctypes.Structure):
+        _fields_ = [("len", ctypes.c_ushort), ("filter", ctypes.POINTER(Instruction))]
+
+    rules = _seccomp_program(os.uname().machine, os.getpid())
+    program = Program(len(rules), (Instruction * len(rules))(*rules))
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    prctl.restype = ctypes.c_int
+    # PR_SET_DUMPABLE 0: another run cannot open this one's memory through /proc. PR_SET_NO_NEW_PRIVS 1: required to
+    # install a filter without privileges. PR_SET_SECCOMP with SECCOMP_MODE_FILTER. A filter cannot be removed.
+    for option, value, address in ((4, 0, 0), (38, 1, 0), (22, 2, ctypes.addressof(program))):
+        if prctl(option, value, address, 0, 0) != 0:
+            number = ctypes.get_errno()
+            raise OSError(number, f"the sandbox's kernel filter could not be set up (prctl {option}): "
+                                  f"{os.strerror(number)}")
+
+
+def _protect_server() -> None:
+    """Linux: make the app's process non-dumpable before it starts a run. Its /proc/<pid>/environ and /proc/<pid>/mem,
+    where the API key is, then stay closed to the run, although both run as the same user."""
+    import ctypes
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    prctl.restype = ctypes.c_int
+    if prctl(4, 0, 0, 0, 0) != 0:                     # PR_SET_DUMPABLE
+        number = ctypes.get_errno()
+        raise OSError(number, f"the app could not close its /proc entries to the sandbox: {os.strerror(number)}")
+
+
 def _environment(data_dir: Path, output_dir: Path, cache_dir: Path | None) -> dict[str, str]:
     temp = output_dir / "tmp"
     temp.mkdir(exist_ok=True)
@@ -1076,20 +1168,32 @@ _prepared_roots: set[str] = set()                      # Python installation fol
 _swept = False
 
 
+def _system() -> str:
+    return "windows" if os.name == "nt" else "linux" if sys.platform.startswith("linux") else sys.platform
+
+
 def isolation() -> str:
     """The OS boundary around the sandbox (ANALYST_SANDBOX_ISOLATION).
     Windows: 'appcontainer' (default): a fresh AppContainer per run with no network capability, so Windows itself
         refuses network access and every file that is not granted to that run (the Python installation, DATA_DIR
         read-only, OUTPUT_DIR), inside the Job Object. A failure to set it up stops the run; it never falls back.
         'job': the Job Object and the Python guards only.
+    Linux: 'seccomp' (default): each run installs a kernel filter (_seccomp_program) and the app closes its /proc
+        entries to it; a failure to set either up stops the run. 'external': no boundary of our own, as below.
     Elsewhere there is no OS boundary of our own: the operator must run the app in a container or VM that can reach
         only the model service (with a local model, nothing outside it) and say so with 'external'; without it every
         run stops."""
     value = os.environ.get("ANALYST_SANDBOX_ISOLATION", "").strip().lower()
-    if os.name == "nt":
+    system = _system()
+    if system == "windows":
         value = value or "appcontainer"
         if value not in ("appcontainer", "job"):
             raise ValueError(f"ANALYST_SANDBOX_ISOLATION must be 'appcontainer' or 'job', not {value!r}")
+        return value
+    if system == "linux":
+        value = value or "seccomp"
+        if value not in ("seccomp", "external"):
+            raise ValueError(f"ANALYST_SANDBOX_ISOLATION must be 'seccomp' or 'external' on Linux, not {value!r}")
         return value
     if value != "external":
         raise OSError("on this system the sandbox has no OS boundary of its own: run the app in a container or VM "
@@ -1454,7 +1558,8 @@ def _run_process(command, *, timeout, **options) -> int:
             return _run_in_appcontainer(command, timeout=timeout, **options)
         return _run_in_windows_job(command, timeout=timeout, **options)
 
-    isolation()                     # no OS boundary of our own here: stops unless ANALYST_SANDBOX_ISOLATION=external
+    if isolation() == "seccomp":    # the run filters itself (see execute); the app closes its /proc entries first
+        _protect_server()
     with subprocess.Popen(command, start_new_session=True, **options) as process:
         try:
             return process.wait(timeout=timeout)
@@ -1544,10 +1649,14 @@ def execute(code: str, data_dir: Path, output_dir: Path, *, timeout_sec: float =
         arguments = ", ".join(repr(tuple(sorted(items))) for items in (
             ALLOWED_MODULES, _FORBIDDEN_NAMES, _FORBIDDEN_ATTRIBUTES,
         ))
-        runner.write_text(inspect.getsource(_run_analysis) + f"\n_arguments = ({arguments})\n_run_analysis(*_arguments)\n",
-                          encoding="utf-8")
+        kernel_filter = ""
+        if os.name != "nt" and isolation() == "seccomp":
+            kernel_filter = "\n\n".join(inspect.getsource(part) for part in (_seccomp_program, _install_kernel_filter))
+            kernel_filter += "\n\n_install_kernel_filter()\n\n\n"
+        runner.write_text(kernel_filter + inspect.getsource(_run_analysis)
+                          + f"\n_arguments = ({arguments})\n_run_analysis(*_arguments)\n", encoding="utf-8")
         env = _environment(data_dir, output_dir, cache_dir)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         result.error = f"sandbox setup failed: {exc}"
         return result
 

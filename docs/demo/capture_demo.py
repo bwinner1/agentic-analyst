@@ -3,13 +3,13 @@
     pip install playwright            # drives the installed Edge: no browser download
     python docs/demo/capture_demo.py  # add --no-live to skip the one live question (step 5)
 
-It starts the app on a scratch registry (your own registry is not touched), loads the Sensor Hero Case, turns on
-Demo replay, asks the hero question and saves into docs/demo/:
+It starts the app on a scratch registry (your own registry is not touched), loads the Sensor Hero Case on the Ask
+page, makes sure Demo replay is on, asks the hero question and saves into docs/demo/:
     1_sources.png     the five departments loaded as seven sources
     2_answer.png      the verified answer: verdict, summary, next step, chart
     3_proof.png       the proof: every number with its code line or PDF page, quotes, step times
     hero_case.gif     the whole flow, about 30 seconds
-    4_dataset.png     the home page (the NotebookLM-style layout): sensor S-402's dataset with its chart
+    4_dataset.png     the Datasets page (the NotebookLM-style layout): sensor S-402's dataset with its chart
     5_dataset_chat.png  a question asked live in that dataset's chat, with the agents' checked reply
 The hero answer is the saved replay of a real verified run (demo/replay_q01), labelled as a replay on the page.
 Step 5 asks the configured model one real question (about USD 0.001 with the cloud model).
@@ -114,13 +114,13 @@ def main() -> None:
                 browser = p.chromium.launch(channel="msedge", headless=True)
                 page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=1.5)
                 rec = Recorder(page)
-                page.goto(f"http://127.0.0.1:{port}/Discuss")
-                page.get_by_role("button", name="Load Sensor Hero Case").wait_for(timeout=60_000)
+                page.goto(f"http://127.0.0.1:{port}/")                  # the Ask page
+                page.get_by_role("button", name="Load the Sensor Hero Case").wait_for(timeout=60_000)
                 settle(page)
                 rec.shot(2.0)
 
-                page.get_by_role("button", name="Load Sensor Hero Case").click()
-                page.get_by_text("Active sources (7/7 selected)").wait_for(timeout=120_000)
+                page.get_by_role("button", name="Load the Sensor Hero Case").click()
+                page.get_by_text("7 of 7 sources selected").wait_for(timeout=120_000)
                 settle(page)
                 rec.shot(2.5)
                 page.screenshot(path=str(HERE / "1_sources.png"))
@@ -128,7 +128,10 @@ def main() -> None:
                 page.locator('[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"]') \
                     .first.click()
                 page.get_by_text("Demo replay (offline)").scroll_into_view_if_needed()
-                page.get_by_text("Demo replay (offline)").click()
+                # on by default without a cloud key; turn it on only if it is off
+                if not page.locator('[data-testid="stCheckbox"]').filter(has_text="Demo replay") \
+                        .locator("input").is_checked():
+                    page.get_by_text("Demo replay (offline)").click()
                 settle(page, 0.5)
                 rec.shot(2.0)
                 page.locator('[data-testid="stSidebarCollapseButton"] button, '
@@ -155,27 +158,23 @@ def main() -> None:
                     rec.shot(2.2)
                 still(page, page.locator('[data-testid="stChatMessage"]').last, HERE / "2_answer.png")
 
-                page.get_by_text("Proof & fact-check").click()
+                page.get_by_text("Proof: ").click()
                 settle(page, 0.6)
-                page.get_by_text("Proof & fact-check").scroll_into_view_if_needed()
+                page.get_by_text("Proof: ").scroll_into_view_if_needed()
                 page.wait_for_timeout(400)
                 rec.shot(3.5)
                 page.mouse.wheel(0, 500)
                 page.wait_for_timeout(500)
                 rec.shot(3.0)
-                proof = page.locator('[data-testid="stExpander"]').filter(has_text="Proof & fact-check").first
+                proof = page.locator('[data-testid="stExpander"]').filter(has_text="Proof: ").first
                 still(page, proof.locator('[data-testid="stTable"]').first, HERE / "3_proof.png")
                 rec.save(HERE / "hero_case.gif")
 
-                # the home page: one dataset of the hero case, its chart and its chat
-                page.goto(f"http://127.0.0.1:{port}/")
+                # the Datasets page: one dataset of the hero case, its chart and its chat
+                page.goto(f"http://127.0.0.1:{port}/datasets")
                 settle(page, 1.0)
-                expand = page.locator('[data-testid="stExpandSidebarButton"]')
-                if expand.count() and expand.first.is_visible():      # still collapsed from the Discuss page
-                    expand.first.click()
-                    page.wait_for_timeout(600)
                 # visible=True: each list item also has a hidden copy (its tooltip) that matches the text
-                item = page.locator('[data-testid="stSidebar"] button').filter(
+                item = page.locator('.st-key-dataset_list button').filter(
                     has_text=re.compile(r"S-?402", re.I), visible=True).first
                 item.wait_for(timeout=60_000)
                 item.click()
