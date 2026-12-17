@@ -2,6 +2,11 @@
 
 **Ask a question across several departments' files and get an answer in which every number is proven.**
 
+[![Try the live demo at openanalyst.cloud.run](https://img.shields.io/badge/Try_the_live_demo-openanalyst.cloud.run-1D4ED8?style=for-the-badge)](https://openanalyst.cloud.run)
+
+**Live demo: <https://openanalyst.cloud.run>**. It runs in your browser, with no sign-up and no install. See
+[the three steps to try it](#try-it-now).
+
 OpenAnalyst works in two stages:
 1. **Import.** An import agent turns each CSV, Excel or log file into a [TimeNet](https://timenet.ai) dataset.
    Code checks the agent's import plan on the whole file before anything is saved.
@@ -11,10 +16,26 @@ OpenAnalyst works in two stages:
 
 If a number cannot be proven, the answer is not shown, and the system says it needs an analyst.
 
-**[Try the live demo](https://openanalyst.cloud.run)** · [How it works](#how-it-works) · [Results](#results) ·
+[Try it now](#try-it-now) · [How it works](#how-it-works) · [Results](#results) ·
 [Run it yourself](#run-it-yourself)
 
-![A question across five departments' files, answered with a chart and a proof of every number](docs/demo/hero_case.gif)
+[![A question across five departments' files, answered with a chart and a proof of every number. Click to open the live demo.](docs/demo/hero_case.gif)](https://openanalyst.cloud.run)
+
+## Try it now
+
+1. Open **[openanalyst.cloud.run](https://openanalyst.cloud.run)**. After a quiet spell, the first visit can take about
+   10 seconds while the server wakes up.
+2. Click **Load the Sensor Hero Case**. Seven files from five departments appear on the left, all ticked.
+3. Click one of the suggested questions, such as *"Did any sensor exceed the 85°C limit in September?"*. The answer
+   arrives in about a minute, with a chart.
+
+Then open **Proof** under the answer, to see where each number comes from: a line of the analysis code or a page
+of a PDF.
+
+- **Live and recorded answers.** The first suggested question replays a recorded, verified run, so it answers in
+  seconds. To run it live, turn off **Demo replay** in the sidebar. Every other question runs live.
+- **Your own files.** You can upload a CSV, Excel or log file, or type your own question. The demo is shared with
+  every visitor, so please do not upload anything confidential.
 
 ## The demo: the Sensor Hero Case
 
@@ -26,10 +47,6 @@ OpenAnalyst answers in about a minute. **No:** the sensor peaked at 71.4 °C, 13
 none of its 1,273 readings crossed that limit. The only fault in the plant's own records is mechanical shock at the press
 mounting. Every number in the answer (11 in the recorded run) is checked against a line of the analysis code or a page of the
 datasheet. The evidence pack, ready for the supplier, downloads as a PDF.
-
-To try it, open the [live demo](https://openanalyst.cloud.run), click **Load the Sensor Hero Case**, then a
-suggested question. The first question replays a recorded, verified run; turn off **Demo replay** in the sidebar to
-run it live. Every other question runs live, in about a minute.
 
 ## How it works
 
